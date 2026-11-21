@@ -23,12 +23,12 @@ The current prototype stores data in the browser and does not synchronize change
 
 **Expected outcome:** A cloneable repository with applications that build locally.
 
-- [ ] `.slnx` solution containing `Domain`, `Application`, `Infrastructure`, and `Api`.
-- [ ] Separate Angular frontend in the same repository.
-- [ ] Test projects and initial example tests.
-- [ ] Local configuration, `.gitignore`, README, and initial documentation.
-- [ ] Successful .NET and Angular builds.
-- [ ] First commit pushed to GitHub.
+- [x] `.slnx` solution containing `Domain`, `Application`, `Infrastructure`, and `Api`.
+- [x] Separate Angular frontend in the same repository.
+- [x] Test projects and initial example tests.
+- [x] Local configuration, `.gitignore`, README, and initial documentation.
+- [x] Successful .NET and Angular builds.
+- [x] First commit pushed to GitHub.
 
 **Completion criterion:** From a fresh clone, it is possible to restore dependencies, build the backend and frontend, run tests, and start the API locally by following the README.
 

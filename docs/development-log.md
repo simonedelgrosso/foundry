@@ -27,13 +27,13 @@ The previous prototype, *Officina Progetti*, stores its data in the browser. Thi
 
 ### Activities to verify (not yet marked as complete)
 
-- [ ] Create `Foundry.slnx` and the four .NET projects.
-- [ ] Create the Angular client in `src/Foundry.Client`.
-- [ ] Configure project references.
-- [ ] Create the test projects.
-- [ ] Add `.gitignore`, `.editorconfig`, and README.
-- [ ] Run the initial builds and tests.
-- [ ] Make the first commit and push to the GitHub repository.
+- [x] Create `Foundry.slnx` and the four .NET projects.
+- [x] Create the Angular client in `src/Foundry.Client`.
+- [x] Configure project references.
+- [x] Create the test projects.
+- [x] Add `.gitignore`, `.editorconfig`, and README.
+- [x] Run the initial builds and tests.
+- [x] Make the first commit and push to the GitHub repository.
 
 ### Open questions
 
@@ -66,9 +66,9 @@ Complete the scaffolding, then define a minimal domain model and implement the f
 - 
 
 ### Verification
-- [ ] Build
-- [ ] Tests
-- [ ] Manual check
+- [x] Build
+- [x] Tests
+- [x] Manual check
 
 ### Open questions
 - 
