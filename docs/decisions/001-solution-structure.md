@@ -48,7 +48,7 @@ foundry/
 ### Dependency direction
 
 ```text
-Domain          (no references to other Foundry projects)
+Domain            (no references to other Foundry projects)
 Application    -> Domain
 Infrastructure -> Application, Domain
 Api            -> Application, Infrastructure

@@ -59,11 +59,11 @@ foundry/
 Project dependencies:
 
 ```text
-Domain                (no dependencies on other Foundry projects)
-Application  ───────► Domain
-Infrastructure ─────► Application, Domain
-Api          ───────► Application, Infrastructure
-Client       ──HTTP► Api
+Domain             (no dependencies on other Foundry projects)
+Application    --> Domain
+Infrastructure --> Application, Domain
+Api            --> Application, Infrastructure
+Client   --HTTP--> Api
 ```
 
 - **Domain**: entities, value objects, and domain rules.
