@@ -1,132 +1,132 @@
 # Foundry — Roadmap
 
-> **Stato:** bozza iniziale · **Aggiornata:** 2026-11-21
+> **Status:** Initial draft · **Last updated:** 2026-11-21
 >
-> La roadmap definisce l'ordine delle priorità, **non scadenze vincolanti**. Le funzionalità possono essere riviste dopo le prime prove d'uso.
+> This roadmap defines priorities, **not fixed deadlines**. Features may be revisited after initial hands-on use.
 
-## Visione
+## Vision
 
-Foundry è un workspace personale per raccogliere idee e seguire progetti software dalla pianificazione alla manutenzione: attività, bug, progressi e decisioni tecniche.
+Foundry is a personal workspace for collecting ideas and tracking software projects from planning through maintenance: tasks, bugs, progress, and technical decisions.
 
-### Problema da risolvere
+### Problem to solve
 
-Il prototipo attuale salva i dati nel browser e non sincronizza modifiche fra dispositivi. Foundry deve garantire **persistenza centralizzata**, accesso personale sicuro e una demo pubblica che non esponga né modifichi dati reali.
+The current prototype stores data in the browser and does not synchronize changes across devices. Foundry must provide **centralized persistence**, secure personal access, and a public demo that neither exposes nor modifies real data.
 
-### Non-obiettivi iniziali
+### Initial non-goals
 
-- SaaS multiutente, registrazione pubblica, ruoli complessi e fatturazione.
-- Microservizi, Kubernetes o infrastruttura distribuita.
-- Integrazione GitHub, automazioni e statistiche avanzate prima del completamento dell'MVP.
-- Replica completa di Jira o di altri strumenti di project management.
+- Multi-user SaaS, public registration, complex roles, or billing.
+- Microservices, Kubernetes, or distributed infrastructure.
+- GitHub integration, automation, or advanced statistics before the MVP is complete.
+- A full replica of Jira or other project management tools.
 
-## Fase 0 — Fondamenta tecniche
+## Phase 0 — Technical foundations
 
-**Risultato atteso:** repository clonabile e applicazioni compilabili localmente.
+**Expected outcome:** A cloneable repository with applications that build locally.
 
-- [ ] Solution `.slnx` con `Domain`, `Application`, `Infrastructure`, `Api`.
-- [ ] Frontend Angular separato nella stessa repository.
-- [ ] Progetti di test e primi test di esempio.
-- [ ] Configurazione locale, `.gitignore`, README e documentazione iniziale.
-- [ ] Build .NET e Angular completate senza errori.
-- [ ] Primo commit pubblicato.
+- [ ] `.slnx` solution containing `Domain`, `Application`, `Infrastructure`, and `Api`.
+- [ ] Separate Angular frontend in the same repository.
+- [ ] Test projects and initial example tests.
+- [ ] Local configuration, `.gitignore`, README, and initial documentation.
+- [ ] Successful .NET and Angular builds.
+- [ ] First commit pushed to GitHub.
 
-**Criterio di completamento:** da una clone pulita è possibile ripristinare dipendenze, compilare backend e frontend, eseguire i test e avviare l'API localmente seguendo il README.
+**Completion criterion:** From a fresh clone, it is possible to restore dependencies, build the backend and frontend, run tests, and start the API locally by following the README.
 
-## Fase 1 — MVP funzionale
+## Phase 1 — Functional MVP
 
-**Risultato atteso:** usare Foundry quotidianamente per registrare e aggiornare progetti, attività e bug su un database persistente.
+**Expected outcome:** Use Foundry daily to create and update projects, tasks, and bugs in a persistent database.
 
-### Dominio e persistenza
+### Domain and persistence
 
-- [ ] Definire entità e invarianti minime (`Project`, `ProjectTask`, `Issue` o equivalenti; evitare sovrapposizioni inutili).
-- [ ] Integrare EF Core con SQL Server e creare la prima migration.
-- [ ] Definire campi obbligatori, stati, priorità e relazioni essenziali.
+- [ ] Define minimal entities and invariants (`Project`, `ProjectTask`, `Issue`, or equivalents; avoid unnecessary overlap).
+- [ ] Integrate EF Core with SQL Server and create the first migration.
+- [ ] Define required fields, statuses, priorities, and essential relationships.
 
 ### API
 
-- [ ] CRUD dei progetti.
-- [ ] Creazione, modifica, completamento ed elenco delle attività per progetto.
-- [ ] Registrazione e gestione dei bug per progetto.
-- [ ] Validazione input, codici HTTP appropriati, gestione errori e OpenAPI.
+- [ ] Project CRUD operations.
+- [ ] Create, update, complete, and list tasks by project.
+- [ ] Record and manage bugs by project.
+- [ ] Input validation, appropriate HTTP status codes, error handling, and OpenAPI.
 
 ### Frontend
 
-- [ ] Elenco progetti e dettaglio progetto.
-- [ ] Interfacce per creare e modificare progetti, attività e bug.
-- [ ] Filtri essenziali per stato e priorità.
-- [ ] Layout utilizzabile su desktop e smartphone.
-- [ ] Stati di caricamento, errore e assenza di dati.
+- [ ] Project list and project details.
+- [ ] Screens for creating and editing projects, tasks, and bugs.
+- [ ] Basic filters by status and priority.
+- [ ] Layout suitable for desktop and mobile devices.
+- [ ] Loading, error, and empty states.
 
-### Sicurezza e accesso
+### Security and access
 
-- [ ] Definire e implementare autenticazione per il solo proprietario.
-- [ ] Proteggere **lato server** tutti gli endpoint di scrittura e quelli che restituiscono dati privati.
-- [ ] Definire una modalità demo con dataset fittizio separato e accesso esclusivamente in lettura.
-- [ ] Verificare che la demo non permetta di leggere o modificare dati personali, nemmeno chiamando direttamente le API.
+- [ ] Design and implement owner-only authentication.
+- [ ] Protect all write endpoints and endpoints returning private data **on the server side**.
+- [ ] Define a demo mode with a separate fictional dataset and read-only access.
+- [ ] Verify that the demo cannot read or modify personal data, including through direct API calls.
 
-### Verifica
+### Verification
 
-- [ ] Unit test sulle regole di dominio e sui casi d'uso principali.
-- [ ] Test d'integrazione per endpoint principali e persistenza.
-- [ ] Verifica manuale del flusso completo: crea progetto → aggiungi attività/bug → modifica stato → ricarica → ritrova dati.
+- [ ] Unit tests for domain rules and primary use cases.
+- [ ] Integration tests for key endpoints and persistence.
+- [ ] Manually verify the complete flow: create a project → add a task/bug → change its status → reload → confirm the data is still there.
 
-**Criterio di completamento:** dopo il riavvio dell'applicazione, dati e modifiche rimangono disponibili; i flussi fondamentali funzionano e le autorizzazioni impediscono modifiche tramite la demo.
+**Completion criterion:** Data and changes persist across application restarts; core workflows operate correctly; authorization prevents modification through the demo.
 
-## Fase 2 — Migrazione e utilizzo reale
+## Phase 2 — Migration and real-world use
 
-**Risultato atteso:** Foundry sostituisce il prototipo precedente per l'uso quotidiano.
+**Expected outcome:** Foundry replaces the previous prototype for daily use.
 
-- [ ] Verificare come esportare i dati attuali dal browser/prototipo.
-- [ ] Definire un formato di importazione versionato (es. JSON) con validazione.
-- [ ] Eseguire una migrazione di prova su dati copiati e confrontare conteggi e contenuti.
-- [ ] Importare i dati reali preservando informazioni utili ed evitando duplicati.
-- [ ] Documentare una procedura di backup e ripristino del database.
-- [ ] Usare l'app su almeno due dispositivi e verificare la coerenza dei dati.
+- [ ] Determine how to export existing data from the browser/prototype.
+- [ ] Define a versioned import format (e.g., JSON) with validation.
+- [ ] Run a trial migration using copied data and compare record counts and contents.
+- [ ] Import real data, preserving useful information and preventing duplicates.
+- [ ] Document database backup and restore procedures.
+- [ ] Use the application on at least two devices and verify data consistency.
 
-**Criterio di completamento:** i dati importati sono consultabili e modificabili in modo coerente da dispositivi diversi, e un backup può essere ripristinato con procedura documentata.
+**Completion criterion:** Imported data can be viewed and edited consistently across devices, and a backup can be restored using a documented procedure.
 
-## Fase 3 — Deploy e portfolio
+## Phase 3 — Deployment and portfolio
 
-**Risultato atteso:** applicazione privata utilizzabile online e demo pubblica navigabile.
+**Expected outcome:** A private application accessible online and a browsable public demo.
 
-- [ ] Verificare quote e condizioni dei servizi Azure con sottoscrizione personale (senza crediti aziendali).
-- [ ] Valutare Azure Container Apps per l'API e Azure SQL Database Free per la persistenza; confermare i costi prima dell'attivazione.
-- [ ] Distribuire il client su GitHub Pages con routing SPA funzionante.
-- [ ] Configurare HTTPS, CORS, secret e connection string in modo sicuro.
-- [ ] Aggiungere pipeline GitHub Actions per build, test e deployment.
-- [ ] Predisporre demo pubblica con dati fittizi e permessi di sola lettura.
-- [ ] Pubblicare README completo, screenshot e una scheda di progetto nel portfolio.
+- [ ] Verify Azure quotas and terms using a personal subscription (without company credits).
+- [ ] Evaluate Azure Container Apps for the API and Azure SQL Database Free for persistence; confirm costs before provisioning.
+- [ ] Deploy the client to GitHub Pages with working SPA routing.
+- [ ] Configure HTTPS, CORS, secrets, and connection strings securely.
+- [ ] Add GitHub Actions workflows for build, tests, and deployment.
+- [ ] Provide a public demo with fictional data and read-only permissions.
+- [ ] Publish a complete README, screenshots, and a project page in the portfolio.
 
-**Criterio di completamento:** il proprietario accede online ai propri dati; un visitatore può navigare la demo senza registrarsi e senza poter modificare informazioni; build e deployment sono ripetibili.
+**Completion criterion:** The owner can access their data online; visitors can explore the demo without registering or changing any data; builds and deployments are repeatable.
 
-## Fase 4 — Evoluzioni successive (backlog, non MVP)
+## Phase 4 — Future enhancements (backlog, not MVP)
 
-- [ ] Roadmap grafiche e milestone.
-- [ ] Registro delle decisioni architetturali per progetto.
-- [ ] Dipendenze tra attività e priorità suggerite.
-- [ ] Dashboard e metriche di avanzamento.
-- [ ] Integrazione con repository e issue GitHub.
-- [ ] Ricerca avanzata, tag, allegati e notifiche.
-- [ ] Import/export manuale e automazioni aggiuntive.
+- [ ] Visual roadmaps and milestones.
+- [ ] Architectural decision log for each project.
+- [ ] Task dependencies and suggested priorities.
+- [ ] Dashboards and progress metrics.
+- [ ] Integration with GitHub repositories and issues.
+- [ ] Advanced search, tags, attachments, and notifications.
+- [ ] Manual import/export and additional automation.
 
-## Decisioni aperte
+## Open decisions
 
-| Tema | Ipotesi attuale | Da verificare |
+| Topic | Current assumption | To verify |
 | --- | --- | --- |
-| Backend | ASP.NET Core Web API su .NET 10 | Nessuna modifica prevista nell'MVP |
-| Frontend | Angular su GitHub Pages | Gestione route SPA e `baseHref` |
-| Database | SQL Server + EF Core | Modello dati e opzione cloud gratuita effettiva |
-| Hosting API | Azure Container Apps | Quote, scale-to-zero, costi accessori |
-| Accesso | Singolo account personale + demo read-only | Implementazione dell'identità e separazione dei dataset |
-| Migrazione | Import JSON | Esportabilità e formato dei dati del prototipo |
+| Backend | ASP.NET Core Web API on .NET 10 | No changes planned for the MVP |
+| Frontend | Angular on GitHub Pages | SPA route handling and `baseHref` |
+| Database | SQL Server + EF Core | Data model and actual free cloud option |
+| API hosting | Azure Container Apps | Quotas, scale-to-zero, ancillary costs |
+| Access | Single personal account + read-only demo | Identity implementation and dataset isolation |
+| Migration | JSON import | Prototype data export support and format |
 
-## Regola di priorità
+## Prioritization rule
 
-Prima di aggiungere una feature, verificare se migliora almeno uno di questi risultati:
+Before adding a feature, assess whether it improves at least one of these outcomes:
 
-1. **Persistenza e affidabilità** dei dati.
-2. **Utilizzo quotidiano** per progetti, attività e bug.
-3. **Sicurezza** dell'account personale e della demo.
-4. **Manutenibilità e verificabilità** del codice.
+1. **Data persistence and reliability**.
+2. **Daily usability** for projects, tasks, and bugs.
+3. **Security** of the personal account and demo.
+4. **Code maintainability and verifiability**.
 
-Le feature che non contribuiscono direttamente a questi obiettivi possono attendere una fase successiva.
+Features that do not directly contribute to these goals can wait until a later phase.

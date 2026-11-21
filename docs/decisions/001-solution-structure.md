@@ -1,18 +1,18 @@
-# ADR-001 — Struttura della solution e della repository
+# ADR-001 — Solution and repository structure
 
-- **Stato:** Accettata
-- **Data:** 2026-11-21
-- **Ambito:** Foundry — architettura del codice
+- **Status:** Accepted
+- **Date:** 2026-11-21
+- **Scope:** Foundry — code architecture
 
-## Contesto
+## Context
 
-Foundry nasce come evoluzione di un prototipo personale per organizzare lo sviluppo di progetti software: idee, progetti, attività, bug, roadmap e decisioni tecniche. Il prototipo conserva i dati nel browser; l'obiettivo è introdurre un backend e un database per accedere agli stessi dati da dispositivi diversi.
+Foundry evolves from a personal prototype used to organize software development: ideas, projects, tasks, bugs, roadmaps, and technical decisions. The prototype stores data in the browser; the goal is to introduce a backend and a database so the same data can be accessed from different devices.
 
-L'applicazione sarà usata principalmente dal proprietario, con una demo pubblica basata su dati fittizi e in sola lettura, senza registrazione di utenti esterni. Il codice dovrà essere comprensibile, testabile e presentabile nel portfolio, ma senza aggiungere complessità non giustificata dalle funzionalità.
+The application will primarily be used by its owner. It will also provide a public, read-only demo backed by fictional data, with no external-user registration. The codebase should be understandable, testable, and suitable for a portfolio, without adding complexity that the features do not justify.
 
-## Decisione
+## Decision
 
-Adottare un **monolite modulare** con separazione ispirata alla **Clean Architecture**. Organizzare i progetti .NET in una sola solution (`Foundry.slnx`) e conservare il client Angular nella stessa repository, ma fuori dalla solution .NET.
+Adopt a **modular monolith** with separation inspired by **Clean Architecture**. Keep the .NET projects in a single solution (`Foundry.slnx`) and the Angular client in the same repository, but outside the .NET solution.
 
 ```text
 foundry/
@@ -22,7 +22,7 @@ foundry/
 │   ├── Foundry.Application/
 │   ├── Foundry.Infrastructure/
 │   ├── Foundry.Api/
-│   └── Foundry.Client/          # Angular, fuori dalla solution .NET
+│   └── Foundry.Client/          # Angular, outside the .NET solution
 ├── tests/
 │   ├── Foundry.Domain.Tests/
 │   ├── Foundry.Application.Tests/
@@ -34,74 +34,74 @@ foundry/
 └── .github/workflows/
 ```
 
-### Responsabilità
+### Responsibilities
 
-| Progetto | Responsabilità |
+| Project | Responsibility |
 | --- | --- |
-| `Foundry.Domain` | Entità, value object, regole e invarianti di dominio. Nessuna dipendenza dagli altri progetti Foundry. |
-| `Foundry.Application` | Casi d'uso, contratti/porte e validazioni applicative; non dipende da database o HTTP. |
-| `Foundry.Infrastructure` | Accesso ai dati, implementazioni di contratti applicativi e integrazioni esterne. |
-| `Foundry.Api` | Endpoint HTTP, composizione delle dipendenze, configurazione, autenticazione e autorizzazione. |
-| `Foundry.Client` | UI Angular, routing e comunicazione HTTP con l'API. |
-| `tests/*` | Test unitari per dominio e applicazione, test d'integrazione per l'API e la persistenza. |
+| `Foundry.Domain` | Entities, value objects, domain rules, and invariants. No dependencies on other Foundry projects. |
+| `Foundry.Application` | Use cases, contracts/ports, and application-level validation; independent of databases and HTTP. |
+| `Foundry.Infrastructure` | Data access, implementations of application contracts, and external integrations. |
+| `Foundry.Api` | HTTP endpoints, dependency composition, configuration, authentication, and authorization. |
+| `Foundry.Client` | Angular UI, routing, and HTTP communication with the API. |
+| `tests/*` | Unit tests for the domain and application layers; integration tests for the API and persistence. |
 
-### Direzione dei riferimenti
+### Dependency direction
 
 ```text
-Domain          (nessun riferimento a progetti Foundry)
+Domain          (no references to other Foundry projects)
 Application    -> Domain
 Infrastructure -> Application, Domain
 Api            -> Application, Infrastructure
 Client  --HTTP--> Api
 ```
 
-`Api` fa riferimento a `Infrastructure` **solo per la composizione delle dipendenze** e per il bootstrap. La logica di business deve restare indipendente dalla tecnologia di persistenza e dal trasporto HTTP.
+`Api` references `Infrastructure` **only for dependency composition** and application startup. Business logic must remain independent of persistence technology and HTTP transport.
 
-### Convenzioni iniziali
+### Initial conventions
 
-- Organizzare i casi d'uso in `Application` **per funzionalità** (es. `Projects`, `Tasks`, `Issues`) anziché accumulare classi in cartelle generiche.
-- Preferire controller ASP.NET Core per gli endpoint dell'MVP; la scelta non impedisce l'uso successivo di Minimal API.
-- Introdurre interfacce quando definiscono confini reali o migliorano i test; evitare repository generici e astrazioni automatiche sopra EF Core.
-- Introdurre librerie e pattern ulteriori (es. MediatR, CQRS esplicito) solo quando un caso d'uso li giustifica.
-- Mantenere una sola API deployabile. Eventuali processi schedulati potranno essere aggiunti in seguito senza trasformare prematuramente Foundry in microservizi.
+- Organize use cases in `Application` **by feature** (e.g., `Projects`, `Tasks`, `Issues`) instead of accumulating classes in generic folders.
+- Prefer ASP.NET Core controllers for MVP endpoints; this does not prevent adopting Minimal APIs later.
+- Introduce interfaces when they establish meaningful boundaries or improve testability; avoid automatic generic repositories and unnecessary abstractions over EF Core.
+- Add further libraries and patterns (e.g., MediatR, explicit CQRS) only when justified by a use case.
+- Keep a single deployable API. Scheduled jobs may be added later without prematurely splitting Foundry into microservices.
 
-## Alternative considerate
+## Alternatives considered
 
-| Alternativa | Motivo per cui non è stata scelta |
+| Alternative | Reason for not choosing it |
 | --- | --- |
-| Un unico progetto ASP.NET Core | Più semplice all'inizio, ma meno adatto all'obiettivo di esercitare confini architetturali e test isolati. |
-| Microservizi | Complessità operativa, di rete e di deployment non giustificata da una piccola applicazione personale. |
-| Un progetto per ogni feature | Aumenta il numero di assembly e la manutenzione prima di avere necessità concrete. |
-| Angular in una repository separata | Possibile, ma un monorepo semplifica la gestione coordinata di API, client e documentazione nell'MVP. |
-| Azure Functions come backend principale | Valida alternativa serverless, ma per API prevalentemente CRUD si preferisce una normale ASP.NET Core Web API. |
+| A single ASP.NET Core project | Simpler initially, but less aligned with the goal of practicing architectural boundaries and isolated testing. |
+| Microservices | Operational, networking, and deployment complexity is not justified for a small personal application. |
+| One project per feature | Increases the number of assemblies and maintenance overhead before there is a concrete need. |
+| Angular in a separate repository | Feasible, but a monorepo simplifies coordinating the API, client, and documentation during the MVP. |
+| Azure Functions as the main backend | A valid serverless alternative, but a standard ASP.NET Core Web API is preferred for predominantly CRUD endpoints. |
 
-## Conseguenze
+## Consequences
 
-**Vantaggi**
+**Benefits**
 
-- Dipendenze esplicite e testabilità dei casi d'uso.
-- Possibilità di cambiare provider cloud o database con un impatto circoscritto.
-- Una sola repository per codice, test, documentazione e pipeline.
-- Struttura illustrabile nel portfolio.
+- Explicit dependencies and testable use cases.
+- Ability to change cloud providers or databases with a limited impact.
+- A single repository for code, tests, documentation, and pipelines.
+- A structure that can be explained in the portfolio.
 
-**Costi e compromessi**
+**Costs and trade-offs**
 
-- Più progetti e configurazione iniziale rispetto a un'API monolitica con un solo `.csproj`.
-- Rischio di introdurre livelli eccessivamente astratti: il numero di classi e interfacce deve restare proporzionato all'MVP.
-- Clean Architecture non garantisce di per sé una buona progettazione: i confini vanno rispettati durante l'implementazione.
+- More projects and initial setup than an API contained in a single `.csproj`.
+- Risk of over-abstraction: the number of classes and interfaces must remain proportionate to the MVP.
+- Clean Architecture does not guarantee good design on its own; boundaries must be respected during implementation.
 
-## Decisioni correlate ancora aperte
+## Related decisions still open
 
-Questa ADR **non** approva automaticamente le seguenti scelte:
+This ADR does **not** automatically approve the following choices:
 
-- **Persistenza:** SQL Server + EF Core è l'ipotesi preferita; edizione e configurazione da validare.
-- **Hosting:** frontend su GitHub Pages; backend su Azure (Container Apps candidato), da verificare per costi e disponibilità del piano gratuito.
-- **Database cloud:** Azure SQL Database Free è candidato, soggetto a verifica della sottoscrizione e delle quote.
-- **Autenticazione:** accesso personale privato e demo in sola lettura; meccanismo tecnico da progettare.
-- **Importazione dati:** formato e disponibilità dell'export dal prototipo da verificare.
+- **Persistence:** SQL Server + EF Core is the preferred option; edition and configuration must be validated.
+- **Hosting:** frontend on GitHub Pages; backend on Azure (Container Apps is a candidate), subject to cost and free-tier availability checks.
+- **Cloud database:** Azure SQL Database Free is a candidate, pending subscription eligibility and quota verification.
+- **Authentication:** private owner access and a read-only demo; the technical approach remains to be designed.
+- **Data import:** the export format and export capabilities of the prototype must be verified.
 
-Documentare queste decisioni in ADR separate quando saranno confermate.
+Record these choices in separate ADRs once confirmed.
 
-## Criteri di revisione
+## Review criteria
 
-Riconsiderare questa decisione se la struttura genera duplicazioni sistematiche, rallenta significativamente lo sviluppo oppure emergono requisiti (es. elaborazioni indipendenti, multiutenza) che rendono necessari confini diversi.
+Revisit this decision if the structure creates systematic duplication, significantly slows development, or if new requirements (e.g., independent processing or multiple users) call for different boundaries.
