@@ -141,6 +141,35 @@ integration tests rather than artificial unit tests.
 
 ---
 
+## 2026-11-24 — First Application Use Case
+
+### Implemented
+- Introduced the first application use case: `CreateProjectUseCase`.
+- Defined `IProjectRepository` as a persistence abstraction.
+- Introduced positional records for application request and response DTOs.
+- Implemented asynchronous persistence orchestration with cancellation token propagation.
+- Added null argument guards.
+
+### Testing
+- Implemented 8 unit tests using xUnit and Moq.
+- Verified response mapping, repository interactions, invalid inputs, exception propagation, cancellation token forwarding and generated identifier mapping.
+- All 8 application unit tests passed.
+- Achieved 100% line coverage in `Foundry.Application`.
+
+### Technical decisions
+- Organize application operations into dedicated use case classes.
+- Keep application logic independent of persistence implementations.
+- Delegate domain invariant validation to domain entities.
+- Use explicit DTO mapping without external mapping libraries.
+- Define `IProjectRepository.AddAsync()` to persist the entity before completing.
+
+### Open points
+- Implement the project repository using EF Core.
+- Verify database-generated identifiers through integration tests.
+- Implement the `GetProjects` use case.
+
+---
+
 ## Template for future sessions
 
 *Copy this section under a new date. Avoid recording changes that are already obvious from commits.*
