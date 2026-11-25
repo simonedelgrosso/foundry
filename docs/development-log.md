@@ -141,6 +141,87 @@ integration tests rather than artificial unit tests.
 
 ---
 
+## 2026-11-24 — First Application Use Case
+
+### Implemented
+- Introduced the first application use case: `CreateProjectUseCase`.
+- Defined `IProjectRepository` as a persistence abstraction.
+- Introduced positional records for application request and response DTOs.
+- Implemented asynchronous persistence orchestration with cancellation token propagation.
+- Added null argument guards.
+
+### Testing
+- Implemented 8 unit tests using xUnit and Moq.
+- Verified response mapping, repository interactions, invalid inputs, exception propagation, cancellation token forwarding and generated identifier mapping.
+- All 8 application unit tests passed.
+- Achieved 100% line coverage in `Foundry.Application`.
+
+### Technical decisions
+- Organize application operations into dedicated use case classes.
+- Keep application logic independent of persistence implementations.
+- Delegate domain invariant validation to domain entities.
+- Use explicit DTO mapping without external mapping libraries.
+- Define `IProjectRepository.AddAsync()` to persist the entity before completing.
+
+### Open points
+- Implement the project repository using EF Core.
+- Verify database-generated identifiers through integration tests.
+- Implement the `GetProjects` use case.
+
+---
+
+## 2026-11-25 — Project Retrieval Use Case
+
+### Implemented
+
+- Implemented `GetProjectsUseCase` to retrieve existing projects.
+- Extended `IProjectRepository` with the `GetProjectsAsync()` method.
+- Introduced `ProjectStatusFilter` to support retrieval of all, active, or archived projects.
+- Introduced a reusable `ProjectDto` within the Projects feature.
+- Implemented explicit mapping from domain entities to application DTOs using LINQ.
+- Added filter validation and cancellation token propagation.
+
+### Testing
+
+Implemented 7 unit test methods covering 9 test cases using xUnit and Moq:
+
+- Complete mapping of active and archived projects.
+- Invalid filter handling without repository invocation.
+- Null repository dependency handling.
+- Repository exception propagation.
+- Cancellation token forwarding.
+- Empty collection handling.
+- Forwarding of all supported filter values.
+
+The Application layer contains a total of 17 unit test cases across the two implemented use cases.
+
+Coverage results for `Foundry.Application`:
+
+- Line coverage: 100% (51/51).
+- Branch coverage: 100% (2/2).
+
+### Technical decisions
+
+- Use a single parameterized use case for project retrieval instead of separate use cases for active and archived projects.
+- Define application-specific filters within the Application layer.
+- Delegate filter execution to the persistence implementation to avoid unnecessary data retrieval and in-memory filtering.
+- Return materialized collections through `IReadOnlyList<T>`.
+- Organize reusable DTOs and filters within their respective feature rather than a global shared namespace.
+- Keep domain entities independent of application-level search criteria.
+
+Updated ADR-003 to reflect these decisions.
+
+### Open points
+
+- Implement `FoundryDbContext` using EF Core.
+- Define the database mapping for the `Project` entity.
+- Implement `IProjectRepository` in the Infrastructure layer.
+- Configure database connectivity and migrations.
+- Verify persistence and filtering behavior through integration tests.
+- Expose project creation and retrieval through the REST API.
+
+---
+
 ## Template for future sessions
 
 *Copy this section under a new date. Avoid recording changes that are already obvious from commits.*

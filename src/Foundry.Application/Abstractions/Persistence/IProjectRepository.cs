@@ -1,0 +1,11 @@
+﻿using Foundry.Domain.Models;
+using Foundry.Application.Projects.Filters;
+
+namespace Foundry.Application.Abstractions.Persistence
+{
+    public interface IProjectRepository
+    {
+        Task<IReadOnlyList<Project>> GetProjectsAsync(ProjectStatusFilter statusFilter, CancellationToken cancellationToken = default);
+        Task AddAsync(Project project, CancellationToken cancellationToken = default);
+    }
+}
