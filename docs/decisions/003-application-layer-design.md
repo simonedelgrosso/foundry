@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-24
+- **Last updated:** 2026-11-25
 
 ## Context
 
@@ -27,7 +28,19 @@ Each use case will:
 
 Use cases will be organized by feature and operation.
 
-Example structure:
+Closely related variations of the same operation may be handled by a single parameterized use case when they share the same responsibilities and execution flow.
+
+Separate use cases should be introduced when operations have substantially different behaviors, business rules, or dependencies.
+
+### Feature-Based Structure
+
+Application components will be organized around their respective features.
+
+DTOs, filters, and other components shared between multiple operations within a feature will be placed within that feature rather than in a global shared namespace.
+
+Cross-feature abstractions, such as persistence interfaces, will be organized separately.
+
+Current structure:
 
 ```text
 Foundry.Application/
@@ -35,21 +48,31 @@ Foundry.Application/
 │   └── Persistence/
 │       └── IProjectRepository.cs
 └── Projects/
-    └── CreateProject/
-        ├── CreateProjectRequest.cs
-        ├── CreateProjectResponse.cs
-        └── CreateProjectUseCase.cs
+    ├── Dtos/
+    │   └── ProjectDto.cs
+    ├── Filters/
+    │   └── ProjectStatusFilter.cs
+    ├── CreateProject/
+    │   ├── CreateProjectRequest.cs
+    │   ├── CreateProjectResponse.cs
+    │   └── CreateProjectUseCase.cs
+    └── GetProjects/
+        └── GetProjectsUseCase.cs
 ```
 
 ### Request and Response Contracts
 
 Use cases will use explicit request and response DTOs where appropriate.
 
-Simple DTOs will be implemented using C# positional records to reduce boilerplate and provide immutable properties after initialization.
+Simple DTOs will be implemented using C# positional records to reduce boilerplate and provide properties that cannot be reassigned after initialization.
+
+Dedicated request DTOs are not mandatory when an operation requires no input or only a small number of simple parameters.
 
 Domain entities will not be directly exposed as application responses.
 
 Mapping between domain entities and DTOs will be performed manually. External mapping libraries will not be introduced at this stage.
+
+DTOs may be reused across operations when they represent the same application-level contract. Operation-specific DTOs may remain separate when their purposes differ, even if their current structures are identical.
 
 ### Domain Responsibility
 
@@ -58,6 +81,42 @@ Domain entities remain responsible for enforcing their invariants and business r
 The application layer must not duplicate domain validation logic.
 
 Application-level argument guards may be introduced to protect public contracts, such as preventing null requests or dependencies.
+
+Application-specific inputs that are not governed by domain invariants, such as search filters, will be validated within the application layer.
+
+### Application-Level Filtering
+
+Search and retrieval criteria that do not represent domain concepts will be defined in the application layer.
+
+For project retrieval, `ProjectStatusFilter` defines the following supported values:
+
+- `All`: retrieve all projects.
+- `Active`: retrieve non-archived projects.
+- `Archived`: retrieve archived projects.
+
+A single `GetProjectsUseCase` will handle these retrieval variations.
+
+The use case is responsible for validating the filter and forwarding it to the persistence abstraction.
+
+The infrastructure layer is responsible for applying the filter when querying the underlying data source.
+
+Whenever possible, filtering should be performed by the database rather than retrieving unnecessary data and filtering it in application memory.
+
+This separation allows Application to define what data is required while Infrastructure determines how to retrieve it.
+
+Domain entities must remain independent of application-specific search criteria.
+
+### Collection Responses
+
+Use cases returning multiple results will expose materialized collections through `IReadOnlyList<T>` when appropriate.
+
+This provides a read-only collection contract without requiring callers to depend on a specific collection implementation.
+
+An empty result will be represented by an empty collection rather than a null reference.
+
+Deferred query execution and persistence-specific query abstractions, such as `IQueryable<T>`, will not be exposed through use case response contracts.
+
+Pagination and additional response metadata may be introduced when required.
 
 ### Persistence Abstractions
 
@@ -68,6 +127,10 @@ Use cases will depend on these interfaces rather than concrete repositories, dat
 This follows the Dependency Inversion Principle and allows persistence implementations to be replaced independently of application logic.
 
 Repository interfaces will expose operations according to actual application requirements. Generic repositories and speculative CRUD methods will not be introduced.
+
+Repository read operations will return domain entities at this stage. Application use cases will map these entities to response DTOs.
+
+Application-defined retrieval criteria may be passed to repository methods to allow efficient filtering at the persistence level.
 
 ### Persistence and Transaction Management
 
@@ -107,10 +170,16 @@ Unit tests will focus on application behavior, including:
 - Exception propagation.
 - Cancellation token forwarding.
 - Handling of persistence-generated values.
+- Empty collection handling.
+- Validation and forwarding of retrieval criteria.
+
+Parameterized tests will be used where appropriate to verify multiple input variations without duplicating test logic.
 
 Domain invariants will primarily be tested in the domain test project.
 
-Actual database behavior will be verified through integration tests.
+Actual database behavior, including identifier generation, query execution, and filtering, will be verified through integration tests.
+
+Code coverage will be used as a supporting quality metric rather than as the sole indicator of test completeness.
 
 ## Alternatives Considered
 
@@ -121,6 +190,34 @@ Group related application operations into service classes.
 This approach would reduce the number of classes but could lead to larger services with increasingly diverse responsibilities and dependencies.
 
 Dedicated use cases were selected to provide clearer operation boundaries and more focused testing.
+
+### Separate Use Cases for Retrieval Variations
+
+Implement separate use cases for retrieving active, archived, and all projects.
+
+This approach would provide explicit operation boundaries but would duplicate orchestration and mapping logic.
+
+A single parameterized use case was selected because these operations differ only in their retrieval criteria.
+
+Separate use cases may still be introduced when retrieval operations require different business rules or execution flows.
+
+### In-Memory Filtering
+
+Retrieve all domain entities from the repository and apply filtering within the application layer.
+
+This approach would keep filtering logic entirely within Application but could introduce unnecessary data transfer, memory consumption, and entity materialization.
+
+Persistence-level filtering was selected to allow more efficient query execution while keeping the retrieval criteria defined by Application.
+
+### Direct DTO Projections
+
+Allow repositories or dedicated query components to return application DTOs directly.
+
+This approach could improve read performance by retrieving only the required database columns and avoiding unnecessary domain entity materialization.
+
+Returning domain entities and performing mapping within Application was selected for consistency and simplicity at the current stage.
+
+Direct projections may be introduced for read-heavy operations when justified by actual requirements.
 
 ### Mediator-Based Architecture
 
@@ -146,6 +243,9 @@ This would provide greater control over transaction boundaries but introduce add
 - Reduced coupling between application and infrastructure.
 - Minimal external dependencies.
 - Predictable organization of application features.
+- Reduced duplication across similar retrieval operations.
+- Efficient persistence-level filtering.
+- Domain independence from application-specific retrieval criteria.
 
 ### Negative
 
@@ -153,6 +253,8 @@ This would provide greater control over transaction boundaries but introduce add
 - Additional DTO definitions and manual mapping.
 - Potential duplication across similar use cases.
 - Limited transaction orchestration with the initial repository design.
+- Repository contracts must evolve when new retrieval criteria are introduced.
+- Returning complete domain entities may retrieve more data than necessary for some read operations.
 
 ## Future Considerations
 
@@ -163,5 +265,7 @@ The following approaches may be reconsidered if justified by concrete requiremen
 - Dedicated validation mechanisms.
 - Mediator-based request dispatching.
 - Separate read and write models.
+- Direct DTO projections for optimized read operations.
+- Pagination, sorting, and additional search criteria.
 
 Architectural complexity should be introduced incrementally in response to actual requirements rather than anticipated needs.

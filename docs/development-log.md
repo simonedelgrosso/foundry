@@ -170,6 +170,58 @@ integration tests rather than artificial unit tests.
 
 ---
 
+## 2026-11-25 — Project Retrieval Use Case
+
+### Implemented
+
+- Implemented `GetProjectsUseCase` to retrieve existing projects.
+- Extended `IProjectRepository` with the `GetProjectsAsync()` method.
+- Introduced `ProjectStatusFilter` to support retrieval of all, active, or archived projects.
+- Introduced a reusable `ProjectDto` within the Projects feature.
+- Implemented explicit mapping from domain entities to application DTOs using LINQ.
+- Added filter validation and cancellation token propagation.
+
+### Testing
+
+Implemented 7 unit test methods covering 9 test cases using xUnit and Moq:
+
+- Complete mapping of active and archived projects.
+- Invalid filter handling without repository invocation.
+- Null repository dependency handling.
+- Repository exception propagation.
+- Cancellation token forwarding.
+- Empty collection handling.
+- Forwarding of all supported filter values.
+
+The Application layer contains a total of 17 unit test cases across the two implemented use cases.
+
+Coverage results for `Foundry.Application`:
+
+- Line coverage: 100% (51/51).
+- Branch coverage: 100% (2/2).
+
+### Technical decisions
+
+- Use a single parameterized use case for project retrieval instead of separate use cases for active and archived projects.
+- Define application-specific filters within the Application layer.
+- Delegate filter execution to the persistence implementation to avoid unnecessary data retrieval and in-memory filtering.
+- Return materialized collections through `IReadOnlyList<T>`.
+- Organize reusable DTOs and filters within their respective feature rather than a global shared namespace.
+- Keep domain entities independent of application-level search criteria.
+
+Updated ADR-003 to reflect these decisions.
+
+### Open points
+
+- Implement `FoundryDbContext` using EF Core.
+- Define the database mapping for the `Project` entity.
+- Implement `IProjectRepository` in the Infrastructure layer.
+- Configure database connectivity and migrations.
+- Verify persistence and filtering behavior through integration tests.
+- Expose project creation and retrieval through the REST API.
+
+---
+
 ## Template for future sessions
 
 *Copy this section under a new date. Avoid recording changes that are already obvious from commits.*
