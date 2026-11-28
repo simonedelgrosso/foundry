@@ -1,6 +1,6 @@
 # Foundry — Roadmap
 
-> **Status:** Initial draft · **Last updated:** 2026-11-21
+> **Status:** In progress · **Last updated:** 2026-11-28
 >
 > This roadmap defines priorities, **not fixed deadlines**. Features may be revisited after initial hands-on use.
 
@@ -36,15 +36,37 @@ The current prototype stores data in the browser and does not synchronize change
 
 **Expected outcome:** Use Foundry daily to create and update projects, tasks, and bugs in a persistent database.
 
-### Domain and persistence
+### Domain
 
-- [ ] Define minimal entities and invariants (`Project`, `ProjectTask`, `Issue`, or equivalents; avoid unnecessary overlap).
-- [ ] Integrate EF Core with SQL Server and create the first migration.
-- [ ] Define required fields, statuses, priorities, and essential relationships.
+- [x] Define the initial `Project` entity and its invariants.
+- [x] Define project categories and archive/restore behavior.
+- [ ] Define task and bug entities and their invariants, avoiding unnecessary overlap.
+- [ ] Define task and bug statuses, priorities, and essential relationships.
+
+### Application
+
+- [x] Define the project persistence abstraction.
+- [x] Implement the project creation use case.
+- [x] Implement the project retrieval use case with status filtering.
+- [ ] Implement the remaining project management use cases.
+- [ ] Implement task management use cases.
+- [ ] Implement bug management use cases.
+
+### Infrastructure and persistence
+
+- [x] Integrate EF Core with SQL Server.
+- [x] Implement the database context and project entity configuration.
+- [x] Implement the initial project repository.
+- [x] Configure local database connectivity and dependency injection.
+- [x] Create and apply the initial database migration.
+- [ ] Extend persistence to support the remaining project management operations.
+- [ ] Implement persistence for tasks, bugs, and their relationships.
 
 ### API
 
-- [ ] Project CRUD operations.
+- [ ] Expose project creation through a REST endpoint.
+- [ ] Expose project retrieval with status filtering through a REST endpoint.
+- [ ] Implement the remaining project management endpoints.
 - [ ] Create, update, complete, and list tasks by project.
 - [ ] Record and manage bugs by project.
 - [ ] Input validation, appropriate HTTP status codes, error handling, and OpenAPI.
@@ -66,8 +88,13 @@ The current prototype stores data in the browser and does not synchronize change
 
 ### Verification
 
-- [ ] Unit tests for domain rules and primary use cases.
-- [ ] Integration tests for key endpoints and persistence.
+- [x] Unit tests for the initial Project domain model.
+- [x] Unit tests for project creation and retrieval use cases.
+- [x] Establish SQL Server integration testing infrastructure using Testcontainers.
+- [x] Verify initial project persistence and retrieval through integration tests.
+- [ ] Unit tests for remaining domain rules and use cases.
+- [ ] Integration tests for remaining persistence operations.
+- [ ] Integration tests for key API endpoints.
 - [ ] Manually verify the complete flow: create a project → add a task/bug → change its status → reload → confirm the data is still there.
 
 **Completion criterion:** Data and changes persist across application restarts; core workflows operate correctly; authorization prevents modification through the demo.
@@ -111,11 +138,13 @@ The current prototype stores data in the browser and does not synchronize change
 
 ## Open decisions
 
-| Topic | Current assumption | To verify |
+| Topic | Current decision / assumption | To verify |
 | --- | --- | --- |
 | Backend | ASP.NET Core Web API on .NET 10 | No changes planned for the MVP |
 | Frontend | Angular on GitHub Pages | SPA route handling and `baseHref` |
-| Database | SQL Server + EF Core | Data model and actual free cloud option |
+| Database | SQL Server + EF Core (ADR-004) | Production database hosting, costs, and migration deployment |
+| Persistence testing | xUnit + SQL Server Testcontainers (ADR-004) | CI compatibility and execution time as the test suite grows |
+| Task and bug modeling | To be defined | Entity boundaries, shared behavior, statuses, and relationships |
 | API hosting | Azure Container Apps | Quotas, scale-to-zero, ancillary costs |
 | Access | Single personal account + read-only demo | Identity implementation and dataset isolation |
 | Migration | JSON import | Prototype data export support and format |

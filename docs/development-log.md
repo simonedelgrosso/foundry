@@ -6,9 +6,9 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 
 ## Current status
 
-- **Phase:** Project initialization / scaffolding
-- **Current goal:** Create the solution, client, test projects, and documentation; verify that the initial builds and tests succeed
-- **Next goal:** Define the MVP and model `Project` and the initial tasks
+- **Phase:** Initial MVP vertical slice / backend development
+- **Current goal:** Complete the persistence infrastructure increment and merge it into main
+- **Next goal:** Expose project creation and retrieval through the REST API
 - **Reference:** [Roadmap](roadmap.md)
 
 ---
@@ -136,7 +136,6 @@ integration tests rather than artificial unit tests.
 
 ### References
 
-- Commit / PR: TBD
 - ADR: [ADR-002 — Project Domain Model and Lifecycle](decisions/002-project-domain-model.md)
 
 ---
@@ -219,6 +218,119 @@ Updated ADR-003 to reflect these decisions.
 - Configure database connectivity and migrations.
 - Verify persistence and filtering behavior through integration tests.
 - Expose project creation and retrieval through the REST API.
+
+---
+
+## 2026-11-26 — 2026-11-28 — Persistence Infrastructure and Integration Testing
+
+### Goal
+
+Implement the persistence infrastructure required by the initial Project use cases and verify its behavior against a real SQL Server database through automated integration tests.
+
+### Main changes
+
+- Added Entity Framework Core and the SQL Server provider.
+- Implemented `FoundryDbContext`.
+- Introduced `ProjectConfiguration` using the EF Core Fluent API.
+- Implemented `ProjectRepository` according to the `IProjectRepository` contract.
+- Implemented project persistence and database-level status filtering.
+- Configured dependency injection within the API composition root.
+- Configured local database connectivity using .NET User Secrets.
+- Generated and applied the initial database migration.
+- Verified the resulting database schema using a local SQL Server instance running in Docker.
+- Introduced Testcontainers for SQL Server integration testing.
+- Implemented `SqlServerFixture` and per-test database isolation.
+- Added 6 integration test methods covering 8 test cases.
+- Documented persistence and integration testing decisions in ADR-004.
+
+### Decisions and rationale
+
+- Use Entity Framework Core with SQL Server while keeping Domain and Application independent of persistence technology.
+- Define entity mappings through separate configuration classes rather than domain-level annotations.
+- Generate project identifiers through SQL Server identity columns.
+- Persist changes within repository write operations, according to ADR-003.
+- Use `AsNoTracking()` for read-only repository queries.
+- Execute status filtering at the database level.
+- Manage database schema evolution through version-controlled EF Core migrations.
+- Test persistence against a real SQL Server instance rather than an alternative database provider.
+- Share a SQL Server container across tests within a test class while assigning a dedicated database to each test case.
+- Apply actual application migrations during integration test initialization.
+- Use separate database context instances to verify actual persistence.
+- Avoid introducing generic repositories, explicit Unit of Work abstractions, or unnecessary testing infrastructure.
+
+### Issues encountered / solutions
+
+- The initial entity configuration introduced a maximum description length that was not defined by the domain model. Removed the additional constraint to maintain consistency with ADR-002.
+- Initial migration execution failed because the configured connection string name did not match the User Secrets configuration. Resolved by aligning the configuration keys.
+- Integration tests initially failed because fixture initialization and disposal were invoked manually from the test class. Resolved by delegating fixture lifecycle management to xUnit.
+- Initial persistence tests explicitly invoked `SaveChangesAsync()` after repository operations, potentially masking missing persistence behavior. Removed these calls to ensure that tests verify the repository contract independently.
+- Initial filtering tests verified only result counts. Extended the assertions to verify entity identities and archive states without relying on result ordering.
+- Acquired practical experience with EF Core entity mapping, migrations, change tracking, entity materialization, Testcontainers, xUnit fixtures, and integration test isolation.
+
+### Verification
+
+- [x] Solution build
+- [x] Manual code review
+- [x] Initial migration generation
+- [x] Migration execution against the local development database
+- [x] Database schema inspection
+- [x] SQL Server container connectivity
+- [x] Persistence integration tests
+- [x] Full solution test suite
+- [x] Infrastructure code coverage analysis
+
+Integration test scenarios:
+
+- SQL Server connectivity.
+- Database-generated project identifiers.
+- Actual project persistence and entity materialization.
+- Retrieval of all projects.
+- Retrieval of active projects.
+- Retrieval of archived projects.
+- Empty collection handling.
+- Invalid status filter handling.
+
+Test results:
+
+| Test project | Passed | Failed |
+|---|---:|---:|
+| Foundry.Domain.Tests | 32 | 0 |
+| Foundry.Application.Tests | 17 | 0 |
+| Foundry.IntegrationTests | 8 | 0 |
+| **Total** | **57** | **0** |
+
+Coverage results for `Foundry.Infrastructure`:
+
+- Line coverage: 96.85%.
+- Branch coverage: 83.33%.
+- ProjectRepository line coverage: 100%.
+- GetProjectsAsync branch coverage: 100%.
+- FoundryDbContext line coverage: 100%.
+- ProjectConfiguration line coverage: 100%.
+
+The remaining uncovered Infrastructure code consists of the repository constructor's null argument branch and the initial migration's `Down()` method.
+
+No additional tests were introduced solely to achieve full code coverage.
+
+The collected coverage report represents the integration test execution rather than the aggregated solution-wide coverage.
+
+### Open points
+
+- Expose project creation and retrieval through the REST API.
+- Define HTTP request validation, response contracts, and exception handling.
+- Verify API dependency injection and endpoint behavior through integration tests.
+- Define production database configuration and migration deployment procedures.
+- Configure automated build and test execution through CI.
+
+### Next step
+
+- Complete the Infrastructure pull request and merge it into main.
+- Implement the API endpoints for project creation and retrieval.
+- Continue the initial end-to-end vertical slice according to the MVP roadmap.
+
+### References
+
+- ADR: [ADR-004 — Persistence and Integration Testing](decisions/004-persistence-and-integration-testing.md)
 
 ---
 
