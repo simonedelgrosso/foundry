@@ -1,9 +1,10 @@
-﻿using Foundry.Domain.Models;
+﻿using Moq;
+
+using Foundry.Domain.Models;
 using Foundry.Domain.Enums;
+using Foundry.Domain.Exceptions;
 using Foundry.Application.Abstractions.Persistence;
 using Foundry.Application.Projects.CreateProject;
-
-using Moq;
 
 namespace Foundry.Application.Tests.Projects.CreateProject
 {
@@ -27,7 +28,7 @@ namespace Foundry.Application.Tests.Projects.CreateProject
                 ProjectCategory.Web);
 
             // Act
-            var response =await useCase.ExecuteAsync(request);
+            var response = await useCase.ExecuteAsync(request);
 
             // Assert
             Assert.Equal(request.Name, response.Name);
@@ -75,7 +76,7 @@ namespace Foundry.Application.Tests.Projects.CreateProject
             var request = new CreateProjectRequest(null!, "Personal project manager", ProjectCategory.Web);
 
             // Act & Assert
-            await Assert.ThrowsAsync<ArgumentException>("name", () => useCase.ExecuteAsync(request));
+            await Assert.ThrowsAsync<DomainValidationException>("name", () => useCase.ExecuteAsync(request));
 
             repositoryMock.Verify(x => x.AddAsync(
                 It.IsAny<Project>(),

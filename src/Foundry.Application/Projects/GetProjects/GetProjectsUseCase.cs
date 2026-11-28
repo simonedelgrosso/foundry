@@ -1,4 +1,5 @@
 ﻿using Foundry.Application.Abstractions.Persistence;
+using Foundry.Application.Exceptions;
 using Foundry.Application.Projects.Dtos;
 using Foundry.Application.Projects.Filters;
 
@@ -19,7 +20,7 @@ namespace Foundry.Application.Projects.GetProjects
         {
             if (!Enum.IsDefined(statusFilter))
             {
-                throw new ArgumentException("Invalid project status filter.", nameof(statusFilter));
+                throw new ApplicationValidationException("Invalid project status filter.", nameof(statusFilter));
             }
 
             var projects = await _projectRepository.GetProjectsAsync(statusFilter,cancellationToken);

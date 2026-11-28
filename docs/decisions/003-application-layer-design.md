@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-24
-- **Last updated:** 2026-11-25
+- **Last updated:** 2026-11-28
 
 ## Context
 
@@ -38,7 +38,7 @@ Application components will be organized around their respective features.
 
 DTOs, filters, and other components shared between multiple operations within a feature will be placed within that feature rather than in a global shared namespace.
 
-Cross-feature abstractions, such as persistence interfaces, will be organized separately.
+Cross-feature abstractions, such as persistence interfaces, and shared application exceptions will be organized separately.
 
 Current structure:
 
@@ -47,6 +47,8 @@ Foundry.Application/
 ├── Abstractions/
 │   └── Persistence/
 │       └── IProjectRepository.cs
+├── Exceptions/
+│   └── ApplicationValidationException.cs
 └── Projects/
     ├── Dtos/
     │   └── ProjectDto.cs
@@ -84,6 +86,14 @@ Application-level argument guards may be introduced to protect public contracts,
 
 Application-specific inputs that are not governed by domain invariants, such as search filters, will be validated within the application layer.
 
+### Validation Exceptions
+
+Invalid application-specific inputs will raise `ApplicationValidationException`, defined in `Foundry.Application.Exceptions` and derived from `ArgumentException`. The exception preserves the validation message and, when supplied, the parameter name through `ParamName`.
+
+Domain invariant violations remain the responsibility of Domain and are reported through `DomainValidationException` as defined in ADR-002. Application-level null argument guards continue to raise `ArgumentNullException`. Unexpected failures and dependency exceptions are not automatically converted into validation exceptions.
+
+Dedicated validation exception types allow callers to distinguish expected validation failures from generic argument errors without relying on exception messages. Application remains independent of HTTP; the API layer is responsible for translating exceptions into HTTP responses.
+
 ### Application-Level Filtering
 
 Search and retrieval criteria that do not represent domain concepts will be defined in the application layer.
@@ -96,7 +106,7 @@ For project retrieval, `ProjectStatusFilter` defines the following supported val
 
 A single `GetProjectsUseCase` will handle these retrieval variations.
 
-The use case is responsible for validating the filter and forwarding it to the persistence abstraction.
+The use case is responsible for validating the filter and forwarding it to the persistence abstraction. Undefined filter values raise `ApplicationValidationException` with `ParamName` set to `statusFilter` before the repository is invoked.
 
 The infrastructure layer is responsible for applying the filter when querying the underlying data source.
 
@@ -166,7 +176,7 @@ Unit tests will focus on application behavior, including:
 
 - Response mapping.
 - Interactions with dependencies.
-- Invalid application inputs.
+- Invalid application inputs, including the expected validation exception type and parameter name where applicable.
 - Exception propagation.
 - Cancellation token forwarding.
 - Handling of persistence-generated values.

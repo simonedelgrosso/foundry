@@ -5,6 +5,7 @@ using Foundry.Domain.Enums;
 using Foundry.Application.Projects.GetProjects;
 using Foundry.Application.Abstractions.Persistence;
 using Foundry.Application.Projects.Filters;
+using Foundry.Application.Exceptions;
 
 namespace Foundry.Application.Tests.Projects.GetProjects
 {
@@ -74,14 +75,14 @@ namespace Foundry.Application.Tests.Projects.GetProjects
         }
 
         [Fact]
-        public async Task ExecuteAsync_InvalidFilter_ShouldThrowArgumentException()
+        public async Task ExecuteAsync_InvalidFilter_ShouldThrowApplicationValidationException()
         {
             // Arrange
             var mockProjectRepository = new Mock<IProjectRepository>();
             var useCase = new GetProjectsUseCase(mockProjectRepository.Object);
 
             // Act & Assert
-            await Assert.ThrowsAsync<ArgumentException>(
+            await Assert.ThrowsAsync<ApplicationValidationException>(
                 "statusFilter",
                 () => useCase.ExecuteAsync((ProjectStatusFilter)999));
 
