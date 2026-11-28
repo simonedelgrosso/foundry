@@ -1,8 +1,8 @@
 # Foundry — Development Context
 
-**Checkpoint:** 2026-11-26  
-**Milestone:** Initial Domain and Application layers completed; Application pull request merged into `main`.  
-**Next phase:** Infrastructure and EF Core.
+**Checkpoint:** 2026-11-28  
+**Milestone:** Initial Domain, Application and Infrastructure layers implemented and verified; Infrastructure PR/merge not yet confirmed.  
+**Next phase:** REST API for project creation and retrieval, after closing the Infrastructure PR.
 
 ## Purpose of this document
 
@@ -26,8 +26,8 @@ The immediate objective is a small end-to-end vertical slice supporting project 
 |---|---|
 | Backend | C#, .NET 10, ASP.NET Core Web API |
 | Frontend | Angular |
-| Persistence | Entity Framework Core, SQL Server / Azure SQL |
-| Testing | xUnit; Moq for Application unit tests |
+| Persistence | Entity Framework Core 10.0.15, SQL Server; Azure SQL hosting candidate |
+| Testing | xUnit; Moq for Application unit tests; SQL Server Testcontainers for persistence integration tests |
 | Architecture | Lightweight Clean Architecture, single deployable backend |
 | Source control | Git and GitHub, single repository |
 | Frontend hosting | GitHub Pages (planned) |
@@ -55,7 +55,8 @@ foundry/
 │   ├── decisions/
 │   │   ├── 001-solution-structure.md
 │   │   ├── 002-project-domain-model.md
-│   │   └── 003-application-layer-design.md
+│   │   ├── 003-application-layer-design.md
+│   │   └── 004-persistence-and-integration-testing.md
 │   ├── development-log.md
 │   └── roadmap.md
 ├── .github/
@@ -108,7 +109,7 @@ Future backlog entities (tasks, bugs, notes, feature evaluations) are not finali
 ### Established design (ADR-003)
 
 - Dedicated use case classes organized by feature and operation.
-- Constructor injection; native .NET DI planned for composition.
+- Constructor injection; native .NET DI configured in Api.
 - Explicit request/response contracts when useful; simple DTOs use positional records.
 - Manual mapping; no mapping library.
 - Domain entities enforce domain invariants; Application validates its own inputs and guards null dependencies/requests.
@@ -167,25 +168,74 @@ Task<IReadOnlyList<Project>> GetProjectsAsync(
 - `ProjectDto` includes Id, Name, Description, Category and IsArchived.
 - One parameterized use case supports all three retrieval variations, avoiding duplicated orchestration.
 - Application defines what to retrieve; Infrastructure applies filtering in the database query, not in application memory.
-- Actual filtering and generated IDs must be verified with persistence integration tests.
+- Actual filtering and generated IDs have been verified with persistence integration tests.
 - No pagination, sorting contract, or additional search criteria have been established yet.
 
-## 5. Tests and verification
+## 5. Infrastructure layer
 
-| Test suite | Cases implemented | Scope |
+### Established design (ADR-004, approved 2026-11-28)
+
+- EF Core with the SQL Server provider; persistence-specific configuration stays outside Domain and Application.
+- `FoundryDbContext` exposes `DbSet<Project> Projects` and applies `ProjectConfiguration` in `OnModelCreating`.
+- `ProjectConfiguration` uses the Fluent API: identity primary key, required Name (maximum 255), required Description (no additional maximum), required Category and IsArchived. Category is stored as an integer.
+- `ProjectRepository` implements `IProjectRepository`; constructor guards a null context.
+- `AddAsync` adds the entity and awaits `SaveChangesAsync(cancellationToken)` before returning. SQL Server generates the ID.
+- `GetProjectsAsync` uses `AsNoTracking`, applies All/Active/Archived filtering in SQL, throws `ArgumentOutOfRangeException` for unsupported filters, and materializes with `ToListAsync(cancellationToken)`.
+- No sorting guarantee, pagination, generic repository or explicit Unit of Work.
+- Api is the composition root: `AddDbContext` with `UseSqlServer`, scoped repository and use cases. Controllers must depend on Application rather than access the database directly.
+
+```text
+Foundry.Infrastructure/
+└── Persistence/
+    ├── FoundryDbContext.cs
+    ├── Configurations/ProjectConfiguration.cs
+    ├── Repositories/ProjectRepository.cs
+    └── Migrations/
+```
+
+### Local database and migrations
+
+- Local SQL Server 2022 runs in Docker; dedicated development database, separate from test databases.
+- Connection string key: `ConnectionStrings:FoundryDatabase`, configured through User Secrets in `Foundry.Api`. Do not commit credentials.
+- SQL Server provider and EF Core Tools version 10.0.15; Tools installed in Api for migration tooling.
+- Initial migration `20261126214859_InitialCreate` generated and applied; schema inspected by the developer. Projects contains int identity Id, nvarchar(255) Name, nvarchar(max) Description, int Category, bit IsArchived; non-null columns and primary key.
+- Migrations and model snapshot live in Infrastructure and are version-controlled. Explicit migration execution; no automatic migration on API startup at this stage.
+- Developer prefers Visual Studio Package Manager Console. From the solution, use:
+
+```powershell
+Add-Migration InitialCreate -Project Foundry.Infrastructure -StartupProject Foundry.Api -OutputDir Persistence/Migrations -Args '--environment Development'
+Update-Database -Project Foundry.Infrastructure -StartupProject Foundry.Api -Args '--environment Development'
+```
+
+The initial migration already exists; the first command is historical, not an instruction to recreate it. Production hosting, secrets and migration deployment remain open.
+
+### Persistence integration testing
+
+- `Foundry.IntegrationTests` uses xUnit v2 and `Testcontainers.MsSql`; Docker must be running.
+- `Fixtures/SqlServerFixture.cs` implements `IAsyncLifetime`; one container per test class, image `mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04`.
+- Fixture starts and disposes its container; exposes `ConnectionString` and `CreateDbContext(string databaseName)` using `SqlConnectionStringBuilder.InitialCatalog` and typed EF options.
+- `Persistence/ProjectRepositoryTests` implements `IClassFixture<SqlServerFixture>, IAsyncLifetime`; each test uses a unique `FoundryTest_{Guid.NewGuid():N}` database, applies migrations in `InitializeAsync`, and deletes its database in `DisposeAsync`.
+- xUnit manages both lifecycles. Never manually call the fixture's initialization/disposal from the test class. Destructive cleanup must stay confined to dedicated test databases.
+- Write tests verify generated ID and persistence using separate read/write contexts, without calling `SaveChangesAsync` after repository writes. Read tests seed directly through the context, then verify repository results by count, identity and archive state independently of ordering.
+- Eight cases: connectivity, generated ID, persistence, All/Active/Archived (three Theory cases), empty result, invalid filter (including parameter name).
+
+## 6. Tests and verification
+
+| Test suite | Cases | Scope |
 |---|---:|---|
 | ProjectTests | 32 | Domain invariants, boundary values, mutations, archive/restore |
-| CreateProjectUseCaseTests | 8 | Response mapping, persistence interaction, invalid request, null request, null repository, exception propagation, cancellation token, generated ID mapping |
-| GetProjectsUseCaseTests | 9 | Full mapping, invalid filter and no repository call, null repository, exception propagation, cancellation token, empty collection, three filter values |
-| Total | 49 | Expected test count based on implemented cases |
+| CreateProjectUseCaseTests | 8 | Application creation contract and error paths |
+| GetProjectsUseCaseTests | 9 | Mapping, filtering contract, cancellation, empty results and error paths |
+| ProjectRepositoryTests | 8 | Real SQL Server persistence and retrieval |
+| Total | 57 | Full suite reported passing by the developer on 2026-11-28 |
 
-The Domain tests and CreateProject tests were reported as passing. The latest Application coverage report was inspected and confirms:
-- Application line coverage: 100% (51/51).
-- Application branch coverage: 100% (2/2 measured branches).
-- The same report includes partial, indirect Domain coverage: 68.51% line and 50% branch coverage. This is not the combined solution result.
-- Earlier dedicated Domain report: 98.14% line coverage (53/54) and 100% branch coverage (12/12). The only missing line was the Id getter, now exercised by Application tests.
-
-A combined report should be capable of covering that getter as well, but aggregate coverage and the latest full solution test pass count were not independently verified from a test runner result. Do not claim 49 passing tests or 100% combined coverage solely from Cobertura XML.
+Coverage reports inspected separately:
+- Dedicated Domain report (earlier): 98.14% line, 100% branch; missing Id getter exercised by later tests.
+- Application report (earlier): 100% line (51/51), 100% branch (2/2).
+- Integration report (2026-11-28): Infrastructure 96.85% line, 83.33% branch; ProjectRepository 100% line; GetProjectsAsync 100% line and branch; FoundryDbContext and ProjectConfiguration 100% line.
+- Uncovered Infrastructure code: constructor null guard branch and initial migration Down method. No additional tests required solely to improve coverage.
+- Integration report global coverage (24.64% line, 4.34% branch) is not solution-wide aggregate coverage; Application and Api are not executed by these integration tests, and generated OpenAPI code is included.
+- No aggregate coverage result or independent assistant test execution is available. API endpoint behavior and host DI remain to be verified.
 
 Test conventions:
 - Arrange–Act–Assert; descriptive method names in English.
@@ -208,7 +258,7 @@ Coverlet reports are per test project. If ReportGenerator is installed, remove s
 reportgenerator "-reports:tests/**/coverage.cobertura.xml" "-targetdir:CoverageReport" "-reporttypes:Html"
 ```
 
-## 6. Git and documentation workflow
+## 7. Git and documentation workflow
 
 - GitHub Flow: short-lived feature branches from `main`; no direct pushes to `main`.
 - Use pull requests and merge commits to preserve meaningful history.
@@ -218,35 +268,34 @@ reportgenerator "-reports:tests/**/coverage.cobertura.xml" "-targetdir:CoverageR
 - All repository documentation, source code identifiers, comments, commits and PRs are in English.
 - Update `docs/development-log.md`, `docs/roadmap.md` and relevant ADRs at meaningful increments. Do not create an ADR for every small implementation detail.
 
-Completed PRs: Project domain model and tests; initial Application use cases and tests. The user confirmed the Application PR was merged. Local branch cleanup and current working tree status are not independently confirmed.
+Completed PRs: Project domain model and tests; initial Application use cases and tests. The user confirmed the Application PR was merged. Infrastructure implementation and tests are complete; ADR-004 was approved and development log/roadmap updates drafted. Infrastructure commit, PR, merge, and local working tree status have not been confirmed. Verify before beginning Api work.
 
-## 7. Next phase — Infrastructure and EF Core
+## 8. Next phase — REST API
 
-Suggested branch: `feature/project-infrastructure`.
-
-Before starting, synchronize local `main` and check the working tree:
+First confirm the Infrastructure documentation is saved and the PR has been merged. Synchronize local `main` and create a feature branch (suggested name, not yet created):
 
 ```bash
 git switch main
 git pull --ff-only
 git status
-git switch -c feature/project-infrastructure
+git switch -c feature/project-api
 ```
 
+The immediate goal is to expose the two existing Project use cases over HTTP. ADR-001 prefers ASP.NET Core controllers for MVP endpoints. Do not bypass Application or introduce new domain operations in this increment without a concrete requirement.
+
 Proceed incrementally:
-1. Review the existing Infrastructure project and decide EF Core package/provider configuration and dependency placement.
-2. Design and implement `FoundryDbContext`.
-3. Configure mapping for `Project`, including generated identity, required properties and name length. Verify EF Core materialization with the existing domain constructor and private setters rather than weakening domain invariants unnecessarily.
-4. Implement the concrete `IProjectRepository`: persist on `AddAsync`, and apply All/Active/Archived filtering before query materialization on reads.
-5. Decide local development database, connection string management and migration workflow. Keep secrets out of source control.
-6. Add persistence integration tests for real ID generation, persistence and retrieval, status filtering and empty results. Decide the test database strategy before implementing it.
-7. Update documentation and close the Infrastructure increment through a PR when verified.
+1. Inspect `Foundry.Api/Program.cs`, existing scaffolding, DI registrations, and exact Application contracts.
+2. Discuss the initial REST contract (proposed `POST /api/projects` and `GET /api/projects` with optional status filter). Decide request/response shape, default filter and enum serialization explicitly.
+3. Decide HTTP validation and error handling, including domain/application exceptions, malformed inputs and unexpected failures. Do not map every exception indiscriminately to a client error.
+4. Implement the creation and retrieval endpoints one at a time, preserving cancellation and dependency boundaries. Decide creation status and Location semantics without inventing an unimplemented get-by-ID endpoint.
+5. Verify endpoint behavior and dependency composition through API integration tests; choose the host/test setup before implementation and reuse existing SQL Server testing infrastructure where justified.
+6. Verify OpenAPI and manually exercise the endpoints, run the full suite, then update documentation and close the PR.
 
-These are proposed steps, not completed implementation or finalized EF configuration. The exact migration setup, DI registration location, database provider versions and testing strategy remain open. Coordinate API composition where necessary; do not force all configuration into Infrastructure if it belongs in the host.
+HTTP contracts, error representation, authentication implementation, CORS and API test-host strategy are not yet finalized. Owner-only access and separate read-only demo data remain required before public deployment. Do not expose private data or write operations publicly without authorization.
 
-After Infrastructure, expose creation and retrieval through the REST API, complete relevant integration tests and build a minimal Angular interface. Deployment and remaining project operations come later.
+After Api, build a minimal Angular interface to complete the initial create/list vertical slice. Remaining project operations, tasks/bugs, authentication and deployment will follow according to the roadmap.
 
-## 8. Collaboration and learning preferences
+## 9. Collaboration and learning preferences
 
 The developer wants to implement Foundry personally. The assistant acts as a critical technical mentor and reviewer, not as the primary developer.
 
@@ -261,10 +310,10 @@ The developer wants to implement Foundry personally. The assistant acts as a cri
 - Use existing ADRs and source code as the authority for technical decisions.
 - The developer has professional experience with .NET, service/repository/context architecture and relational persistence, but use case-based architecture and automated unit testing are newer topics. Explain new testing or architecture concepts without assuming prior familiarity; do not reteach established concepts unnecessarily.
 
-## 9. Resuming in a new conversation
+## 10. Resuming in a new conversation
 
 Suggested opening message:
 
-> Continue Foundry from the checkpoint in development-context.md. The initial Domain and Application layers have been merged into main. Start the Infrastructure and EF Core phase, following our incremental learning and code review workflow. First help me reason about the Infrastructure setup; do not provide the full implementation unless I ask.
+> Continue Foundry from the checkpoint in development-context.md. The initial Domain, Application and Infrastructure implementation is complete, and all 57 tests were reported passing. First confirm the Infrastructure PR has been merged, then start the Api phase for project creation and retrieval. Follow the existing ADRs and our incremental design, implementation and code review workflow. Help me reason about the HTTP contract before writing code; do not provide complete implementations unless I ask.
 
 At the next meaningful milestone, update this checkpoint with confirmed implementation, verification results, decisions, open issues and the next concrete task. Keep it concise enough to serve as a reusable handoff rather than a transcript.
