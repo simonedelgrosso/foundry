@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-24
+- **Last updated:** 2026-11-28
 - **Scope:** Foundry.Domain, project-related application use cases
 
 ## Context
@@ -109,7 +110,9 @@ Rejected. Archived projects and their activities are read-only until restored, w
 ## Implementation notes (not additional domain decisions)
 
 - Validation is applied when creating **and** updating a project. The entity exposes private property setters and explicit public methods for changing details and lifecycle state.
-- Invalid name, description, or category arguments raise `ArgumentException`. Attempts to modify archived projects or perform invalid archive/restore transitions raise `InvalidOperationException`.
+- Invalid name, description, or category arguments raise `DomainValidationException`, defined in `Foundry.Domain.Exceptions` and derived from `ArgumentException`. The relevant parameter name is preserved through `ParamName`.
+- A dedicated exception type distinguishes domain input validation failures from generic argument errors, allowing callers to handle them explicitly without interpreting exception messages. The Domain remains independent of HTTP; translation into transport-specific errors belongs to the API.
+- Attempts to modify archived projects or perform invalid archive/restore transitions continue to raise `InvalidOperationException`.
 - Each individual modification validates its inputs before assigning the new value; a rejected modification leaves the existing property unchanged.
 - Whitespace-only input is invalid for required text fields.
 - Domain unit tests should cover creation validation, updates, archive/restore transitions (including redundant transitions), and rejected changes to archived projects. Tests for associated activities, database-generated identity, and cascade deletion belong to later application or integration testing.

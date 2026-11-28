@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 
 using Foundry.Domain.Enums;
+using Foundry.Domain.Exceptions;
 
 namespace Foundry.Domain.Models
 {
@@ -46,11 +47,11 @@ namespace Foundry.Domain.Models
             EnsureNotArchived();
             if (string.IsNullOrWhiteSpace(name))
             {
-                throw new ArgumentException("Argument cannot be null or empty.", nameof(name));
+                throw new DomainValidationException("Argument cannot be null or empty.", nameof(name));
             }
             if (name.Length > 255)
             {
-                throw new ArgumentException("Argument cannot exceed 255 characters.", nameof(name));
+                throw new DomainValidationException("Argument cannot exceed 255 characters.", nameof(name));
             }
             this.Name = name;
         }
@@ -61,7 +62,7 @@ namespace Foundry.Domain.Models
             EnsureNotArchived();
             if (string.IsNullOrWhiteSpace(description))
             {
-                throw new ArgumentException("Argument cannot be null or empty.", nameof(description));
+                throw new DomainValidationException("Argument cannot be null or empty.", nameof(description));
             }
             this.Description = description;
         }
@@ -71,7 +72,7 @@ namespace Foundry.Domain.Models
             EnsureNotArchived();
             if (!Enum.IsDefined(category))
             {
-                throw new ArgumentException($"Invalid project category: {category}.", nameof(category));
+                throw new DomainValidationException($"Invalid project category: {category}.", nameof(category));
             }
             this.Category = category;
         }
