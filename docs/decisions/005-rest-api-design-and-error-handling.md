@@ -6,7 +6,7 @@
 
 ## Context
 
-The initial Project creation and retrieval use cases and SQL Server persistence are implemented under ADR-001 through ADR-004. The Angular client requires a stable HTTP boundary without coupling transport concerns to Domain or Application. The initial increment exposes only creation and listing.
+The initial Project creation and retrieval use cases and SQL Server persistence are implemented under ADR-001 through ADR-004. The Angular client requires a stable HTTP boundary without coupling transport concerns to Domain or Application. Creation and listing shipped first. Read-only project details extend the same contract.
 
 ## Decision
 
@@ -16,14 +16,17 @@ Use ASP.NET Core controllers with `[ApiController]` and the route `api/projects`
 
 | Method and route | Input | Success |
 | --- | --- | --- |
-| `POST /api/projects` | JSON creation request | `201 Created`, `ProjectDto` |
+| `POST /api/projects` | JSON creation request | `201 Created`, `ProjectDto`, `Location` for the new project's detail URL |
 | `GET /api/projects` | Optional `status` query parameter | `200 OK`, array of `ProjectDto` |
+| `GET /api/projects/{id}` | Positive `int` route ID | `200 OK`, `ProjectDto` for an active or archived project |
 
 The creation request contains `name`, `description`, and `category`. All are required; name and description must not be blank, name has a maximum length of 255, and category must be valid. Nullable request DTO properties and data annotations allow missing/null values to be rejected by automatic MVC validation. Domain invariants remain authoritative.
 
 The shared API `ProjectDto` contains `id`, `name`, `description`, `category`, and `isArchived`. API DTOs are separate from Application contracts. JSON uses camelCase property names. Category values are textual enum names (`Other`, `Web`, `Mobile`, `Desktop`, `Game`, `Embedded`); numeric JSON enum values are rejected. Configure `JsonStringEnumConverter(allowIntegerValues: false)` in MVC JSON options and HTTP JSON options so generated OpenAPI reflects the enum representation.
 
-Creation returns the persisted identifier and initial archive state. A Location header is deferred until a get-by-ID endpoint exists; revisit `CreatedAtAction` then. Retrieval returns an empty array when no projects match. No ordering, pagination, or additional search contract is established.
+Creation uses `CreatedAtAction` to include the detail endpoint in `Location` and returns the existing body with the persisted identifier and initial archive state. Listing returns an empty array when no projects match. No ordering, pagination, or additional search contract is established.
+
+Use the unconstrained `{id}` route segment and MVC `int` binding with a range of 1 through `int.MaxValue`. Malformed, out-of-range and nonpositive IDs return 400 with an `id` error in `ValidationProblemDetails`. A valid ID without a matching project returns 404 with `ProblemDetails`. Application validates its own input and returns a nullable `ProjectDto`. Infrastructure looks up the primary key with `AsNoTracking()` and SQL Server's existing schema.
 
 ### Status filtering
 
@@ -37,6 +40,7 @@ Use automatic MVC validation for malformed JSON and invalid request DTOs, and `V
 | --- | --- |
 | Invalid HTTP input | 400, ValidationProblemDetails |
 | DomainValidationException or ApplicationValidationException | 400, ValidationProblemDetails with title `Validation failed` |
+| No project matches a valid ID | 404, ProblemDetails with title `Project not found.` |
 | Unexpected exception | 500, generic ProblemDetails via middleware |
 
 The custom validation exceptions derive from `ArgumentException` (ADR-002 and ADR-003). The handler uses the parameter name as the error key, or an empty key when absent, and preserves the validation message. Generic argument errors, null guards and invalid operation errors are not automatically classified as client validation failures. Unexpected error details must not be disclosed in Production. Error-key normalization and lifecycle-specific HTTP mappings are deferred until justified.
@@ -52,6 +56,8 @@ Known documentation limitations: status values/default are not inferred from man
 Use `Microsoft.AspNetCore.Mvc.Testing`, `WebApplicationFactory<Program>` and a public partial `Program` declaration. Reuse the SQL Server fixture described in ADR-004, exposing a database-specific connection string. Override `ConnectionStrings:FoundryDatabase` through test configuration. Each controller test uses a unique migrated database and its own host/client; dispose host/client before deleting the database. Verify actual persistence through independent contexts. Seed GET scenarios directly through EF Core rather than through POST. Do not depend on result ordering.
 
 Test centralized exception handling separately using a Production test host and Moq fault injection: replace only `IProjectRepository` through `WithWebHostBuilder` and `ConfigureTestServices`. Send valid requests, verify repository invocation and the actual HTTP error contract, including non-disclosure of internal error details. These tests do not require SQL Server.
+
+The read-only detail integration tests verify responses for both archive states, invalid and missing IDs, and following the creation response's `Location` to retrieve the persisted project.
 
 ## Alternatives considered
 

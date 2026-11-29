@@ -466,7 +466,33 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 ### Follow-up
 
-- Review the feature branch. Portfolio publishing, authentication and demo data isolation remain future increments.
+- The create/list increment was merged into `main` in PR #5. Portfolio publishing, authentication and demo data isolation remain future increments.
+
+---
+
+## 2026-11-29 — Read-only project details
+
+- Added `GET /api/projects/{id}` for active and archived projects. Updated POST to return the detail URL in `Location` and recorded the contract in [ADR-005](decisions/005-rest-api-design-and-error-handling.md).
+- Added the Angular detail page with direct navigation and a return link to the `All` filter. It handles invalid IDs locally, distinguishes missing projects from retryable failures and cancels superseded reads.
+- Reviewed the backend and client changes against the approved scope, including validation, cancellation, layer boundaries and existing create/list behavior.
+
+### Verification
+
+- `dotnet build Foundry.slnx` hit an assembly lock from an existing Foundry API process. `dotnet build Foundry.slnx --artifacts-path artifacts/project-details` succeeded with zero warnings and errors using a separate output directory.
+- `dotnet test Foundry.slnx --artifacts-path artifacts/project-details` passed all 110 tests (32 Domain, 21 Application, 57 integration). Docker Desktop ran the SQL Server integration tests with isolated databases. Coverage figures were not refreshed.
+- `npm run build` succeeded and `npm test -- --watch=false` passed all 22 tests using nvm's Node 26.0.0 and npm 11.12.1.
+- Headless Chrome used the Angular development proxy and an independently migrated, disposable SQL Server container. The smoke test confirmed active and archived details, direct navigation and reload, keyboard activation with visible link focus, return to `All`, invalid and missing ID messages, and no horizontal overflow at 360 px in light and dark modes. It also confirmed the creation response's `Location` and retrieval through the proxy. The smoke test stopped the disposable container after verification.
+
+### Navigation refinement
+
+- Made each project card a single link with a chevron and visible hover and keyboard focus feedback. The detail heading now sits below the **← Projects** link and uses the same typography as the list heading.
+- The Angular production build and all 22 Vitest tests passed. Headless Chrome checked hover and keyboard navigation at 1280 px, a tap on the card description at 360 px, return to `All`, and a long project name wrapping in light and dark themes. The check used the Angular proxy and a disposable SQL Server database.
+- Replaced the return arrow with the Font Awesome Free Solid `arrow-left` SVG and removed the underline from the **Projects** link. The Angular production build and all 22 Vitest tests passed again. The Chrome smoke test confirmed the icon rendering, plain link text, visible keyboard focus and return to `All`. The initial bundle's estimated transfer size increased from 85.22 kB to 109.29 kB.
+- Limited card description previews to three lines, capped the detail panel at 48 rem, reused the list's status badge in the detail, and added a metadata divider and hover and press feedback to the return link. The Angular production build and all 22 Vitest tests passed. Chrome checked the three-line preview and full description at 360 px and 1280 px, the detail panel width, both status badges, and return navigation through the local proxy and an isolated SQL Server database.
+
+### Follow-up
+
+- Review `feature/project-details` and agree on the scope and API contract for project editing.
 
 ---
 

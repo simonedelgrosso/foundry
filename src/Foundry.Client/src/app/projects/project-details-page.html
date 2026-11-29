@@ -1,0 +1,44 @@
+<a class="text-link back-link" routerLink="/">
+  <fa-icon [icon]="arrowLeft" aria-hidden="true" />
+  Projects
+</a>
+
+@let state = details();
+@if (state.kind === 'loaded') {
+  <h1 class="page-title">{{ state.project.name }}</h1>
+  <article class="project-details">
+    <dl class="project-meta">
+      <div>
+        <dt>Category</dt>
+        <dd>{{ state.project.category }}</dd>
+      </div>
+      <div>
+        <dt>Status</dt>
+        <dd>
+          <span class="project-status" [class.active]="!state.project.isArchived">
+            {{ state.project.isArchived ? 'Archived' : 'Active' }}
+          </span>
+        </dd>
+      </div>
+    </dl>
+    <h2>Description</h2>
+    <p class="description">{{ state.project.description }}</p>
+  </article>
+} @else if (state.kind !== 'loading') {
+  <h1 class="page-title">Project details</h1>
+}
+
+<div role="status" aria-atomic="true">
+  @if (state.kind === 'loading') {
+    <p>Loading project…</p>
+  }
+</div>
+
+@if (state.kind === 'invalid-id') {
+  <p role="alert">Invalid project ID.</p>
+} @else if (state.kind === 'not-found') {
+  <p role="alert">Project not found.</p>
+} @else if (state.kind === 'error') {
+  <p role="alert">Could not load the project.</p>
+  <button class="button button-secondary" type="button" (click)="retry()">Retry</button>
+}

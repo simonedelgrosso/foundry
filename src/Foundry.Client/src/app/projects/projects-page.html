@@ -1,5 +1,5 @@
 <div class="page-heading">
-  <h1>Projects</h1>
+  <h1 class="page-title">Projects</h1>
   <button #newProject class="button button-primary" type="button" (click)="openDialog(newProject)">
     New project
   </button>
@@ -54,15 +54,24 @@
 } @else if (state.kind === 'loaded' && state.projects.length > 0) {
   <ul class="project-grid" aria-label="Projects">
     @for (project of state.projects; track project.id) {
-      <li class="project-card">
-        <h2>{{ project.name }}</h2>
-        <div class="project-meta">
-          <span>{{ project.category }}</span>
-          <span class="project-status" [class.active]="!project.isArchived">
-            {{ project.isArchived ? 'Archived' : 'Active' }}
-          </span>
-        </div>
-        <p>{{ project.description }}</p>
+      <li>
+        <a
+          class="project-card"
+          [routerLink]="['/projects', project.id]"
+          [attr.aria-labelledby]="'project-title-' + project.id"
+        >
+          <div class="project-card-heading">
+            <h2 class="text-link" [id]="'project-title-' + project.id">{{ project.name }}</h2>
+            <span class="project-card-chevron" aria-hidden="true"></span>
+          </div>
+          <div class="project-meta">
+            <span>{{ project.category }}</span>
+            <span class="project-status" [class.active]="!project.isArchived">
+              {{ project.isArchived ? 'Archived' : 'Active' }}
+            </span>
+          </div>
+          <p>{{ project.description }}</p>
+        </a>
       </li>
     }
   </ul>

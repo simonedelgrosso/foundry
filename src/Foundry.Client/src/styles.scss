@@ -21,6 +21,10 @@ h2 {
   letter-spacing: -0.02em;
 }
 
+.page-title {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
+
 button,
 input,
 textarea,
@@ -56,6 +60,25 @@ select {
 
 .app-main {
   padding-block: clamp(1.75rem, 5vw, 3.5rem);
+}
+
+.text-link {
+  color: var(--color-primary);
+  text-underline-offset: 0.15em;
+}
+
+.project-status {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-base);
+  background: var(--color-secondary);
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+
+  &.active {
+    background: var(--color-success-background);
+    color: var(--color-success);
+  }
 }
 
 .button {

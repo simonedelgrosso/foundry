@@ -12,6 +12,10 @@ export class ProjectsApi {
     return this.http.get<ProjectDto[]>(this.url, { params: { status } });
   }
 
+  getById(id: number): Observable<ProjectDto> {
+    return this.http.get<ProjectDto>(`${this.url}/${id}`);
+  }
+
   create(request: CreateProjectRequest): Observable<ProjectDto> {
     return this.http.post<ProjectDto>(this.url, request);
   }

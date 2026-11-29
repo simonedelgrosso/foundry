@@ -40,5 +40,11 @@ namespace Foundry.Infrastructure.Persistence.Repositories
 
             return await query.ToListAsync(cancellationToken);
         }
+
+        public Task<Project?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        {
+            return _dbContext.Projects.AsNoTracking()
+                .SingleOrDefaultAsync(project => project.Id == id, cancellationToken);
+        }
     }
 }

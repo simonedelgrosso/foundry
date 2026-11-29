@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { ProjectDto, ProjectStatusFilter } from './project-contracts';
 import { ProjectsPage } from './projects-page';
 
@@ -26,7 +27,7 @@ describe('Projects page', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     fixture = TestBed.createComponent(ProjectsPage);
     http = TestBed.inject(HttpTestingController);
@@ -94,8 +95,11 @@ describe('Projects page', () => {
     expect(
       [...page.querySelectorAll('.project-card h2')].map((title) => title.textContent),
     ).toEqual([archivedProject.name, activeProject.name]);
-    expect(page.querySelector('.project-card')?.textContent).toContain('Archived');
-    expect(page.querySelector('.project-card:last-child')?.textContent).toContain('Active');
+    expect(
+      [...page.querySelectorAll('.project-card .project-status')].map((badge) =>
+        badge.textContent?.trim(),
+      ),
+    ).toEqual(['Archived', 'Active']);
     expect(page.textContent).toContain(activeProject.description);
     expect(page.textContent).not.toContain('Loading projects');
     expect(page.querySelector('.filter-badge[aria-pressed="true"]')?.textContent?.trim()).toBe(

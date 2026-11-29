@@ -1,8 +1,11 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 
+using System.ComponentModel.DataAnnotations;
+
 using Foundry.Api.Dtos.Projects;
 using Foundry.Api.Dtos.Projects.CreateProject;
 using Foundry.Application.Projects.CreateProject;
+using Foundry.Application.Projects.GetProjectById;
 using Foundry.Application.Projects.GetProjects;
 using Foundry.Application.Projects.Filters;
 
@@ -14,11 +17,16 @@ namespace Foundry.Api.Controllers
     {
         private readonly CreateProjectUseCase _createProjectUseCase;
         private readonly GetProjectsUseCase _getProjectsUseCase;
+        private readonly GetProjectByIdUseCase _getProjectByIdUseCase;
 
-        public ProjectsController(CreateProjectUseCase createProjectUseCase, GetProjectsUseCase getProjectsUseCase)
+        public ProjectsController(
+            CreateProjectUseCase createProjectUseCase,
+            GetProjectsUseCase getProjectsUseCase,
+            GetProjectByIdUseCase getProjectByIdUseCase)
         {
             _createProjectUseCase = createProjectUseCase;
             _getProjectsUseCase = getProjectsUseCase;
+            _getProjectByIdUseCase = getProjectByIdUseCase;
         }
 
         [HttpPost]
@@ -40,7 +48,7 @@ namespace Foundry.Api.Controllers
                 useCaseResponse.Category, 
                 useCaseResponse.IsArchived);
 
-            return StatusCode(StatusCodes.Status201Created, response);
+            return CreatedAtAction(nameof(GetProjectById), new { id = response.Id }, response);
         }
 
         [HttpGet]
@@ -81,6 +89,30 @@ namespace Foundry.Api.Controllers
                 .ToList();
 
             return Ok(response);
+        }
+
+        [HttpGet("{id}")]
+        [ProducesResponseType<ProjectDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<ProjectDto>> GetProjectById(
+            [FromRoute, Range(1, int.MaxValue)] int id,
+            CancellationToken cancellationToken = default)
+        {
+            var project = await _getProjectByIdUseCase.ExecuteAsync(id, cancellationToken);
+
+            if (project is null)
+            {
+                return Problem(statusCode: StatusCodes.Status404NotFound, title: "Project not found.");
+            }
+
+            return Ok(new ProjectDto(
+                project.Id,
+                project.Name,
+                project.Description,
+                project.Category,
+                project.IsArchived));
         }
     }
 }

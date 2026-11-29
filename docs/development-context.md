@@ -2,9 +2,9 @@
 
 **Checkpoint:** 2026-11-29
 
-**Milestone:** Initial Angular create/list workflow implemented and verified on `feature/project-client`. The backend API increment was previously merged into main.
+**Milestone:** Read-only project details implemented on `feature/project-details`. The initial Angular create/list workflow was merged into `main` in PR #5.
 
-**Next phase:** Review the client increment before planning further project operations.
+**Next phase:** Review the project details increment. Agree on the scope and contract for project editing before implementation.
 
 ## Purpose of this document
 
@@ -136,6 +136,7 @@ Foundry.Application/
     │   ├── CreateProjectResponse.cs
     │   └── CreateProjectUseCase.cs
     ├── GetProjects/GetProjectsUseCase.cs
+    ├── GetProjectById/GetProjectByIdUseCase.cs
     ├── Dtos/ProjectDto.cs
     └── Filters/ProjectStatusFilter.cs
 ```
@@ -149,6 +150,7 @@ Task AddAsync(Project project, CancellationToken cancellationToken = default);
 Task<IReadOnlyList<Project>> GetProjectsAsync(
     ProjectStatusFilter statusFilter,
     CancellationToken cancellationToken = default);
+Task<Project?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 ```
 
 `AddAsync` means actual successful persistence, not just attaching an entity to the EF Core change tracker. Upon successful completion, the generated identifier is available on the supplied instance. The repository does not construct the domain entity.
@@ -175,6 +177,11 @@ Task<IReadOnlyList<Project>> GetProjectsAsync(
 - Application defines what to retrieve; Infrastructure applies filtering in the database query, not in application memory.
 - Actual filtering and generated IDs have been verified with persistence integration tests.
 - No pagination, sorting contract, or additional search criteria have been established yet.
+
+### GetProjectByIdUseCase
+
+- Validates a positive `int` ID, forwards the ID and cancellation token to `GetByIdAsync`, and maps the result to the existing `ProjectDto`.
+- Returns null for a missing project. Infrastructure reads both archive states by primary key with `AsNoTracking()`.
 
 ## 5. Infrastructure layer
 
@@ -227,8 +234,9 @@ The initial migration already exists; the first command is historical, not an in
 ## 6. API layer (ADR-005)
 
 - `ProjectsController` uses `[ApiController]`, route `api/projects`, dedicated Application use cases and manual mappings.
-- POST `/api/projects`: required name (maximum 255), description, category; returns 201 and API `ProjectDto` after persistence. Location deferred until get-by-ID exists.
+- POST `/api/projects`: required name (maximum 255), description and category. After persistence, returns 201 and the API `ProjectDto`, with `Location` pointing to the detail endpoint.
 - GET `/api/projects`: optional `status` (All/Active/Archived, case-insensitive). Default All only when absent; empty, whitespace, numeric, unknown and comma-separated values return 400. Returns array, including empty array; no ordering guarantee.
+- GET `/api/projects/{id}`: returns the same API `ProjectDto` for an active or archived project. MVC validates the route ID as a positive `int` and returns 400 with `ValidationProblemDetails` for invalid IDs. A valid ID without a match returns 404 with `ProblemDetails`.
 - API DTOs separate from Application DTOs. `CreateProjectRequestDto` uses nullable properties with required annotations; shared `ProjectDto` contains Id, Name, Description, Category, IsArchived. JSON camelCase; textual enum names; numeric JSON enum values rejected.
 - Configure both MVC JSON and HTTP JSON options with `JsonStringEnumConverter(allowIntegerValues: false)`; latter corrected the OpenAPI enum schema.
 - `GlobalExceptionHandler` translates only `DomainValidationException` and `ApplicationValidationException` to 400 ValidationProblemDetails (`Validation failed`, parameter name or empty key). MVC input validation and invalid query filters also return validation details. Generic exceptions fall back to 500 ProblemDetails; no sensitive internal details in Production.
@@ -242,6 +250,15 @@ The initial migration already exists; the first command is historical, not an in
 - `ExceptionHandlingTests` replaces the repository with Moq via ConfigureTestServices and WithWebHostBuilder in Production. Valid POST triggers controlled exceptions; asserts error response and repository invocation. No database required.
 
 ## 7. Tests and verification
+
+### Project details verification
+
+- `dotnet build Foundry.slnx --artifacts-path artifacts/project-details` succeeded with zero warnings and errors. The separate output directory avoided assemblies locked by an already running Foundry API.
+- `dotnet test Foundry.slnx --artifacts-path artifacts/project-details` passed 110 tests, including 57 integration tests with Docker and SQL Server.
+- `npm run build` succeeded and `npm test -- --watch=false` passed 22 tests using Node 26.0.0 and npm 11.12.1 from nvm.
+- Headless Chrome used the Angular development proxy and a disposable SQL Server database with the existing migrations applied. It verified active and archived details, direct navigation, reload, keyboard navigation back to `All`, invalid and missing IDs, and layout at 360 px in light and dark themes. The [development log](development-log.md#2026-11-29--read-only-project-details) records the smoke test results.
+
+### Create/list baseline
 
 | Suite | Cases |
 |---|---:|
@@ -296,13 +313,15 @@ reportgenerator "-reports:tests/**/coverage.cobertura.xml" "-targetdir:CoverageR
 - All repository documentation, source code identifiers, comments, commits and PRs are in English.
 - Update `docs/development-log.md`, `docs/roadmap.md` and relevant ADRs at meaningful increments. Do not create an ADR for every small implementation detail.
 
-Completed and merged PRs: initial Project Domain, Application use cases, Infrastructure, and REST API. The developer confirmed the API merge and feature branch deletion on 2026-11-29. Verify the local checkout before starting new work. Earlier documents may still describe the API merge as pending; that status is superseded by this checkpoint. Repository-wide coding-agent instructions are maintained in `AGENTS.md`.
+Completed and merged PRs: initial Project Domain, Application use cases, Infrastructure, REST API, and Angular create/list (PR #5). Read-only details are on `feature/project-details`. Repository-wide coding-agent instructions are maintained in `AGENTS.md`.
 
 ## 9. Angular project vertical slice
 
 The accepted client decisions are recorded in [ADR-006](decisions/006-angular-client-architecture-and-theming.md).
 
 The root Angular route renders the standalone Projects page. The feature owns typed API contracts, a `HttpClient` service, list state and the creation dialog. A `switchMap` pipeline cancels superseded GETs. A successful POST refreshes the current filter and switches `Archived` to `Active` so the new project can be seen. Creation confirmation and list errors have separate UI states.
+
+Each project card is a single link to `/projects/:id` and previews up to three lines of the project description. The detail page displays the complete description and uses the same status badge as the list. It reads the route ID and validates it before calling `ProjectsApi`. It renders loading, invalid ID, missing project and general error states. A general error can be retried for the current ID and a route ID change cancels a pending request. The **← Projects** link opens the root list with its default `All` filter.
 
 For local development, Angular proxies `/api/**` to the API HTTP profile at `http://localhost:5204`. The dialog uses native `<dialog>` and typed Reactive Forms. Its theme and the responsive list use a small subset of the portfolio's styles. The browser selects the light or dark palette from its color scheme preference.
 
