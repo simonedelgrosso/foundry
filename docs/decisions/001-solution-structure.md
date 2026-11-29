@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-21
+- **Last updated:** 2026-11-29
 - **Scope:** Foundry — code architecture
 
 ## Context
@@ -90,11 +91,11 @@ Client  --HTTP--> Api
 - Risk of over-abstraction: the number of classes and interfaces must remain proportionate to the MVP.
 - Clean Architecture does not guarantee good design on its own; boundaries must be respected during implementation.
 
-## Related decisions still open
+## Related decisions and open questions
 
 This ADR does **not** automatically approve the following choices:
 
-- **Persistence:** SQL Server + EF Core is the preferred option; edition and configuration must be validated.
+- **Persistence:** SQL Server and EF Core are established in [ADR-004](004-persistence-and-integration-testing.md). Production database hosting and configuration remain open.
 - **Hosting:** frontend on GitHub Pages; backend on Azure (Container Apps is a candidate), subject to cost and free-tier availability checks.
 - **Cloud database:** Azure SQL Database Free is a candidate, pending subscription eligibility and quota verification.
 - **Authentication:** private owner access and a read-only demo; the technical approach remains to be designed.

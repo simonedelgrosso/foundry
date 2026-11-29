@@ -1,6 +1,6 @@
 # ADR-005 — REST API Design and Error Handling
 
-- **Status:** Accepted (implementation verified locally; PR/merge pending)
+- **Status:** Accepted
 - **Date:** 2026-11-29
 - **Scope:** Foundry.Api and HTTP integration testing
 
@@ -69,7 +69,7 @@ The initial HTTP contract is explicit and exercised through the real ASP.NET Cor
 
 The developer reported 98 passing tests (49 unit, 49 integration), with integration tests taking approximately 34 seconds. Aggregated Cobertura reports excluding `obj` show 352/356 lines (98.88%) and 32/34 branches (94.12%). ProjectsController and GlobalExceptionHandler each have full measured line and branch coverage. Remaining gaps are configuration/constructor guards and the initial migration rollback. No tests are added solely to reach 100%.
 
-The API increment is verified locally; commit/PR/merge remain to be confirmed. Authentication, authorization, demo isolation, CORS, production configuration, and remaining project endpoints are outside this increment. Do not expose private data or write endpoints publicly before access controls are implemented.
+The API increment was verified locally and merged into main on 2026-11-29. The corresponding feature branch was deleted, as confirmed by the developer. Authentication, authorization, demo isolation, CORS, production configuration, and remaining project endpoints are outside this increment. Do not expose private data or write endpoints publicly before access controls are implemented.
 
 ## Related decisions
 
