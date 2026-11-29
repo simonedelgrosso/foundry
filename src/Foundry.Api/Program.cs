@@ -1,23 +1,22 @@
-using Microsoft.EntityFrameworkCore;
-
-using Foundry.Infrastructure.Persistence;
-using Foundry.Infrastructure.Persistence.Repositories;
+using Foundry.Api.ExceptionHandlers;
 using Foundry.Application.Abstractions.Persistence;
 using Foundry.Application.Projects.CreateProject;
 using Foundry.Application.Projects.GetProjects;
+using Foundry.Infrastructure.Persistence;
+using Foundry.Infrastructure.Persistence.Repositories;
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 
 {
     var builder = WebApplication.CreateBuilder(args);
 
-    var connectionString = builder.Configuration
-        .GetConnectionString("FoundryDatabase")
-            ?? throw new InvalidOperationException(
-                "Connection string 'FoundryDatabase' is not found.");
-
     // DbContext configuration
-    builder.Services.AddDbContext<FoundryDbContext>(options =>
+    builder.Services.AddDbContext<FoundryDbContext>((serviceProvider, options) =>
     {
-        options.UseSqlServer(connectionString);
+        var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+        var connectionString = configuration.GetConnectionString("FoundryDatabase")
+            ?? throw new InvalidOperationException("Connection string 'FoundryDatabase' not found");
+        options.UseSqlServer(configuration.GetConnectionString("FoundryDatabase"));
     });
 
     // Repository registration
@@ -27,7 +26,22 @@ using Foundry.Application.Projects.GetProjects;
     builder.Services.AddScoped<CreateProjectUseCase>();
     builder.Services.AddScoped<GetProjectsUseCase>();
 
-    builder.Services.AddControllers();
+    builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+    builder.Services.AddProblemDetails();
+
+    builder.Services.AddControllers()
+        .AddJsonOptions(options =>
+        {
+            options.JsonSerializerOptions.Converters.Add(
+                new JsonStringEnumConverter(allowIntegerValues: false));
+        });
+
+    builder.Services.ConfigureHttpJsonOptions(options =>
+    {
+        options.SerializerOptions.Converters.Add(
+            new JsonStringEnumConverter(allowIntegerValues: false));
+    });
+
     // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
     builder.Services.AddOpenApi();
 
@@ -39,6 +53,8 @@ using Foundry.Application.Projects.GetProjects;
         app.MapOpenApi();
     }
 
+    app.UseExceptionHandler();
+
     app.UseHttpsRedirection();
 
     app.UseAuthorization();
@@ -47,3 +63,5 @@ using Foundry.Application.Projects.GetProjects;
 
     app.Run();
 }
+
+public partial class Program { }

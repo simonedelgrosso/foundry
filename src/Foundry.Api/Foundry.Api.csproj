@@ -24,8 +24,4 @@
     <ProjectReference Include="..\Foundry.Infrastructure\Foundry.Infrastructure.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Controllers\" />
-  </ItemGroup>
-
 </Project>
