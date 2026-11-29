@@ -7,8 +7,8 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 ## Current status
 
 - **Phase:** Initial MVP vertical slice / backend development
-- **Current goal:** Complete the persistence infrastructure increment and merge it into main
-- **Next goal:** Expose project creation and retrieval through the REST API
+- **Current goal:** Close the verified initial REST API increment and merge it into main
+- **Next goal:** Implement the Angular create/list vertical slice
 - **Reference:** [Roadmap](roadmap.md)
 
 ---
@@ -331,6 +331,80 @@ The collected coverage report represents the integration test execution rather t
 ### References
 
 - ADR: [ADR-004 — Persistence and Integration Testing](decisions/004-persistence-and-integration-testing.md)
+
+---
+
+## 2026-11-28 — 2026-11-29 — Initial REST API and HTTP Integration Testing
+
+### Goal
+
+Expose project creation and retrieval through HTTP and verify the initial backend slice before starting Angular. The Infrastructure PR was confirmed merged before this increment.
+
+### Main changes
+
+- Added `ProjectsController`, a dedicated creation request DTO and shared API `ProjectDto`; implemented POST and GET `/api/projects` with manual Application mapping.
+- Added automatic MVC input validation, strict textual status filtering and string enum JSON configuration.
+- Introduced dedicated Domain and Application validation exceptions (ADR-002 and ADR-003) and centralized `GlobalExceptionHandler` using Problem Details.
+- Deferred connection string resolution to the DbContext options callback; added `WebApplicationFactory<Program>` support and test-specific configuration overrides.
+- Extended the SQL Server fixture with database-specific connection strings and added 33 controller integration cases with independent test databases.
+- Added eight exception handling integration cases using Moq fault injection in a Production host without database access.
+- Configured Coverlet through `coverage.runsettings` to exclude `obj` source files; retained EF Core migrations in coverage.
+
+### Decisions and rationale
+
+- Return 201 on creation without Location until get-by-ID is implemented; return 200 with an array for retrieval.
+- Default status to All only when omitted; reject empty, numeric, unknown and comma-separated values. No sorting contract.
+- Translate only dedicated validation exceptions to HTTP 400; unexpected exceptions receive generic 500 responses in Production.
+- Preserve explicit DTO boundaries and native ASP.NET Core infrastructure; no additional mapping, mediation or OpenAPI libraries.
+
+### Issues encountered / solutions
+
+- Explicitly empty query parameters must not silently become the default filter; distinguish absence using the query collection.
+- Raw SQL connection string equality failed because EF Core adds connection properties; compare server, database and user identity instead.
+- OpenAPI initially represented categories as integers despite MVC serialization settings. Configuring HTTP JSON options corrected the generated enum schema (confirmed after refreshing the document).
+- Generated OpenAPI source inflated coverage denominators; exclude `obj` and aggregate all three fresh Cobertura reports rather than using integration-only metrics.
+
+### Verification
+
+- Manual endpoint checks and preliminary OpenAPI inspection completed.
+- Developer reported 98/98 tests passing; 49 integration cases took approximately 34 seconds.
+
+| Suite | Passed |
+| --- | ---: |
+| Domain | 32 |
+| Application | 17 |
+| Persistence integration | 8 |
+| Controller integration | 33 |
+| Exception handling integration | 8 |
+| **Total** | **98** |
+
+Aggregated coverage from the three supplied reports (generated OpenAPI code excluded):
+
+| Layer | Lines | Branches |
+| --- | ---: | ---: |
+| Domain | 60/60 (100%) | 12/12 (100%) |
+| Application | 57/57 (100%) | 2/2 (100%) |
+| Infrastructure | 123/127 (96.85%) | 5/6 (83.33%) |
+| Api | 112/112 (100%) | 13/14 (92.86%) |
+| **Total** | **352/356 (98.88%)** | **32/34 (94.12%)** |
+
+ProjectsController and GlobalExceptionHandler each have 100% measured line and branch coverage. Uncovered code: connection string guard, repository constructor null guard, initial migration Down method. No additional coverage-only tests are planned. Test execution was reported by the developer; report aggregation was performed separately.
+
+### Open points
+
+- OpenAPI does not fully describe status values/default, non-null request constraints, error media types or numeric output schemas. Revisit before automatic client generation; no transformer is required now.
+- Location header, remaining project endpoints, lifecycle error mapping, authentication, demo isolation, CORS, CI and production migration procedures remain open.
+- API commit, PR and merge not yet confirmed.
+
+### Next step
+
+- Review documentation, commit the API increment, open the PR and merge into main.
+- Synchronize main and implement the minimal Angular creation/listing flow with filters and UI states.
+
+### References
+
+- ADR: [ADR-005 — REST API Design and Error Handling](decisions/005-rest-api-design-and-error-handling.md)
+- Related ADRs: [ADR-002](decisions/002-project-domain-model.md), [ADR-003](decisions/003-application-layer-design.md), [ADR-004](decisions/004-persistence-and-integration-testing.md)
 
 ---
 

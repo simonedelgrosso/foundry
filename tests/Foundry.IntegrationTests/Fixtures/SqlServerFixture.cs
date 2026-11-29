@@ -28,17 +28,20 @@ namespace Foundry.IntegrationTests.Fixtures
             await _sqlContainer.DisposeAsync();
         }
 
-        public FoundryDbContext CreateDbContext(string databaseName)
+        public string GetConnectionString(string databaseName)
         {
             var builder = new SqlConnectionStringBuilder(ConnectionString)
             {
                 InitialCatalog = databaseName
             };
+            return builder.ConnectionString;
+        }
 
+        public FoundryDbContext CreateDbContext(string databaseName)
+        {
             var options = new DbContextOptionsBuilder<FoundryDbContext>()
-                .UseSqlServer(builder.ConnectionString)
+                .UseSqlServer(GetConnectionString(databaseName))
                 .Options;
-
             return new FoundryDbContext(options);
         }
     }

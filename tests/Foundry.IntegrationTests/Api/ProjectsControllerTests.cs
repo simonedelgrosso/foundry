@@ -1,0 +1,492 @@
+﻿
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+using Foundry.Api.Dtos.Projects;
+using Foundry.Domain.Enums;
+using Foundry.Domain.Models;
+using Foundry.Infrastructure.Persistence;
+using Foundry.IntegrationTests.Fixtures;
+
+namespace Foundry.IntegrationTests.Api;
+
+public class ProjectsControllerTests
+    : IClassFixture<SqlServerFixture>, IAsyncLifetime
+{
+    private readonly string _databaseName = $"FoundryTest_{Guid.NewGuid():N}";
+
+    private readonly SqlServerFixture _sqlServerFixture;
+    private readonly JsonSerializerOptions _jsonOptions;
+
+    private FoundryWebApplicationFactory? _factory;
+    private HttpClient? _client;
+
+    public ProjectsControllerTests(SqlServerFixture sqlServerFixture)
+    {
+        _sqlServerFixture = sqlServerFixture;
+        _jsonOptions = new JsonSerializerOptions(
+            JsonSerializerDefaults.Web);
+        _jsonOptions.Converters.Add(
+            new JsonStringEnumConverter(allowIntegerValues: false));
+    }
+
+    public async Task InitializeAsync()
+    {
+        await using var dbContext =
+            _sqlServerFixture.CreateDbContext(_databaseName);
+
+        await dbContext.Database.MigrateAsync();
+
+        _factory = new FoundryWebApplicationFactory(
+            _sqlServerFixture.GetConnectionString(_databaseName));
+
+        _client = _factory.CreateClient();
+    }
+
+    public async Task DisposeAsync()
+    {
+        _client?.Dispose();
+
+        if (_factory is not null)
+        {
+            await _factory.DisposeAsync();
+        }
+
+        await using var dbContext =
+            _sqlServerFixture.CreateDbContext(_databaseName);
+
+        await dbContext.Database.EnsureDeletedAsync();
+    }
+
+    // Test host configuration
+
+    [Fact]
+    public void ApiHost_WhenInitialized_UsesTestDatabase()
+    {
+        // Arrange & Act
+        using var scope = _factory!.Services.CreateScope();
+
+        var dbContext = scope.ServiceProvider
+            .GetRequiredService<FoundryDbContext>();
+
+        var connectionString =
+            dbContext.Database.GetConnectionString();
+
+        // Assert
+        Assert.NotNull(connectionString);
+
+        var expected = new SqlConnectionStringBuilder(
+            _sqlServerFixture.GetConnectionString(_databaseName));
+
+        var actual = new SqlConnectionStringBuilder(connectionString);
+
+        Assert.Equal(expected.DataSource, actual.DataSource);
+        Assert.Equal(expected.InitialCatalog, actual.InitialCatalog);
+        Assert.Equal(expected.UserID, actual.UserID);
+    }
+
+    // POST - Successful requests
+
+    [Fact]
+    public async Task CreateProject_WhenRequestIsValid_ReturnsCreated()
+    {
+        // Arrange
+        var request = new
+        {
+            Name = "Foundry",
+            Description = "Personal project manager",
+            Category = "Web"
+        };
+
+        // Act
+        using var response = await _client!
+            .PostAsJsonAsync("/api/projects", request);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var body = await response.Content
+            .ReadFromJsonAsync<ProjectDto>(_jsonOptions);
+
+        Assert.NotNull(body);
+        Assert.True(body.Id > 0);
+        Assert.Equal(request.Name, body.Name);
+        Assert.Equal(request.Description, body.Description);
+        Assert.Equal(ProjectCategory.Web, body.Category);
+        Assert.False(body.IsArchived);
+    }
+
+    [Fact]
+    public async Task CreateProject_WhenRequestIsValid_PersistsProject()
+    {
+        // Arrange
+        var request = new
+        {
+            Name = "Foundry",
+            Description = "Personal project manager",
+            Category = "Web"
+        };
+
+        // Act
+        using var response = await _client!
+            .PostAsJsonAsync("/api/projects", request);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var body = await response.Content
+            .ReadFromJsonAsync<ProjectDto>(_jsonOptions);
+
+        Assert.NotNull(body);
+        Assert.True(body.Id > 0);
+
+        await using var context =
+            _sqlServerFixture.CreateDbContext(_databaseName);
+
+        var actual = await context.FindAsync<Project>(body.Id);
+
+        Assert.NotNull(actual);
+        Assert.Equal(request.Name, actual.Name);
+        Assert.Equal(request.Description, actual.Description);
+        Assert.Equal(ProjectCategory.Web, actual.Category);
+        Assert.False(actual.IsArchived);
+    }
+
+    [Fact]
+    public async Task CreateProject_WhenNameHasMaximumLength_ReturnsCreated()
+    {
+        // Arrange
+        var request = new
+        {
+            Name = new string('A', 255),
+            Description = "Personal project manager",
+            Category = "Web"
+        };
+
+        // Act
+        using var response = await _client!
+            .PostAsJsonAsync("/api/projects", request);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var body = await response.Content
+            .ReadFromJsonAsync<ProjectDto>(_jsonOptions);
+
+        Assert.NotNull(body);
+        Assert.Equal(request.Name, body.Name);
+    }
+
+    // POST - Invalid requests
+
+    public static TheoryData<string?, string?, object?>
+        InvalidProjectRequests => new()
+        {
+            { null, "Valid description", "Web" },
+            { "", "Valid description", "Web" },
+            { "   ", "Valid description", "Web" },
+            { new string('A', 256), "Valid description", "Web" },
+
+            { "Foundry", null, "Web" },
+            { "Foundry", "", "Web" },
+            { "Foundry", "   ", "Web" },
+
+            { "Foundry", "Valid description", null },
+            { "Foundry", "Valid description", "Unknown" },
+            { "Foundry", "Valid description", 1 }
+        };
+
+    [Theory]
+    [MemberData(nameof(InvalidProjectRequests))]
+    public async Task CreateProject_WhenRequestIsInvalid_ReturnsBadRequest(
+        string? name,
+        string? description,
+        object? category)
+    {
+        // Arrange
+        var request = new
+        {
+            Name = name,
+            Description = description,
+            Category = category
+        };
+
+        // Act
+        using var response = await _client!
+            .PostAsJsonAsync("/api/projects", request);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var body = await response.Content
+            .ReadFromJsonAsync<ValidationProblemDetails>();
+
+        Assert.NotNull(body);
+        Assert.Equal(400, body.Status);
+        Assert.NotEmpty(body.Errors);
+
+        await using var context =
+            _sqlServerFixture.CreateDbContext(_databaseName);
+
+        Assert.False(await context.Projects.AnyAsync());
+    }
+
+    [Theory]
+    [InlineData("""
+        {
+            "description": "Valid description",
+            "category": "Web"
+        }
+        """)]
+    [InlineData("""
+        {
+            "name": "Foundry",
+            "category": "Web"
+        }
+        """)]
+    [InlineData("""
+        {
+            "name": "Foundry",
+            "description": "Valid description"
+        }
+        """)]
+    public async Task CreateProject_WhenRequiredFieldIsMissing_ReturnsBadRequest(
+        string json)
+    {
+        // Arrange
+        using var content = new StringContent(
+            json,
+            Encoding.UTF8,
+            "application/json");
+
+        // Act
+        using var response = await _client!
+            .PostAsync("/api/projects", content);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var body = await response.Content
+            .ReadFromJsonAsync<ValidationProblemDetails>();
+
+        Assert.NotNull(body);
+        Assert.Equal(400, body.Status);
+        Assert.NotEmpty(body.Errors);
+
+        await using var context =
+            _sqlServerFixture.CreateDbContext(_databaseName);
+
+        Assert.False(await context.Projects.AnyAsync());
+    }
+
+    [Fact]
+    public async Task CreateProject_WhenJsonIsMalformed_ReturnsBadRequest()
+    {
+        // Arrange
+        using var content = new StringContent(
+            """{"name": "Foundry", """,
+            Encoding.UTF8,
+            "application/json");
+
+        // Act
+        using var response = await _client!
+            .PostAsync("/api/projects", content);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var body = await response.Content
+            .ReadFromJsonAsync<ValidationProblemDetails>();
+
+        Assert.NotNull(body);
+        Assert.Equal(400, body.Status);
+        Assert.NotEmpty(body.Errors);
+
+        await using var context =
+            _sqlServerFixture.CreateDbContext(_databaseName);
+
+        Assert.False(await context.Projects.AnyAsync());
+    }
+
+    // GET - Successful requests
+
+    [Fact]
+    public async Task GetProjects_WhenNoFilterIsProvided_ReturnsAllProjects()
+    {
+        // Arrange
+        var (activeProject, archivedProject) =
+            await SeedProjectsAsync();
+
+        // Act
+        using var response = await _client!
+            .GetAsync("/api/projects");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var body = await response.Content
+            .ReadFromJsonAsync<List<ProjectDto>>(_jsonOptions);
+
+        Assert.NotNull(body);
+        Assert.Equal(2, body.Count);
+
+        var actualActive = Assert.Single(
+            body, p => p.Id == activeProject.Id);
+
+        var actualArchived = Assert.Single(
+            body, p => p.Id == archivedProject.Id);
+
+        Assert.Equal(activeProject.Name, actualActive.Name);
+        Assert.Equal(activeProject.Description, actualActive.Description);
+        Assert.Equal(activeProject.Category, actualActive.Category);
+        Assert.False(actualActive.IsArchived);
+
+        Assert.Equal(archivedProject.Name, actualArchived.Name);
+        Assert.Equal(archivedProject.Description, actualArchived.Description);
+        Assert.Equal(archivedProject.Category, actualArchived.Category);
+        Assert.True(actualArchived.IsArchived);
+    }
+
+    [Theory]
+    [InlineData("All", true, true)]
+    [InlineData("Active", true, false)]
+    [InlineData("Archived", false, true)]
+    [InlineData("active", true, false)]
+    [InlineData("ARCHIVED", false, true)]
+    public async Task GetProjects_WhenFilterIsValid_ReturnsMatchingProjects(
+        string status,
+        bool includesActive,
+        bool includesArchived)
+    {
+        // Arrange
+        var (activeProject, archivedProject) =
+            await SeedProjectsAsync();
+
+        var expectedIds = new List<int>();
+
+        if (includesActive)
+        {
+            expectedIds.Add(activeProject.Id);
+        }
+
+        if (includesArchived)
+        {
+            expectedIds.Add(archivedProject.Id);
+        }
+
+        // Act
+        using var response = await _client!
+            .GetAsync($"/api/projects?status={status}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var body = await response.Content
+            .ReadFromJsonAsync<List<ProjectDto>>(_jsonOptions);
+
+        Assert.NotNull(body);
+        Assert.Equal(expectedIds.Count, body.Count);
+
+        Assert.Equal(
+            expectedIds.OrderBy(id => id).ToArray(),
+            body.Select(p => p.Id).OrderBy(id => id).ToArray());
+
+        foreach (var project in body)
+        {
+            if (project.Id == activeProject.Id)
+            {
+                Assert.False(project.IsArchived);
+            }
+            else
+            {
+                Assert.True(project.IsArchived);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task GetProjects_WhenNoProjectsExist_ReturnsEmptyCollection()
+    {
+        // Arrange & Act
+        using var response = await _client!
+            .GetAsync("/api/projects");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var body = await response.Content
+            .ReadFromJsonAsync<List<ProjectDto>>(_jsonOptions);
+
+        Assert.NotNull(body);
+        Assert.Empty(body);
+    }
+
+    // GET - Invalid requests
+
+    [Theory]
+    [InlineData("Unknown")]
+    [InlineData("0")]
+    [InlineData("1")]
+    [InlineData("2")]
+    [InlineData("999")]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("Active,Archived")]
+    public async Task GetProjects_WhenFilterIsInvalid_ReturnsBadRequest(
+        string status)
+    {
+        // Arrange
+        var encodedStatus = Uri.EscapeDataString(status);
+        var url = $"/api/projects?status={encodedStatus}";
+
+        // Act
+        using var response = await _client!.GetAsync(url);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var body = await response.Content
+            .ReadFromJsonAsync<ValidationProblemDetails>();
+
+        Assert.NotNull(body);
+        Assert.Equal(400, body.Status);
+        Assert.NotEmpty(body.Errors);
+        Assert.Contains("status", body.Errors.Keys);
+    }
+
+    // Test helpers
+
+    private async Task<(Project Active, Project Archived)> SeedProjectsAsync()
+    {
+        await using var context =
+            _sqlServerFixture.CreateDbContext(_databaseName);
+
+        var activeProject = new Project(
+            "Foundry",
+            "Personal project manager",
+            ProjectCategory.Web);
+
+        var archivedProject = new Project(
+            "Legacy Project",
+            "An archived desktop application",
+            ProjectCategory.Desktop);
+
+        archivedProject.Archive();
+
+        await context.Projects.AddRangeAsync(
+            activeProject,
+            archivedProject);
+
+        await context.SaveChangesAsync();
+
+        return (activeProject, archivedProject);
+    }
+}

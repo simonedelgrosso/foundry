@@ -1,5 +1,6 @@
 ﻿using Foundry.Domain.Models;
 using Foundry.Domain.Enums;
+using Foundry.Domain.Exceptions;
 
 namespace Foundry.Domain.Tests.Models
 {
@@ -36,14 +37,14 @@ namespace Foundry.Domain.Tests.Models
         [InlineData(null)]
         [InlineData("")]
         [InlineData("   ")]
-        public void Constructor_WithInvalidName_ShouldThrowArgumentException(string? name)
+        public void Constructor_WithInvalidName_ShouldThrowDomainValidationException(string? name)
         {
             // Arrange
             string description = "Personal project manager";
             ProjectCategory category = ProjectCategory.Web;
 
             // Act & Assert
-            Assert.Throws<ArgumentException>("name", () =>
+            Assert.Throws<DomainValidationException>("name", () =>
                 new Project(name!, description, category));
         }
 
@@ -63,7 +64,7 @@ namespace Foundry.Domain.Tests.Models
         }
 
         [Fact]
-        public void Constructor_WithNameLengthGreaterThan255_ShouldThrowArgumentException()
+        public void Constructor_WithNameLengthGreaterThan255_ShouldThrowDomainValidationException()
         {
             // Arrange
             string name = new('A', 256);
@@ -71,7 +72,7 @@ namespace Foundry.Domain.Tests.Models
             ProjectCategory category = ProjectCategory.Web;
 
             // Act & Assert
-            Assert.Throws<ArgumentException>("name", () =>
+            Assert.Throws<DomainValidationException>("name", () =>
                 new Project(name, description, category));
         }
 
@@ -79,19 +80,19 @@ namespace Foundry.Domain.Tests.Models
         [InlineData(null)]
         [InlineData("")]
         [InlineData("   ")]
-        public void Constructor_WithInvalidDescription_ShouldThrowArgumentException(string? description)
+        public void Constructor_WithInvalidDescription_ShouldThrowDomainValidationException(string? description)
         {
             // Arrange
             string name = "Foundry";
             ProjectCategory category = ProjectCategory.Web;
 
             // Act & Assert
-            Assert.Throws<ArgumentException>("description", () =>
+            Assert.Throws<DomainValidationException>("description", () =>
                 new Project(name, description!, category));
         }
 
         [Fact]
-        public void Constructor_WithInvalidCategory_ShouldThrowArgumentException()
+        public void Constructor_WithInvalidCategory_ShouldThrowDomainValidationException()
         {
             // Arrange
             string name = "Foundry";
@@ -99,7 +100,7 @@ namespace Foundry.Domain.Tests.Models
             ProjectCategory invalidCategory = (ProjectCategory)9999;
 
             // Act & Assert
-            Assert.Throws<ArgumentException>("category", () =>
+            Assert.Throws<DomainValidationException>("category", () =>
                 new Project(name, description, invalidCategory));
         }
 
@@ -166,13 +167,13 @@ namespace Foundry.Domain.Tests.Models
 
         [Theory]
         [MemberData(nameof(InvalidNames))]
-        public void SetName_WithInvalidName_ShouldThrowArgumentException(string? invalidName)
+        public void SetName_WithInvalidName_ShouldThrowDomainValidationException(string? invalidName)
         {
             // Arrange
             var project = new Project("Name", "Description", ProjectCategory.Web);
 
             // Act & Assert
-            Assert.Throws<ArgumentException>("name", () => project.SetName(invalidName!));
+            Assert.Throws<DomainValidationException>("name", () => project.SetName(invalidName!));
             Assert.Equal("Name", project.Name); // Ensure name remains unchanged
         }
 
@@ -180,25 +181,25 @@ namespace Foundry.Domain.Tests.Models
         [InlineData(null)]
         [InlineData("")]
         [InlineData("   ")]
-        public void SetDescription_WithInvalidDescription_ShouldThrowArgumentException(string? invalidDescription)
+        public void SetDescription_WithInvalidDescription_ShouldThrowDomainValidationException(string? invalidDescription)
         {
             // Arrange
             var project = new Project("Name", "Description", ProjectCategory.Web);
 
             // Act & Assert
-            Assert.Throws<ArgumentException>("description", () => project.SetDescription(invalidDescription!));
+            Assert.Throws<DomainValidationException>("description", () => project.SetDescription(invalidDescription!));
             Assert.Equal("Description", project.Description); // Ensure description remains unchanged
         }
 
         [Fact]
-        public void SetCategory_WithInvalidCategory_ShouldThrowArgumentException()
+        public void SetCategory_WithInvalidCategory_ShouldThrowDomainValidationException()
         {
             // Arrange
             var project = new Project("Name", "Description", ProjectCategory.Web);
             ProjectCategory invalidCategory = (ProjectCategory)9999;
 
             // Act & Assert
-            Assert.Throws<ArgumentException>("category", () => project.SetCategory(invalidCategory));
+            Assert.Throws<DomainValidationException>("category", () => project.SetCategory(invalidCategory));
             Assert.Equal(ProjectCategory.Web, project.Category); // Ensure category remains unchanged
         }
 

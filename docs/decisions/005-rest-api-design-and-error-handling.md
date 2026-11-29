@@ -1,0 +1,79 @@
+# ADR-005 — REST API Design and Error Handling
+
+- **Status:** Accepted (implementation verified locally; PR/merge pending)
+- **Date:** 2026-11-29
+- **Scope:** Foundry.Api and HTTP integration testing
+
+## Context
+
+The initial Project creation and retrieval use cases and SQL Server persistence are implemented under ADR-001 through ADR-004. The Angular client requires a stable HTTP boundary without coupling transport concerns to Domain or Application. The initial increment exposes only creation and listing.
+
+## Decision
+
+### HTTP endpoints and contracts
+
+Use ASP.NET Core controllers with `[ApiController]` and the route `api/projects`. Inject dedicated Application use cases, propagate cancellation tokens, and map HTTP DTOs manually. Controllers do not access repositories or DbContext directly.
+
+| Method and route | Input | Success |
+| --- | --- | --- |
+| `POST /api/projects` | JSON creation request | `201 Created`, `ProjectDto` |
+| `GET /api/projects` | Optional `status` query parameter | `200 OK`, array of `ProjectDto` |
+
+The creation request contains `name`, `description`, and `category`. All are required; name and description must not be blank, name has a maximum length of 255, and category must be valid. Nullable request DTO properties and data annotations allow missing/null values to be rejected by automatic MVC validation. Domain invariants remain authoritative.
+
+The shared API `ProjectDto` contains `id`, `name`, `description`, `category`, and `isArchived`. API DTOs are separate from Application contracts. JSON uses camelCase property names. Category values are textual enum names (`Other`, `Web`, `Mobile`, `Desktop`, `Game`, `Embedded`); numeric JSON enum values are rejected. Configure `JsonStringEnumConverter(allowIntegerValues: false)` in MVC JSON options and HTTP JSON options so generated OpenAPI reflects the enum representation.
+
+Creation returns the persisted identifier and initial archive state. A Location header is deferred until a get-by-ID endpoint exists; revisit `CreatedAtAction` then. Retrieval returns an empty array when no projects match. No ordering, pagination, or additional search contract is established.
+
+### Status filtering
+
+Accept `All`, `Active`, and `Archived` case-insensitively. An absent `status` defaults to `All`; explicitly empty, whitespace-only, numeric, unknown, and comma-separated values are rejected with 400. Validate the textual query parameter against enum names before parsing into the Application filter. JSON enum converters do not govern query binding. Filtering remains in the persistence query.
+
+### Validation and error handling
+
+Use automatic MVC validation for malformed JSON and invalid request DTOs, and `ValidationProblem(ModelState)` for invalid query filters. Use `AddProblemDetails`, `AddExceptionHandler<GlobalExceptionHandler>`, and exception handling middleware for centralized exception translation.
+
+| Condition | Response |
+| --- | --- |
+| Invalid HTTP input | 400, ValidationProblemDetails |
+| DomainValidationException or ApplicationValidationException | 400, ValidationProblemDetails with title `Validation failed` |
+| Unexpected exception | 500, generic ProblemDetails via middleware |
+
+The custom validation exceptions derive from `ArgumentException` (ADR-002 and ADR-003). The handler uses the parameter name as the error key, or an empty key when absent, and preserves the validation message. Generic argument errors, null guards and invalid operation errors are not automatically classified as client validation failures. Unexpected error details must not be disclosed in Production. Error-key normalization and lifecycle-specific HTTP mappings are deferred until justified.
+
+### Composition and OpenAPI
+
+Keep native dependency injection in Api. Resolve the configured SQL Server connection string inside the DbContext options callback so test configuration can override it before resolution. Repository and use cases remain scoped. Expose the native OpenAPI document in Development only. No additional OpenAPI library or custom transformer is introduced for this increment.
+
+Known documentation limitations: status values/default are not inferred from manual validation; required nullable request properties are represented imprecisely; error media types and numeric property schemas do not fully match runtime behavior. Revisit before relying on generated clients. Enum schema generation was corrected and manually inspected.
+
+### HTTP integration testing
+
+Use `Microsoft.AspNetCore.Mvc.Testing`, `WebApplicationFactory<Program>` and a public partial `Program` declaration. Reuse the SQL Server fixture described in ADR-004, exposing a database-specific connection string. Override `ConnectionStrings:FoundryDatabase` through test configuration. Each controller test uses a unique migrated database and its own host/client; dispose host/client before deleting the database. Verify actual persistence through independent contexts. Seed GET scenarios directly through EF Core rather than through POST. Do not depend on result ordering.
+
+Test centralized exception handling separately using a Production test host and Moq fault injection: replace only `IProjectRepository` through `WithWebHostBuilder` and `ConfigureTestServices`. Send valid requests, verify repository invocation and the actual HTTP error contract, including non-disclosure of internal error details. These tests do not require SQL Server.
+
+## Alternatives considered
+
+- Returning Domain entities directly: rejected to keep the HTTP contract separate from domain behavior.
+- Mapping all argument exceptions to 400: rejected because programming/configuration errors would be misclassified.
+- Relying on default enum query binding: rejected because the desired textual-only filter contract is stricter.
+- Testing every exception through a real database failure: rejected in favor of deterministic fault injection for middleware behavior.
+- Custom OpenAPI transformers immediately: deferred to avoid unnecessary infrastructure for two endpoints.
+
+## Consequences
+
+The initial HTTP contract is explicit and exercised through the real ASP.NET Core pipeline. Manual mapping and separate DTOs add small amounts of code. SQL Server integration tests cost more time than unit tests but verify actual persistence. Fault injection verifies translation, not the source of domain validation errors. Coverage is not a substitute for behavioral assertions.
+
+## Verification and follow-up
+
+The developer reported 98 passing tests (49 unit, 49 integration), with integration tests taking approximately 34 seconds. Aggregated Cobertura reports excluding `obj` show 352/356 lines (98.88%) and 32/34 branches (94.12%). ProjectsController and GlobalExceptionHandler each have full measured line and branch coverage. Remaining gaps are configuration/constructor guards and the initial migration rollback. No tests are added solely to reach 100%.
+
+The API increment is verified locally; commit/PR/merge remain to be confirmed. Authentication, authorization, demo isolation, CORS, production configuration, and remaining project endpoints are outside this increment. Do not expose private data or write endpoints publicly before access controls are implemented.
+
+## Related decisions
+
+- [ADR-001 — Solution and repository structure](001-solution-structure.md)
+- [ADR-002 — Project Domain Model and Lifecycle](002-project-domain-model.md)
+- [ADR-003 — Application Layer Design](003-application-layer-design.md)
+- [ADR-004 — Persistence and Integration Testing](004-persistence-and-integration-testing.md)
