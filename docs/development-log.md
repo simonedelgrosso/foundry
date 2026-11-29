@@ -6,9 +6,9 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 
 ## Current status
 
-- **Phase:** Initial MVP vertical slice / backend development
-- **Current goal:** Close the verified initial REST API increment and merge it into main
-- **Next goal:** Implement the Angular create/list vertical slice
+- **Phase:** Initial MVP vertical slice / frontend development
+- **Current goal:** Implement the Angular project create/list vertical slice
+- **Next goal:** Verify the first end-to-end project management workflow
 - **Reference:** [Roadmap](roadmap.md)
 
 ---
@@ -394,17 +394,56 @@ ProjectsController and GlobalExceptionHandler each have 100% measured line and b
 
 - OpenAPI does not fully describe status values/default, non-null request constraints, error media types or numeric output schemas. Revisit before automatic client generation; no transformer is required now.
 - Location header, remaining project endpoints, lifecycle error mapping, authentication, demo isolation, CORS, CI and production migration procedures remain open.
-- API commit, PR and merge not yet confirmed.
+### Completion
+
+- The developer confirmed the API PR was merged into main and the feature branch deleted on 2026-11-29.
 
 ### Next step
 
-- Review documentation, commit the API increment, open the PR and merge into main.
-- Synchronize main and implement the minimal Angular creation/listing flow with filters and UI states.
+- Synchronize main and prepare the repository for AI-assisted development.
+- Implement the minimal Angular creation/listing flow with filters and UI states.
 
 ### References
 
 - ADR: [ADR-005 — REST API Design and Error Handling](decisions/005-rest-api-design-and-error-handling.md)
 - Related ADRs: [ADR-002](decisions/002-project-domain-model.md), [ADR-003](decisions/003-application-layer-design.md), [ADR-004](decisions/004-persistence-and-integration-testing.md)
+
+---
+
+## 2026-11-29 — Transition to AI-Assisted Development
+
+### Goal
+
+Accelerate Foundry development through AI-assisted implementation while preserving architectural ownership, code quality, and learning objectives.
+
+### Main changes
+
+- Prepared `AGENTS.md` for repository-level agent instructions.
+- Updated the development context for the Angular increment.
+- Updated README to reflect the current implementation.
+- Prepared documentation updates to reflect the completed API merge and clarify the frontend scope.
+
+### Decisions and rationale
+
+- Adopt a hybrid human and AI development workflow.
+- Use Codex as a repository-aware implementation assistant.
+- Retain developer ownership of architectural decisions.
+- Follow the Plan → Build → Code Review → Verify workflow.
+- Use repository documentation as the shared source of context.
+- Require explicit approval for architectural changes and new dependencies.
+
+### Verification
+
+- Documentation reviewed against the available project records and the developer-confirmed API merge.
+- Repository integration of the prepared documentation and Codex setup remain to be confirmed.
+- No new code execution or test run was performed for this documentation update.
+
+### Next step
+
+- Review and commit the prepared documentation through the established PR workflow.
+- Add the local repository to Codex.
+- Inspect the existing frontend scaffold before defining its architecture.
+- Start the Angular vertical slice after agreeing on the initial design.
 
 ---
 

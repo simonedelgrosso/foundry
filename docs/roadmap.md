@@ -74,13 +74,30 @@ The current prototype stores data in the browser and does not synchronize change
 
 ### Frontend
 
-**Next increment:** after the API PR is merged, implement the minimal Angular create/list flow, status filtering and loading/error/empty states. Details and editing remain deferred.
+**Next increment:** the initial API PR has been merged. Implement the minimal Angular create/list flow before expanding project management functionality.
 
-- [ ] Project list and project details.
-- [ ] Screens for creating and editing projects, tasks, and bugs.
-- [ ] Basic filters by status and priority.
-- [ ] Layout suitable for desktop and mobile devices.
-- [ ] Loading, error, and empty states.
+#### Initial project vertical slice
+
+- [ ] Define the initial Angular architecture.
+- [ ] Configure HTTP communication with the API.
+- [ ] Implement project models and API contracts.
+- [ ] Implement project listing.
+- [ ] Implement project creation.
+- [ ] Implement project status filtering.
+- [ ] Handle loading, error, and empty states.
+- [ ] Implement a responsive application layout.
+- [ ] Add frontend automated tests.
+- [ ] Verify end-to-end project creation and retrieval, including persistence after reload.
+
+#### Remaining MVP functionality
+
+- [ ] Implement project details.
+- [ ] Implement project editing.
+- [ ] Implement project archiving and restoration.
+- [ ] Implement project deletion.
+- [ ] Implement task management screens.
+- [ ] Implement bug management screens.
+- [ ] Implement additional filters, including priority where applicable.
 
 ### Security and access
 

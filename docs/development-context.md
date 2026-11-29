@@ -1,8 +1,8 @@
 # Foundry — Development Context
 
 **Checkpoint:** 2026-11-29  
-**Milestone:** Initial Domain, Application, Infrastructure and REST API implemented and verified locally; API PR/merge pending.  
-**Next phase:** Angular create/list vertical slice after closing the API PR.
+**Milestone:** Initial Domain, Application, Infrastructure and REST API implemented and verified locally; API PR merged into main and feature branch deleted (developer confirmed).  
+**Next phase:** Angular create/list vertical slice with AI-assisted development.
 
 ## Purpose of this document
 
@@ -40,6 +40,7 @@ Use personal cloud resources rather than employer-provided credits for productio
 
 ```text
 foundry/
+├── AGENTS.md                  # Repository-wide coding agent instructions
 ├── Foundry.slnx
 ├── src/
 │   ├── Foundry.Domain/
@@ -58,6 +59,7 @@ foundry/
 │   │   ├── 003-application-layer-design.md
 │   │   ├── 004-persistence-and-integration-testing.md
 │   │   └── 005-rest-api-design-and-error-handling.md
+│   ├── development-context.md
 │   ├── development-log.md
 │   └── roadmap.md
 ├── .github/
@@ -292,35 +294,28 @@ reportgenerator "-reports:tests/**/coverage.cobertura.xml" "-targetdir:CoverageR
 - All repository documentation, source code identifiers, comments, commits and PRs are in English.
 - Update `docs/development-log.md`, `docs/roadmap.md` and relevant ADRs at meaningful increments. Do not create an ADR for every small implementation detail.
 
-Completed and merged PRs: initial Project Domain, Application use cases, and Infrastructure. API implementation, tests and preliminary OpenAPI review are complete; API commit, PR and merge remain unconfirmed. Review and save ADR-005 and the updated documentation before closing the increment.
+Completed and merged PRs: initial Project Domain, Application use cases, Infrastructure, and REST API. The developer confirmed the API merge and feature branch deletion on 2026-11-29. Verify the local checkout before starting new work. Earlier documents may still describe the API merge as pending; that status is superseded by this checkpoint. Repository-wide coding-agent instructions are maintained in `AGENTS.md`.
 
 ## 9. Next phase — Angular vertical slice
 
-First close the API PR, synchronize local main and create a new feature branch (suggested name `feature/project-client`). Verify the working tree and actual repository state before proceeding.
+Synchronize local main and create a new feature branch (suggested name `feature/project-client`). Verify the working tree and actual repository state before proceeding. The API PR is already merged.
 
-The immediate goal is to create and list projects through the Angular UI using the established HTTP contract. Inspect the existing Angular scaffolding and dependencies before selecting implementation details. Start with a minimal layout and HTTP integration; support project creation, listing and status filtering, including loading, error and empty states. Verify browser-to-API connectivity and persistence after reload. Determine local CORS or development proxy configuration as needed; do not treat it as authorization.
+The immediate goal is to create and list projects through the Angular UI using the established HTTP contract. Inspect the existing Angular scaffolding and dependencies before selecting implementation details. Start with a minimal layout and HTTP integration; support project creation, listing and status filtering, including loading, error and empty states, a responsive layout, and focused automated frontend tests. Verify browser-to-API connectivity and persistence after reload. Determine local CORS or development proxy configuration as needed; do not treat it as authorization.
 
 Frontend architecture, state management, styling and routing details are not yet decided. Remaining project operations, tasks/bugs, authentication, demo isolation and deployment follow the roadmap. Do not expose private data or write operations publicly without server-side authorization.
 
 ## 10. Collaboration and learning preferences
 
-The developer wants to implement Foundry personally. The assistant acts as a critical technical mentor and reviewer, not as the primary developer.
+The developer is moving from primarily manual implementation to a hybrid AI-assisted workflow, including Codex working directly with the repository. The developer retains ownership of requirements, architectural decisions, review and acceptance. The agent may implement scoped components, services, models, tests and documentation when requested.
 
-- Converse in Italian; use English for repository artifacts.
-- Explain unfamiliar concepts with small, focused examples.
-- Ask the developer to propose designs before providing solutions; let them write code independently.
-- Do not provide complete implementations unless explicitly requested.
-- Review submitted code critically: identify real correctness, maintainability and architecture issues; distinguish required fixes from optional style improvements.
-- Avoid gratuitous praise, overengineering, premature abstractions and overwhelming lists of alternatives.
-- Work one concrete step at a time. Prefer the sequence design → implementation → code review → tests → verification → documentation.
-- Be explicit about static reviews versus actually compiled or executed code. Never invent verification results.
-- Use existing ADRs and source code as the authority for technical decisions.
-- The developer has professional experience with .NET, service/repository/context architecture and relational persistence, but use case-based architecture and automated unit testing are newer topics. Explain new testing or architecture concepts without assuming prior familiarity; do not reteach established concepts unnecessarily.
+Follow `AGENTS.md` for repository-wide agent instructions and the Plan → Build → Code Review → Verify workflow. Discuss architecture before substantial implementation; do not introduce dependencies or expand scope without agreement. Explain unfamiliar concepts and distinguish actual execution from static review. Use Italian in conversation and English for repository artifacts.
 
-## 11. Resuming in a new conversation
+The developer has professional experience with .NET and Angular and wants to understand and maintain the resulting code. Avoid overengineering and unnecessary teaching of familiar concepts.
+
+## 11. Resuming in a new conversation or Codex session
 
 Suggested opening message:
 
-> Continue Foundry from the checkpoint in development-context.md. The initial backend create/list REST API is implemented and verified locally, with 98 tests reported passing and aggregate coverage of 98.88% line / 94.12% branch. First confirm the API PR has been merged, then start the minimal Angular create/list vertical slice. Follow the existing ADRs and our incremental design, implementation and review workflow. Do not provide complete implementations unless I ask.
+> Read AGENTS.md, docs/development-context.md, docs/roadmap.md and the relevant ADRs. The initial backend create/list API is merged into main, and its feature branch was deleted. The locally reported baseline is 98 passing tests and aggregate coverage of 98.88% line / 94.12% branch. Inspect the current Git status and Angular scaffold in src/Foundry.Client, including dependencies and workspace configuration. Propose a minimal plan for project listing, creation, status filtering, responsive layout, loading/error/empty states, HTTP integration and frontend tests. Explain architectural trade-offs and identify any backend configuration changes required. Do not edit files until we agree on the initial design. After approval, implement in small reviewable increments and verify actual results.
 
-At the next meaningful milestone, update this checkpoint with confirmed implementation, verification results, decisions, open issues and the next concrete task. Keep it concise enough to serve as a reusable handoff rather than a transcript.
+At the next meaningful milestone, update this checkpoint with confirmed implementation, verification results, decisions, open issues and the next concrete task. Keep it a reusable handoff rather than a transcript.
