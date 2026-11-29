@@ -2,6 +2,7 @@ using Foundry.Api.ExceptionHandlers;
 using Foundry.Application.Abstractions.Persistence;
 using Foundry.Application.Projects.CreateProject;
 using Foundry.Application.Projects.GetProjects;
+using Foundry.Application.Projects.GetProjectById;
 using Foundry.Infrastructure.Persistence;
 using Foundry.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,7 @@ using System.Text.Json.Serialization;
     // Use case registration
     builder.Services.AddScoped<CreateProjectUseCase>();
     builder.Services.AddScoped<GetProjectsUseCase>();
+    builder.Services.AddScoped<GetProjectByIdUseCase>();
 
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
     builder.Services.AddProblemDetails();
