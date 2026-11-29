@@ -74,20 +74,20 @@ The current prototype stores data in the browser and does not synchronize change
 
 ### Frontend
 
-**Next increment:** the initial API PR has been merged. Implement the minimal Angular create/list flow before expanding project management functionality.
+The initial Angular create/list flow is implemented on the feature branch.
 
 #### Initial project vertical slice
 
-- [ ] Define the initial Angular architecture.
-- [ ] Configure HTTP communication with the API.
-- [ ] Implement project models and API contracts.
-- [ ] Implement project listing.
-- [ ] Implement project creation.
-- [ ] Implement project status filtering.
-- [ ] Handle loading, error, and empty states.
-- [ ] Implement a responsive application layout.
-- [ ] Add frontend automated tests.
-- [ ] Verify end-to-end project creation and retrieval, including persistence after reload.
+- [x] Define the initial Angular architecture.
+- [x] Configure HTTP communication with the API.
+- [x] Implement project models and API contracts.
+- [x] Implement project listing.
+- [x] Implement project creation.
+- [x] Implement project status filtering.
+- [x] Handle loading, error, and empty states.
+- [x] Implement a responsive application layout with light and dark themes adapted from the portfolio.
+- [x] Add frontend automated tests.
+- [x] Verify end-to-end project creation and retrieval, including persistence after reload.
 
 #### Remaining MVP functionality
 
@@ -145,6 +145,7 @@ The current prototype stores data in the browser and does not synchronize change
 - [ ] Add GitHub Actions workflows for build, tests, and deployment.
 - [ ] Provide a public demo with fictional data and read-only permissions.
 - [ ] Publish a complete README, screenshots, and a project page in the portfolio.
+- [ ] Link the portfolio project page to the public, read-only Foundry demo.
 
 **Completion criterion:** The owner can access their data online; visitors can explore the demo without registering or changing any data; builds and deployments are repeatable.
 

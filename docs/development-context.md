@@ -1,8 +1,10 @@
 # Foundry — Development Context
 
-**Checkpoint:** 2026-11-29  
-**Milestone:** Initial Domain, Application, Infrastructure and REST API implemented and verified locally; API PR merged into main and feature branch deleted (developer confirmed).  
-**Next phase:** Angular create/list vertical slice with AI-assisted development.
+**Checkpoint:** 2026-11-29
+
+**Milestone:** Initial Angular create/list workflow implemented and verified on `feature/project-client`. The backend API increment was previously merged into main.
+
+**Next phase:** Review the client increment before planning further project operations.
 
 ## Purpose of this document
 
@@ -63,7 +65,7 @@ foundry/
 │   ├── development-log.md
 │   └── roadmap.md
 ├── .github/
-│   └── pull_request_template.md
+│   └── pull-request-template.md
 └── README.md
 ```
 
@@ -296,13 +298,17 @@ reportgenerator "-reports:tests/**/coverage.cobertura.xml" "-targetdir:CoverageR
 
 Completed and merged PRs: initial Project Domain, Application use cases, Infrastructure, and REST API. The developer confirmed the API merge and feature branch deletion on 2026-11-29. Verify the local checkout before starting new work. Earlier documents may still describe the API merge as pending; that status is superseded by this checkpoint. Repository-wide coding-agent instructions are maintained in `AGENTS.md`.
 
-## 9. Next phase — Angular vertical slice
+## 9. Angular project vertical slice
 
-Synchronize local main and create a new feature branch (suggested name `feature/project-client`). Verify the working tree and actual repository state before proceeding. The API PR is already merged.
+The accepted client decisions are recorded in [ADR-006](decisions/006-angular-client-architecture-and-theming.md).
 
-The immediate goal is to create and list projects through the Angular UI using the established HTTP contract. Inspect the existing Angular scaffolding and dependencies before selecting implementation details. Start with a minimal layout and HTTP integration; support project creation, listing and status filtering, including loading, error and empty states, a responsive layout, and focused automated frontend tests. Verify browser-to-API connectivity and persistence after reload. Determine local CORS or development proxy configuration as needed; do not treat it as authorization.
+The root Angular route renders the standalone Projects page. The feature owns typed API contracts, a `HttpClient` service, list state and the creation dialog. A `switchMap` pipeline cancels superseded GETs. A successful POST refreshes the current filter and switches `Archived` to `Active` so the new project can be seen. Creation confirmation and list errors have separate UI states.
 
-Frontend architecture, state management, styling and routing details are not yet decided. Remaining project operations, tasks/bugs, authentication, demo isolation and deployment follow the roadmap. Do not expose private data or write operations publicly without server-side authorization.
+For local development, Angular proxies `/api/**` to the API HTTP profile at `http://localhost:5204`. The dialog uses native `<dialog>` and typed Reactive Forms. Its theme and the responsive list use a small subset of the portfolio's styles. The browser selects the light or dark palette from its color scheme preference.
+
+The Angular production build, 10 frontend tests and 98 backend tests passed. A local Chromium smoke test exercised the actual Angular proxy, API and a disposable SQL Server database. It confirmed filtering, creation and persistence after reload. The browser check also covered keyboard focus and viewport overflow in both themes at 360 px and 1280 px.
+
+The portfolio will eventually link from a project case study to a read-only demo. The owner workspace and demo can share the client presentation. Server-side authorization and data isolation are prerequisites for publishing them. Remaining project operations, tasks and bugs follow the roadmap.
 
 ## 10. Collaboration and learning preferences
 
@@ -316,6 +322,6 @@ The developer has professional experience with .NET and Angular and wants to und
 
 Suggested opening message:
 
-> Read AGENTS.md, docs/development-context.md, docs/roadmap.md and the relevant ADRs. The initial backend create/list API is merged into main, and its feature branch was deleted. The locally reported baseline is 98 passing tests and aggregate coverage of 98.88% line / 94.12% branch. Inspect the current Git status and Angular scaffold in src/Foundry.Client, including dependencies and workspace configuration. Propose a minimal plan for project listing, creation, status filtering, responsive layout, loading/error/empty states, HTTP integration and frontend tests. Explain architectural trade-offs and identify any backend configuration changes required. Do not edit files until we agree on the initial design. After approval, implement in small reviewable increments and verify actual results.
+> Read `AGENTS.md`, this development context, the roadmap, the development log and the relevant ADRs. Inspect Git status and the current Projects feature in `src/Foundry.Client`. Use the development log for recorded verification results. Agree on the next project increment before implementation.
 
 At the next meaningful milestone, update this checkpoint with confirmed implementation, verification results, decisions, open issues and the next concrete task. Keep it a reusable handoff rather than a transcript.
