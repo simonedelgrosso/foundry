@@ -1,0 +1,65 @@
+import { Component, inject, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { CreateProjectDialog } from './create-project-dialog';
+import { ProjectDto, ProjectStatusFilter, projectStatusFilters } from './project-contracts';
+import { ProjectsApi } from './projects-api';
+
+type ListState =
+  { kind: 'loading' } | { kind: 'loaded'; projects: ProjectDto[] } | { kind: 'error' };
+
+const loading: ListState = { kind: 'loading' };
+
+@Component({
+  selector: 'app-projects-page',
+  imports: [CreateProjectDialog],
+  templateUrl: './projects-page.html',
+  styleUrl: './projects-page.scss',
+})
+export class ProjectsPage {
+  private readonly api = inject(ProjectsApi);
+  private readonly dialog = viewChild.required(CreateProjectDialog);
+  private readonly requests = new Subject<ProjectStatusFilter>();
+
+  protected readonly filters = projectStatusFilters;
+  protected readonly status = signal<ProjectStatusFilter>('All');
+  protected readonly createdProject = signal<ProjectDto | null>(null);
+  protected readonly list = toSignal(
+    this.requests.pipe(
+      startWith(this.status()),
+      switchMap((status) =>
+        this.api.list(status).pipe(
+          map((projects): ListState => ({ kind: 'loaded', projects })),
+          catchError(() => of<ListState>({ kind: 'error' })),
+          startWith(loading),
+        ),
+      ),
+    ),
+    { initialValue: loading },
+  );
+
+  protected selectStatus(status: ProjectStatusFilter): void {
+    if (status === this.status()) {
+      return;
+    }
+    this.status.set(status);
+    this.refresh();
+  }
+
+  protected refresh(): void {
+    this.requests.next(this.status());
+  }
+
+  protected openDialog(trigger: HTMLButtonElement): void {
+    this.createdProject.set(null);
+    this.dialog().open(trigger);
+  }
+
+  protected projectCreated(project: ProjectDto): void {
+    this.createdProject.set(project);
+    if (this.status() === 'Archived') {
+      this.status.set('Active');
+    }
+    this.refresh();
+  }
+}

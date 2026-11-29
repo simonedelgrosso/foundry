@@ -1,1 +1,91 @@
-/* You can add global styles to this file, and also import other style files */
+@use './theme';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font: 1rem / 1.55 var(--font-family-base);
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-family: var(--font-family-display);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.app-header {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.app-container {
+  width: min(100% - 2.5rem, 70rem);
+  margin-inline: auto;
+}
+
+.app-brand {
+  padding-block: 1rem;
+  color: var(--color-primary);
+  font: 700 1.125rem / 1.5 var(--font-family-display);
+}
+
+.app-brand-prefix {
+  margin-inline-end: 0.25em;
+  color: var(--color-text-secondary);
+}
+
+.app-main {
+  padding-block: clamp(1.75rem, 5vw, 3.5rem);
+}
+
+.button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-base);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button-primary {
+  background: var(--color-primary);
+  color: var(--color-on-accent);
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.button-secondary {
+  background: var(--color-secondary);
+  color: var(--color-text);
+}
+
+.button-secondary:hover:not(:disabled) {
+  background: var(--color-secondary-hover);
+}
+
+.button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}

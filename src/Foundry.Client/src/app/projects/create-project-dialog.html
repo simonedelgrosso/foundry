@@ -1,0 +1,113 @@
+<dialog
+  #dialog
+  aria-labelledby="create-project-title"
+  (cancel)="cancel($event)"
+  (close)="restoreFocus()"
+>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <h2 id="create-project-title">New project</h2>
+
+    @let errors = serverErrors();
+    <div class="form-errors" role="alert">
+      @for (message of errors.form ?? []; track $index) {
+        <p>{{ message }}</p>
+      }
+    </div>
+
+    <fieldset [disabled]="saving()" class="form-fields" aria-label="Project details">
+      <div class="form-field">
+        <label for="project-name">Name</label>
+        @let name = form.controls.name;
+        @let nameInvalid = (name.touched && name.invalid) || !!errors.name?.length;
+        <input
+          id="project-name"
+          type="text"
+          formControlName="name"
+          required
+          autofocus
+          [attr.aria-invalid]="nameInvalid ? 'true' : null"
+          [attr.aria-describedby]="nameInvalid ? 'project-name-error' : null"
+          (input)="clearFieldError('name')"
+        />
+        <div id="project-name-error" class="field-error" aria-live="polite">
+          @if (name.touched && name.hasError('required')) {
+            <p>Enter a project name.</p>
+          }
+          @if (name.touched && name.hasError('maxlength')) {
+            <p>Use {{ maxNameLength }} characters or fewer.</p>
+          }
+          @for (message of errors.name ?? []; track $index) {
+            <p>{{ message }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="project-description">Description</label>
+        @let description = form.controls.description;
+        @let descriptionInvalid =
+          (description.touched && description.invalid) || !!errors.description?.length;
+        <textarea
+          id="project-description"
+          formControlName="description"
+          rows="4"
+          required
+          [attr.aria-invalid]="descriptionInvalid ? 'true' : null"
+          [attr.aria-describedby]="descriptionInvalid ? 'project-description-error' : null"
+          (input)="clearFieldError('description')"
+        ></textarea>
+        <div id="project-description-error" class="field-error" aria-live="polite">
+          @if (description.touched && description.hasError('required')) {
+            <p>Enter a project description.</p>
+          }
+          @for (message of errors.description ?? []; track $index) {
+            <p>{{ message }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="project-category">Category</label>
+        @let category = form.controls.category;
+        @let categoryInvalid = (category.touched && category.invalid) || !!errors.category?.length;
+        <select
+          id="project-category"
+          formControlName="category"
+          required
+          [attr.aria-invalid]="categoryInvalid ? 'true' : null"
+          [attr.aria-describedby]="categoryInvalid ? 'project-category-error' : null"
+          (change)="clearFieldError('category')"
+        >
+          @for (option of categories; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+        <div id="project-category-error" class="field-error" aria-live="polite">
+          @if (category.touched && category.invalid) {
+            <p>Choose a project category.</p>
+          }
+          @for (message of errors.category ?? []; track $index) {
+            <p>{{ message }}</p>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="dialog-footer">
+      <span class="save-status" role="status">{{ saving() ? 'Saving project…' : '' }}</span>
+      <div class="dialog-actions">
+        <button
+          class="button button-secondary"
+          type="button"
+          [disabled]="saving()"
+          (click)="close()"
+        >
+          Cancel
+        </button>
+        <button class="button button-primary" type="submit" [disabled]="saving()">
+          Create project
+        </button>
+      </div>
+    </div>
+  </form>
+</dialog>
