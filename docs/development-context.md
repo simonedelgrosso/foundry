@@ -321,7 +321,7 @@ The accepted client decisions are recorded in [ADR-006](decisions/006-angular-cl
 
 The root Angular route renders the standalone Projects page. The feature owns typed API contracts, a `HttpClient` service, list state and the creation dialog. A `switchMap` pipeline cancels superseded GETs. A successful POST refreshes the current filter and switches `Archived` to `Active` so the new project can be seen. Creation confirmation and list errors have separate UI states.
 
-Project name links open `/projects/:id`. The detail page reads the route ID and validates it before calling `ProjectsApi`. It renders loading, invalid ID, missing project and general error states. A general error can be retried for the current ID and a route ID change cancels a pending request. The return link opens the root list with its default `All` filter.
+Each project card is a single link to `/projects/:id` and previews up to three lines of the project description. The detail page displays the complete description and uses the same status badge as the list. It reads the route ID and validates it before calling `ProjectsApi`. It renders loading, invalid ID, missing project and general error states. A general error can be retried for the current ID and a route ID change cancels a pending request. The **← Projects** link opens the root list with its default `All` filter.
 
 For local development, Angular proxies `/api/**` to the API HTTP profile at `http://localhost:5204`. The dialog uses native `<dialog>` and typed Reactive Forms. Its theme and the responsive list use a small subset of the portfolio's styles. The browser selects the light or dark palette from its color scheme preference.
 

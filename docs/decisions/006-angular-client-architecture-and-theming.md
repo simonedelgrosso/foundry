@@ -26,6 +26,8 @@ Use relative `/api` URLs. In local development, the Angular CLI proxy forwards t
 
 Use native HTML controls, including a modal `<dialog>` for creation and buttons with `aria-pressed` for status badges. Use SCSS for responsive layouts and keep a small set of semantic CSS tokens in Foundry for the portfolio's typography, surfaces and accent colors. The browser's color scheme preference selects the light or dark palette. Keep the tokens local so the client can build and run independently of the portfolio.
 
+Use Font Awesome Free Solid SVG icons to match the portfolio. Import individual icons in the Angular components that render them. Icons next to descriptive text are decorative and hidden from assistive technology.
+
 ## Alternatives considered
 
 - Angular Material supplies a themed component library and test harnesses. Its benefits grow as more screens reuse those components. The initial page and dialog use native controls and the portfolio's existing style.
