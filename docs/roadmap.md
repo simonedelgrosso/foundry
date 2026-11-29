@@ -48,6 +48,7 @@ The current prototype stores data in the browser and does not synchronize change
 - [x] Define the project persistence abstraction.
 - [x] Implement the project creation use case.
 - [x] Implement the project retrieval use case with status filtering.
+- [x] Implement the read-only project lookup use case.
 - [ ] Implement the remaining project management use cases.
 - [ ] Implement task management use cases.
 - [ ] Implement bug management use cases.
@@ -59,6 +60,7 @@ The current prototype stores data in the browser and does not synchronize change
 - [x] Implement the initial project repository.
 - [x] Configure local database connectivity and dependency injection.
 - [x] Create and apply the initial database migration.
+- [x] Query active or archived projects by ID.
 - [ ] Extend persistence to support the remaining project management operations.
 - [ ] Implement persistence for tasks, bugs, and their relationships.
 
@@ -66,6 +68,7 @@ The current prototype stores data in the browser and does not synchronize change
 
 - [x] Expose project creation through a REST endpoint.
 - [x] Expose project retrieval with status filtering through a REST endpoint.
+- [x] Expose project details by ID and return its URL in the creation response.
 - [ ] Implement the remaining project management endpoints.
 - [ ] Create, update, complete, and list tasks by project.
 - [ ] Record and manage bugs by project.
@@ -74,7 +77,7 @@ The current prototype stores data in the browser and does not synchronize change
 
 ### Frontend
 
-The initial Angular create/list flow is implemented on the feature branch.
+The initial Angular create/list flow is merged into `main`. Project details are implemented on `feature/project-details`.
 
 #### Initial project vertical slice
 
@@ -89,9 +92,10 @@ The initial Angular create/list flow is implemented on the feature branch.
 - [x] Add frontend automated tests.
 - [x] Verify end-to-end project creation and retrieval, including persistence after reload.
 
+- [x] Implement read-only project details with direct URLs and return navigation.
+
 #### Remaining MVP functionality
 
-- [ ] Implement project details.
 - [ ] Implement project editing.
 - [ ] Implement project archiving and restoration.
 - [ ] Implement project deletion.
@@ -115,6 +119,8 @@ The initial Angular create/list flow is implemented on the feature branch.
 - [ ] Unit tests for remaining domain rules and use cases.
 - [ ] Integration tests for remaining persistence operations.
 - [x] Integration tests for project creation, retrieval and centralized exception handling.
+- [x] Add project detail tests for lookup, HTTP errors and creation's `Location` header, plus Angular routing and state tests.
+- [x] Verify read-only project details and return navigation locally through Angular, the API and isolated SQL Server. See the [development log](development-log.md#2026-11-29--read-only-project-details).
 - [x] Aggregate backend coverage with generated OpenAPI code excluded.
 - [ ] Integration tests for remaining API endpoints.
 - [ ] Manually verify the complete flow: create a project → add a task/bug → change its status → reload → confirm the data is still there.
