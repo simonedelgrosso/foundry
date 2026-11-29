@@ -1,6 +1,6 @@
 # Foundry — Roadmap
 
-> **Status:** In progress · **Last updated:** 2026-11-28
+> **Status:** In progress · **Last updated:** 2026-11-29
 >
 > This roadmap defines priorities, **not fixed deadlines**. Features may be revisited after initial hands-on use.
 
@@ -64,14 +64,17 @@ The current prototype stores data in the browser and does not synchronize change
 
 ### API
 
-- [ ] Expose project creation through a REST endpoint.
-- [ ] Expose project retrieval with status filtering through a REST endpoint.
+- [x] Expose project creation through a REST endpoint.
+- [x] Expose project retrieval with status filtering through a REST endpoint.
 - [ ] Implement the remaining project management endpoints.
 - [ ] Create, update, complete, and list tasks by project.
 - [ ] Record and manage bugs by project.
-- [ ] Input validation, appropriate HTTP status codes, error handling, and OpenAPI.
+- [x] Input validation, HTTP status codes, centralized error handling, and preliminary OpenAPI verification for creation and retrieval.
+- [ ] Extend validation and OpenAPI documentation to remaining endpoints; refine schema precision before generated-client adoption.
 
 ### Frontend
+
+**Next increment:** after the API PR is merged, implement the minimal Angular create/list flow, status filtering and loading/error/empty states. Details and editing remain deferred.
 
 - [ ] Project list and project details.
 - [ ] Screens for creating and editing projects, tasks, and bugs.
@@ -94,7 +97,9 @@ The current prototype stores data in the browser and does not synchronize change
 - [x] Verify initial project persistence and retrieval through integration tests.
 - [ ] Unit tests for remaining domain rules and use cases.
 - [ ] Integration tests for remaining persistence operations.
-- [ ] Integration tests for key API endpoints.
+- [x] Integration tests for project creation, retrieval and centralized exception handling.
+- [x] Aggregate backend coverage with generated OpenAPI code excluded.
+- [ ] Integration tests for remaining API endpoints.
 - [ ] Manually verify the complete flow: create a project → add a task/bug → change its status → reload → confirm the data is still there.
 
 **Completion criterion:** Data and changes persist across application restarts; core workflows operate correctly; authorization prevents modification through the demo.
@@ -144,6 +149,7 @@ The current prototype stores data in the browser and does not synchronize change
 | Frontend | Angular on GitHub Pages | SPA route handling and `baseHref` |
 | Database | SQL Server + EF Core (ADR-004) | Production database hosting, costs, and migration deployment |
 | Persistence testing | xUnit + SQL Server Testcontainers (ADR-004) | CI compatibility and execution time as the test suite grows |
+| HTTP API | Controllers, explicit DTOs, textual enums, Problem Details (ADR-005) | Remaining endpoints and OpenAPI refinements |
 | Task and bug modeling | To be defined | Entity boundaries, shared behavior, statuses, and relationships |
 | API hosting | Azure Container Apps | Quotas, scale-to-zero, ancillary costs |
 | Access | Single personal account + read-only demo | Identity implementation and dataset isolation |
