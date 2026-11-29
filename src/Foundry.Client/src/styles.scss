@@ -58,6 +58,11 @@ select {
   padding-block: clamp(1.75rem, 5vw, 3.5rem);
 }
 
+.text-link {
+  color: var(--color-primary);
+  text-underline-offset: 0.15em;
+}
+
 .button {
   min-height: 2.75rem;
   padding: 0.5rem 1rem;

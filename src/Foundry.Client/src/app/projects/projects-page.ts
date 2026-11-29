@@ -1,5 +1,6 @@
 import { Component, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { CreateProjectDialog } from './create-project-dialog';
 import { ProjectDto, ProjectStatusFilter, projectStatusFilters } from './project-contracts';
@@ -12,7 +13,7 @@ const loading: ListState = { kind: 'loading' };
 
 @Component({
   selector: 'app-projects-page',
-  imports: [CreateProjectDialog],
+  imports: [CreateProjectDialog, RouterLink],
   templateUrl: './projects-page.html',
   styleUrl: './projects-page.scss',
 })

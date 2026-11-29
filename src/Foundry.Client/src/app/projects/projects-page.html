@@ -55,7 +55,7 @@
   <ul class="project-grid" aria-label="Projects">
     @for (project of state.projects; track project.id) {
       <li class="project-card">
-        <h2>{{ project.name }}</h2>
+        <h2><a class="text-link" [routerLink]="['/projects', project.id]">{{ project.name }}</a></h2>
         <div class="project-meta">
           <span>{{ project.category }}</span>
           <span class="project-status" [class.active]="!project.isArchived">
