@@ -16,8 +16,8 @@ Read the relevant sources before proposing or implementing changes:
 - `docs/development-context.md`: latest handoff and next milestone.
 - `docs/roadmap.md`: scope and priorities.
 - `docs/development-log.md`: implementation history and verification.
-- `docs/decisions/`: accepted architectural decisions (ADR-001 through ADR-005 at the current checkpoint).
-- `.github/pull_request_template.md`: PR format.
+- `docs/decisions/`: accepted architectural decisions.
+- `.github/pull-request-template.md`: PR format.
 
 Inspect actual source, project files, and Git status before relying on a checkpoint. If implementation and accepted decisions conflict, report the discrepancy; do not silently change the architecture or treat stale documentation as an instruction to undo work. Check for more specific instructions in subdirectories.
 
@@ -27,6 +27,7 @@ Inspect actual source, project files, and Git status before relying on a checkpo
 - Keep controllers thin, use dedicated Application use cases, explicit DTOs and manual mappings. Domain owns its invariants; HTTP error translation belongs in Api.
 - Keep EF Core and SQL Server concerns in Infrastructure, with Api as composition root. Preserve the established repository contracts, migrations and integration test isolation.
 - Keep Angular in `src/Foundry.Client`, outside the .NET solution. Communicate with the backend through HTTP, not persistence internals.
+- Follow ADR-006 for Angular feature structure, local UI state, local HTTP integration, and theme tokens adapted from the portfolio.
 - Preserve the documented create/list API contract, including textual enums, status filtering, HTTP status codes and Problem Details responses. Consult ADR-005 before changing contracts.
 - Do not introduce new frameworks, dependencies, state management libraries, generic repositories, mediator libraries, or architectural abstractions without a concrete need and developer approval.
 - Do not anticipate features outside the agreed increment. Do not modify the backend merely to simplify the frontend without discussing the need.
@@ -83,4 +84,4 @@ For implementation tasks, finish with a concise summary of changes, decisions or
 
 ## Current milestone
 
-The initial backend create/list increment has been merged into `main`. The next increment is the Angular create/list vertical slice. Consult the development context for details; inspect the current Angular scaffold and agree on frontend structure, HTTP configuration, state handling, and UI scope before implementing. Frontend architectural decisions are not yet finalized. Keep project editing, additional entities, authentication, demo isolation, and deployment outside this initial client increment unless the developer changes the scope.
+The initial project create/list workflow has been merged into `main` and is available locally through the Angular client and REST API. Project details are next on the roadmap. Consult the development context and ADR-005/006, inspect the current implementation, and agree with the developer on the scope and API contract before building the next increment.
