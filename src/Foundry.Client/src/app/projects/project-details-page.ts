@@ -2,6 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { Subject, catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { ProjectDto } from './project-contracts';
 import { ProjectsApi } from './projects-api';
@@ -26,7 +28,7 @@ function parseProjectId(value: string | null): number | null {
 
 @Component({
   selector: 'app-project-details-page',
-  imports: [RouterLink],
+  imports: [RouterLink, FaIconComponent],
   templateUrl: './project-details-page.html',
   styleUrl: './project-details-page.scss',
 })
@@ -34,6 +36,8 @@ export class ProjectDetailsPage {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(ProjectsApi);
   private readonly retries = new Subject<void>();
+
+  protected readonly arrowLeft = faArrowLeft;
 
   protected readonly details = toSignal(
     this.route.paramMap.pipe(

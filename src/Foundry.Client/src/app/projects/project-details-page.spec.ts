@@ -32,7 +32,7 @@ describe('Project details', () => {
     return http.expectOne({ method: 'GET', url: `/api/projects/${id}` });
   }
 
-  it('opens a project from a filtered list and returns to All', async () => {
+  it('opens a project from the card description in a filtered list and returns to All', async () => {
     const harness = await RouterTestingHarness.create('/');
     const router = TestBed.inject(Router);
     http.expectOne('/api/projects?status=All').flush([]);
@@ -42,16 +42,25 @@ describe('Project details', () => {
     http.expectOne('/api/projects?status=Archived').flush([project]);
     harness.detectChanges();
 
-    const projectLink = list.querySelector<HTMLAnchorElement>('h2 a')!;
+    expect(list.querySelectorAll('li a')).toHaveLength(1);
+    const projectLink = list.querySelector<HTMLAnchorElement>('li > a')!;
     expect(projectLink.getAttribute('href')).toBe('/projects/38');
-    expect(projectLink.textContent).toBe(project.name);
-    projectLink.click();
+    const title = projectLink.querySelector('h2')!;
+    expect(title.textContent).toBe(project.name);
+    expect(projectLink.getAttribute('aria-labelledby')).toBe(title.id);
+    projectLink.querySelector('p')!.click();
     await harness.fixture.whenStable();
     expect(router.url).toBe('/projects/38');
     expectDetails().flush(project);
     harness.detectChanges();
 
-    harness.routeNativeElement!.querySelector<HTMLAnchorElement>('a')!.click();
+    const backLink = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('.back-link')!;
+    expect(backLink.getAttribute('href')).toBe('/');
+    expect(
+      backLink.querySelector('fa-icon[aria-hidden="true"] svg[data-icon="arrow-left"]'),
+    ).not.toBeNull();
+    expect(backLink.textContent?.trim()).toBe('Projects');
+    backLink.click();
     await harness.fixture.whenStable();
     expect(router.url).toBe('/');
     http.expectOne({ method: 'GET', url: '/api/projects?status=All' }).flush([project]);
@@ -65,17 +74,20 @@ describe('Project details', () => {
   it.each([true, false])('loads a direct URL for a project with isArchived=%s', async (isArchived) => {
     const harness = await RouterTestingHarness.create('/projects/38');
     const page = harness.routeNativeElement!;
+    expect(page.querySelector('h1')).toBeNull();
     expect(page.querySelector('[role="status"]')?.textContent).toContain('Loading project');
+    expect(page.querySelector('.back-link')?.getAttribute('href')).toBe('/');
 
     expectDetails().flush({ ...project, isArchived });
     harness.detectChanges();
 
     expect(page.querySelector('h1')?.textContent).toBe(project.name);
     expect(page.querySelector('.description')?.textContent).toBe(project.description);
-    expect([...page.querySelectorAll('dd')].map((field) => field.textContent)).toEqual([
+    expect([...page.querySelectorAll('dd')].map((field) => field.textContent?.trim())).toEqual([
       project.category,
       isArchived ? 'Archived' : 'Active',
     ]);
+    expect(page.querySelector('.project-status')?.classList.contains('active')).toBe(!isArchived);
     expect(page.querySelector('[role="status"]')?.textContent).not.toContain('Loading project');
   });
 
@@ -87,6 +99,7 @@ describe('Project details', () => {
       expect(harness.routeNativeElement?.querySelector('[role="alert"]')?.textContent).toContain(
         'Invalid project ID.',
       );
+      expect(harness.routeNativeElement?.querySelector('.back-link')?.getAttribute('href')).toBe('/');
       http.expectNone({ method: 'GET' });
     },
   );
@@ -112,6 +125,7 @@ describe('Project details', () => {
     expect(retry.textContent?.trim()).toBe('Retry');
     retry.click();
     harness.detectChanges();
+    expect(page.querySelector('h1')).toBeNull();
     expect(page.querySelector('[role="status"]')?.textContent).toContain('Loading project');
     expectDetails().flush(project);
     harness.detectChanges();
