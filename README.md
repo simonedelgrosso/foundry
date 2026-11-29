@@ -6,7 +6,7 @@ Foundry is a personal workspace for collecting ideas, organizing software projec
 
 It builds on *Officina Progetti*, an earlier prototype that stores data in the browser. The main goal is to turn it into a full-stack application with centralized persistence, accessible across devices, and a public read-only demo for the portfolio.
 
-> **Status: In development — initial backend implemented and merged; Angular vertical slice next.** Project creation and retrieval are available through the local REST API. Authentication, demo isolation and deployment are not implemented.
+> **Status: In development — initial project workflow available locally.** The Angular client lists and creates projects via the REST API. Authentication, demo isolation and deployment are pending.
 
 ## Goals
 
@@ -24,7 +24,7 @@ It builds on *Officina Progetti*, an earlier prototype that stores data in the b
 | Backend | .NET 10, ASP.NET Core Web API | HTTP controllers |
 | Architecture | Modular monolith, Clean Architecture principles | Explicit boundaries between layers |
 | Persistence | Entity Framework Core, SQL Server | Implemented; EF Core 10.0.15 |
-| Testing | xUnit, Moq, Testcontainers, WebApplicationFactory | Backend unit and integration tests |
+| Testing | xUnit, Moq, Testcontainers, WebApplicationFactory, Vitest | Backend unit and integration tests and Angular tests |
 | Frontend hosting | GitHub Pages | Planned |
 | API hosting | Azure Container Apps | Candidate; costs to be verified |
 | Cloud database | Azure SQL Database | Plan and quotas to be verified |
@@ -51,7 +51,7 @@ foundry/
 │   └── Foundry.IntegrationTests/
 ├── docs/
 │   ├── decisions/
-│   │   └── ...                       # ADR-001 through ADR-005
+│   │   └── ...                       # Architectural decision records
 │   ├── development-context.md
 │   ├── development-log.md
 │   └── roadmap.md
@@ -86,7 +86,7 @@ For the rationale behind this structure, see [ADR-001 — Solution and repositor
 
 Creation requires `name`, `description`, and a textual `category` (`Other`, `Web`, `Mobile`, `Desktop`, `Game`, `Embedded`). Names are limited to 255 characters. Responses contain `id`, `name`, `description`, `category`, and `isArchived`. Invalid requests return HTTP 400 with validation details; unexpected failures return HTTP 500 with generic Problem Details in Production.
 
-The backend includes domain invariants, application use cases, SQL Server persistence, versioned EF Core migrations, centralized error handling and native OpenAPI documentation. The initial Angular scaffold exists, but the create/list UI is the next increment.
+The backend includes domain invariants, application use cases, SQL Server persistence, versioned EF Core migrations, centralized error handling and native OpenAPI documentation. The Angular Projects page offers status filters, a creation dialog and responsive light and dark themes adapted from the portfolio.
 
 ## Planned MVP
 
@@ -108,7 +108,7 @@ See the [Roadmap](docs/roadmap.md) for detailed status and completion criteria.
 ### Prerequisites
 
 - .NET 10 SDK
-- Node.js and npm versions compatible with the installed Angular version
+- Node.js `^22.22.3`, `^24.15.0` or `>=26.0.0` for the locked Angular version, plus npm
 - Git
 - SQL Server 2022 (local development uses Docker)
 - A running Docker engine for SQL Server integration tests
@@ -134,13 +134,13 @@ Apply the existing migrations explicitly before starting the API. In Visual Stud
 Update-Database -Project Foundry.Infrastructure -StartupProject Foundry.Api -Args '--environment Development'
 ```
 
-Start the API using its Development launch profile:
+Start the API using its local HTTP launch profile:
 
 ```bash
-dotnet run --project src/Foundry.Api
+dotnet run --project src/Foundry.Api --launch-profile http
 ```
 
-Use the address printed by ASP.NET Core. The native OpenAPI document is available at `/openapi/v1.json` in Development. Migrations are not applied automatically at startup.
+The API listens at `http://localhost:5204`. The native OpenAPI document is available at `/openapi/v1.json` in Development. Apply migrations before starting the API.
 
 ### Backend tests
 
@@ -161,13 +161,18 @@ In a separate terminal:
 
 ```bash
 cd src/Foundry.Client
-npm install
+npm ci
 npm start
 ```
 
-The Angular CLI prints the development URL (usually `http://localhost:4200`). The backend is available locally, but HTTP client integration and the development proxy or CORS configuration have not yet been implemented.
+Open the URL printed by Angular, usually `http://localhost:4200`. The development proxy forwards `/api/**` to the local API. Keep both development servers on loopback.
 
-> The Angular scaffold can be started independently; the complete browser-to-API workflow is not yet available.
+Run the client build and automated tests from `src/Foundry.Client`:
+
+```bash
+npm run build
+npm test -- --watch=false
+```
 
 ## Configuration and security
 
@@ -188,6 +193,7 @@ The authentication strategy and demo-data isolation mechanism have yet to be def
 | [ADR-003 — Application Layer Design](docs/decisions/003-application-layer-design.md) | Use cases and persistence contracts |
 | [ADR-004 — Persistence and Integration Testing](docs/decisions/004-persistence-and-integration-testing.md) | EF Core, SQL Server and test isolation |
 | [ADR-005 — REST API Design and Error Handling](docs/decisions/005-rest-api-design-and-error-handling.md) | HTTP contracts and integration tests |
+| [ADR-006 — Angular Client Architecture and Theming](docs/decisions/006-angular-client-architecture-and-theming.md) | Feature structure, UI state, development proxy and portfolio theme |
 | [Development Context](docs/development-context.md) | Current checkpoint and handoff |
 | [AGENTS.md](AGENTS.md) | Coding-agent collaboration instructions |
 | [Development Log](docs/development-log.md) | Significant development work, issues, and decisions |

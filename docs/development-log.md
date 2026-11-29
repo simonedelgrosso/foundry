@@ -6,9 +6,9 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 
 ## Current status
 
-- **Phase:** Initial MVP vertical slice / frontend development
-- **Current goal:** Implement the Angular project create/list vertical slice
-- **Next goal:** Verify the first end-to-end project management workflow
+- **Phase:** Initial project vertical slice implemented and verified locally
+- **Current goal:** Review the Angular increment on `feature/project-client`
+- **Next goal:** Agree on the next project management increment
 - **Reference:** [Roadmap](roadmap.md)
 
 ---
@@ -444,6 +444,29 @@ Accelerate Foundry development through AI-assisted implementation while preservi
 - Add the local repository to Codex.
 - Inspect the existing frontend scaffold before defining its architecture.
 - Start the Angular vertical slice after agreeing on the initial design.
+
+---
+
+## 2026-11-29 — Angular project creation and listing
+
+Architecture and theming decisions are recorded in [ADR-006](decisions/006-angular-client-architecture-and-theming.md).
+
+### Implementation
+
+- Added the Projects route, typed HTTP contracts, server-side status filters and separate loading, empty, error and creation states. Switching filters cancels superseded reads.
+- Added a native creation dialog with Reactive Forms, field and form errors, and repeat-submit protection. Successful creation refreshes the selected filter. Creating from `Archived` switches to `Active`.
+- Adapted the portfolio's typography and light and dark colors using local SCSS tokens. Disabled build-time font inlining so Angular builds without contacting the font provider. Browsers load the fonts with system fallbacks.
+- Connected Angular to the existing local HTTP launch profile through the development proxy.
+
+### Verification
+
+- `npm run build` succeeded. `npm test -- --watch=false` passed 10 tests.
+- `dotnet test Foundry.slnx --no-restore` passed 98 tests, including 49 integration tests.
+- Chromium confirmed the browser-to-proxy-to-API workflow with an isolated, migrated SQL Server database. The smoke test checked archived filtering, HTTP 201, automatic switch to `Active` and persistence after reload. It also checked both themes at 360 px and 1280 px, dialog bounds, horizontal overflow and keyboard focus.
+
+### Follow-up
+
+- Review the feature branch. Portfolio publishing, authentication and demo data isolation remain future increments.
 
 ---
 

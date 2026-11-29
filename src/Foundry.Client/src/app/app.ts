@@ -1,12 +1,18 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
   imports: [RouterOutlet],
   selector: 'app-root',
-  styleUrl: './app.scss',
-  templateUrl: './app.html',
+  template: `
+    <header class="app-header">
+      <div class="app-container app-brand">
+        <span class="app-brand-prefix" aria-hidden="true">&gt;</span>Foundry
+      </div>
+    </header>
+    <main class="app-container app-main" id="main">
+      <router-outlet />
+    </main>
+  `,
 })
-export class App {
-  protected readonly title = signal('foundry-client');
-}
+export class App {}
