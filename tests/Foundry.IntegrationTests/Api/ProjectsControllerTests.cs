@@ -96,7 +96,7 @@ public class ProjectsControllerTests
     // POST - Successful requests
 
     [Fact]
-    public async Task CreateProject_WhenRequestIsValid_ReturnsCreated()
+    public async Task CreateProject_WhenRequestIsValid_ReturnsCreatedWithFollowableLocation()
     {
         // Arrange
         var request = new
@@ -122,6 +122,13 @@ public class ProjectsControllerTests
         Assert.Equal(request.Description, body.Description);
         Assert.Equal(ProjectCategory.Web, body.Category);
         Assert.False(body.IsArchived);
+
+        var location = response.Headers.Location;
+        Assert.NotNull(location);
+        Assert.Equal($"/api/projects/{body.Id}", location.AbsolutePath);
+        using var detailsResponse = await _client!.GetAsync(location);
+        Assert.Equal(HttpStatusCode.OK, detailsResponse.StatusCode);
+        Assert.Equal(body, await detailsResponse.Content.ReadFromJsonAsync<ProjectDto>(_jsonOptions));
     }
 
     [Fact]
@@ -463,6 +470,52 @@ public class ProjectsControllerTests
     }
 
     // Test helpers
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetProjectById_WhenProjectExists_ReturnsMatchingProject(bool archived)
+    {
+        var (activeProject, archivedProject) = await SeedProjectsAsync();
+        var project = archived ? archivedProject : activeProject;
+
+        using var response = await _client!.GetAsync($"/api/projects/{project.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<ProjectDto>(_jsonOptions);
+        Assert.Equal(new ProjectDto(project.Id, project.Name, project.Description, project.Category, archived), body);
+    }
+
+    [Theory]
+    [InlineData("not-an-id")]
+    [InlineData("1.5")]
+    [InlineData("2147483648")]
+    [InlineData("0")]
+    [InlineData("-1")]
+    public async Task GetProjectById_WhenIdIsInvalid_ReturnsValidationProblemDetails(string id)
+    {
+        using var response = await _client!.GetAsync($"/api/projects/{id}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var body = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.NotNull(body);
+        Assert.Equal(400, body.Status);
+        Assert.NotEmpty(body.Errors["id"]);
+    }
+
+    [Fact]
+    public async Task GetProjectById_WhenProjectIsMissing_ReturnsProblemDetails()
+    {
+        using var response = await _client!.GetAsync($"/api/projects/{int.MaxValue}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var body = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(body);
+        Assert.Equal(404, body.Status);
+        Assert.Equal("Project not found.", body.Title);
+    }
 
     private async Task<(Project Active, Project Archived)> SeedProjectsAsync()
     {
