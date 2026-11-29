@@ -87,7 +87,7 @@ For the rationale behind this structure, see [ADR-001 — Solution and repositor
 
 Creation requires `name`, `description`, and a textual `category` (`Other`, `Web`, `Mobile`, `Desktop`, `Game`, `Embedded`). Names are limited to 255 characters. Responses contain `id`, `name`, `description`, `category`, and `isArchived`. Invalid requests return HTTP 400 with validation details; unexpected failures return HTTP 500 with generic Problem Details in Production.
 
-The backend includes domain invariants, application use cases, SQL Server persistence, versioned EF Core migrations, centralized error handling and native OpenAPI documentation. The Angular Projects page offers status filters, a creation dialog and responsive light and dark themes adapted from the portfolio. Select a project name to open `/projects/:id` and read its full description, category and status. The detail URL supports direct navigation and reload. **Back to projects** opens the list with the `All` filter.
+The backend includes domain invariants, application use cases, SQL Server persistence, versioned EF Core migrations, centralized error handling and native OpenAPI documentation. The Angular Projects page offers status filters, a creation dialog and responsive light and dark themes adapted from the portfolio. Cards preview up to three lines of the description. Select a card to open `/projects/:id` and read the full description, category and status. The detail URL supports direct navigation and reload. **← Projects** opens the list with the `All` filter.
 
 ## Planned MVP
 
