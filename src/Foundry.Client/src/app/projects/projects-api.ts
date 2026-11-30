@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CreateProjectRequest, ProjectDto, ProjectStatusFilter } from './project-contracts';
+import { ProjectDetails, ProjectDto, ProjectStatusFilter } from './project-contracts';
 
 @Injectable({ providedIn: 'root' })
 export class ProjectsApi {
@@ -16,7 +16,11 @@ export class ProjectsApi {
     return this.http.get<ProjectDto>(`${this.url}/${id}`);
   }
 
-  create(request: CreateProjectRequest): Observable<ProjectDto> {
+  create(request: ProjectDetails): Observable<ProjectDto> {
     return this.http.post<ProjectDto>(this.url, request);
+  }
+
+  update(id: number, request: ProjectDetails): Observable<ProjectDto> {
+    return this.http.put<ProjectDto>(`${this.url}/${id}`, request);
   }
 }

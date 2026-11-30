@@ -492,7 +492,29 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 ### Follow-up
 
-- Review `feature/project-details` and agree on the scope and API contract for project editing.
+- Project details were merged into `main` in PR #6 at `544cb79`.
+
+---
+
+## 2026-11-30 — Active project editing
+
+- Added `PUT /api/projects/{id}` for name, description and category. The use case returns the saved project, and the API reports invalid input, missing projects and archived projects with 400, 404 and 409 respectively.
+- Domain validates the entire edit before assigning fields. Infrastructure writes the three fields in one SQL statement that requires the stored project to be active. The existing schema supports the operation.
+- Added **Edit project** to active project details. The shared creation and editing dialog prefills the form, discards drafts on cancel and updates the detail from the successful PUT response. After a 404 or 409, closing the dialog refreshes the project.
+- Reviewed the changes against the agreed scope, including archive-state changes during a write, invalid input, cancellation, focus restoration and create/list regressions.
+
+### Verification
+
+- `dotnet build Foundry.slnx --artifacts-path artifacts/project-editing --no-restore` succeeded with zero warnings and errors after restoring dependencies to the isolated output path.
+- `dotnet test Foundry.slnx --artifacts-path artifacts/project-editing --no-build --no-restore` passed all 135 tests, including 37 Domain, 27 Application and 71 integration tests. The HTTP tests read all fields in a separate GET after successful and rejected writes. A repository test verifies that archiving the row between its read and the attempted write prevents the write.
+- `npm run build` succeeded and `npm test -- --watch=false` passed all 27 tests using Node 26.0.0 from nvm.
+- Headless Chrome used the Angular development proxy, local API and a disposable SQL Server database with existing migrations. It verified form prefill, keyboard cancellation without a PUT, focus restoration, modal fit at 360 px in both themes, successful editing and persistence of all fields after a reload. Independent GETs confirmed that rejected 400 and 409 requests preserved the stored fields. After the 409, Chrome verified that the archived detail remained readable and the edit button disappeared.
+- The live Development OpenAPI document contains the PUT operation, required route ID, JSON body and 200, 400, 404, 409 and 500 responses. See ADR-005 for schema limitations. Coverage figures were not refreshed.
+- Removed the detail width cap so its heading and panel align with the project list. Chrome measured matching left and right edges at viewport widths of 1024, 1280 and 1600 px and checked the edit dialog again at 360 px. The Angular production build and all 27 tests passed again.
+
+### Follow-up
+
+- Review `feature/project-editing` and agree on the archive and restore contracts for the next increment.
 
 ---
 

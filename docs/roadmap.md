@@ -1,6 +1,6 @@
 # Foundry — Roadmap
 
-> **Status:** In progress · **Last updated:** 2026-11-29
+> **Status:** In progress · **Last updated:** 2026-11-30
 >
 > This roadmap defines priorities, **not fixed deadlines**. Features may be revisited after initial hands-on use.
 
@@ -49,6 +49,7 @@ The current prototype stores data in the browser and does not synchronize change
 - [x] Implement the project creation use case.
 - [x] Implement the project retrieval use case with status filtering.
 - [x] Implement the read-only project lookup use case.
+- [x] Implement the active project update use case.
 - [ ] Implement the remaining project management use cases.
 - [ ] Implement task management use cases.
 - [ ] Implement bug management use cases.
@@ -61,6 +62,7 @@ The current prototype stores data in the browser and does not synchronize change
 - [x] Configure local database connectivity and dependency injection.
 - [x] Create and apply the initial database migration.
 - [x] Query active or archived projects by ID.
+- [x] Persist active project edits in a single conditional update.
 - [ ] Extend persistence to support the remaining project management operations.
 - [ ] Implement persistence for tasks, bugs, and their relationships.
 
@@ -69,6 +71,7 @@ The current prototype stores data in the browser and does not synchronize change
 - [x] Expose project creation through a REST endpoint.
 - [x] Expose project retrieval with status filtering through a REST endpoint.
 - [x] Expose project details by ID and return its URL in the creation response.
+- [x] Expose active project editing with validation and archived-project conflicts.
 - [ ] Implement the remaining project management endpoints.
 - [ ] Create, update, complete, and list tasks by project.
 - [ ] Record and manage bugs by project.
@@ -77,7 +80,7 @@ The current prototype stores data in the browser and does not synchronize change
 
 ### Frontend
 
-The initial Angular create/list flow is merged into `main`. Project details are implemented on `feature/project-details`.
+The Angular create/list and detail flows are merged into `main`. Active project editing is implemented on `feature/project-editing`.
 
 #### Initial project vertical slice
 
@@ -93,10 +96,10 @@ The initial Angular create/list flow is merged into `main`. Project details are 
 - [x] Verify end-to-end project creation and retrieval, including persistence after reload.
 
 - [x] Implement read-only project details with direct URLs and return navigation.
+- [x] Implement active project editing.
 
 #### Remaining MVP functionality
 
-- [ ] Implement project editing.
 - [ ] Implement project archiving and restoration.
 - [ ] Implement project deletion.
 - [ ] Implement task management screens.
@@ -121,6 +124,7 @@ The initial Angular create/list flow is merged into `main`. Project details are 
 - [x] Integration tests for project creation, retrieval and centralized exception handling.
 - [x] Add project detail tests for lookup, HTTP errors and creation's `Location` header, plus Angular routing and state tests.
 - [x] Verify read-only project details and return navigation locally through Angular, the API and isolated SQL Server. See the [development log](development-log.md#2026-11-29--read-only-project-details).
+- [x] Verify that project edits persist after a reload and rejected saves preserve all fields. See the [development log](development-log.md#2026-11-30--active-project-editing).
 - [x] Aggregate backend coverage with generated OpenAPI code excluded.
 - [ ] Integration tests for remaining API endpoints.
 - [ ] Manually verify the complete flow: create a project → add a task/bug → change its status → reload → confirm the data is still there.

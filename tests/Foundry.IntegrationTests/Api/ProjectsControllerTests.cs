@@ -517,6 +517,99 @@ public class ProjectsControllerTests
         Assert.Equal("Project not found.", body.Title);
     }
 
+    [Fact]
+    public async Task UpdateProject_WhenActive_PersistsAllFieldsAndAcceptsAnIdenticalRetry()
+    {
+        var (project, _) = await SeedProjectsAsync();
+        var url = $"/api/projects/{project.Id}";
+        var request = new { name = "Updated name", description = "Updated description", category = "mobile" };
+        var expected = new ProjectDto(project.Id, request.name, request.description, ProjectCategory.Mobile, false);
+        var client = _client!;
+
+        using var first = await client.PutAsJsonAsync(url, request);
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(expected, await first.Content.ReadFromJsonAsync<ProjectDto>(_jsonOptions));
+        Assert.Equal(expected, await client.GetFromJsonAsync<ProjectDto>(url, _jsonOptions));
+
+        using var retry = await client.PutAsJsonAsync(url, request);
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        Assert.Equal(expected, await retry.Content.ReadFromJsonAsync<ProjectDto>(_jsonOptions));
+    }
+
+    [Theory]
+    [InlineData("{}", "name")]
+    [InlineData("""{"name":"Updated name","description":" ","category":"Mobile"}""", "description")]
+    [InlineData("""{"name":"Updated name","description":"Updated description"}""", "category")]
+    [InlineData("""{"name":"Updated name","description":"Updated description","category":"Unknown"}""", "category")]
+    [InlineData("""{"name":"Updated name","description":"Updated description","category":"Web, Mobile"}""", "category")]
+    [InlineData("""{"name":"Updated name","description":"Updated description","category":"2"}""", "category")]
+    [InlineData("""{"name":"Updated name","description":"Updated description","category":2}""", "category")]
+    public async Task UpdateProject_WhenInputIsInvalid_PreservesAllFields(string json, string field)
+    {
+        var (project, _) = await SeedProjectsAsync();
+        var url = $"/api/projects/{project.Id}";
+        var client = _client!;
+
+        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+        using var response = await client.PutAsync(url, content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var body = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.NotNull(body);
+        Assert.Equal(400, body.Status);
+        Assert.Contains(body.Errors.Keys, key => key.Equals(field, StringComparison.OrdinalIgnoreCase)
+            || key.Equals($"$.{field}", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(new ProjectDto(project.Id, project.Name, project.Description, project.Category, false),
+            await client.GetFromJsonAsync<ProjectDto>(url, _jsonOptions));
+    }
+
+    [Fact]
+    public async Task UpdateProject_WhenArchived_ReturnsConflictAndPreservesAllFields()
+    {
+        var (_, project) = await SeedProjectsAsync();
+        var url = $"/api/projects/{project.Id}";
+        var client = _client!;
+
+        using var response = await client.PutAsJsonAsync(
+            url, new { name = "Updated name", description = "Updated description", category = "Mobile" });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var body = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(body);
+        Assert.Equal(409, body.Status);
+        Assert.Equal("Cannot modify an archived project.", body.Title);
+        Assert.Equal(new ProjectDto(project.Id, project.Name, project.Description, project.Category, true),
+            await client.GetFromJsonAsync<ProjectDto>(url, _jsonOptions));
+    }
+
+    [Theory]
+    [InlineData("not-an-id", HttpStatusCode.BadRequest)]
+    [InlineData("0", HttpStatusCode.BadRequest)]
+    [InlineData("2147483648", HttpStatusCode.BadRequest)]
+    [InlineData("2147483647", HttpStatusCode.NotFound)]
+    public async Task UpdateProject_WhenIdIsInvalidOrMissing_ReturnsProblemDetails(string id, HttpStatusCode status)
+    {
+        using var response = await _client!.PutAsJsonAsync(
+            $"/api/projects/{id}", new { name = "Updated name", description = "Updated description", category = "Mobile" });
+
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        if (status == HttpStatusCode.BadRequest)
+        {
+            var body = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+            Assert.Equal(400, body?.Status);
+            Assert.True(body!.Errors.ContainsKey("id"));
+        }
+        else
+        {
+            var body = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+            Assert.Equal(404, body?.Status);
+            Assert.Equal("Project not found.", body!.Title);
+        }
+    }
+
     private async Task<(Project Active, Project Archived)> SeedProjectsAsync()
     {
         await using var context =

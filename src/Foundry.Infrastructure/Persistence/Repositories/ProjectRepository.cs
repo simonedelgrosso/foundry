@@ -46,5 +46,18 @@ namespace Foundry.Infrastructure.Persistence.Repositories
             return _dbContext.Projects.AsNoTracking()
                 .SingleOrDefaultAsync(project => project.Id == id, cancellationToken);
         }
+
+        public async Task<bool> TryUpdateActiveAsync(Project project, CancellationToken cancellationToken = default)
+        {
+            var affectedRows = await _dbContext.Projects
+                .Where(current => current.Id == project.Id && !current.IsArchived)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(current => current.Name, project.Name)
+                    .SetProperty(current => current.Description, project.Description)
+                    .SetProperty(current => current.Category, project.Category),
+                    cancellationToken);
+
+            return affectedRows == 1;
+        }
     }
 }

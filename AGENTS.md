@@ -84,4 +84,4 @@ For implementation tasks, finish with a concise summary of changes, decisions or
 
 ## Current milestone
 
-The initial project create/list workflow has been merged into `main` and is available locally through the Angular client and REST API. Project details are next on the roadmap. Consult the development context and ADR-005/006, inspect the current implementation, and agree with the developer on the scope and API contract before building the next increment.
+Use the [development context](docs/development-context.md) and [roadmap](docs/roadmap.md) for the current milestone. Consult ADR-005/006, inspect the current implementation, and agree with the developer on the scope and API contract before building the next increment.

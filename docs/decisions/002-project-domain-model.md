@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-24
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-11-30
 - **Scope:** Foundry.Domain, project-related application use cases
 
 ## Context
@@ -110,13 +110,14 @@ Rejected. Archived projects and their activities are read-only until restored, w
 ## Implementation notes (not additional domain decisions)
 
 - Validation is applied when creating **and** updating a project. The entity exposes private property setters and explicit public methods for changing details and lifecycle state.
+- `UpdateDetails` validates name, description and category before assigning any of them. A rejected edit leaves the entity unchanged.
 - Invalid name, description, or category arguments raise `DomainValidationException`, defined in `Foundry.Domain.Exceptions` and derived from `ArgumentException`. The relevant parameter name is preserved through `ParamName`.
 - A dedicated exception type distinguishes domain input validation failures from generic argument errors, allowing callers to handle them explicitly without interpreting exception messages. The Domain remains independent of HTTP; translation into transport-specific errors belongs to the API.
 - Attempts to modify archived projects or perform invalid archive/restore transitions continue to raise `InvalidOperationException`.
 - Each individual modification validates its inputs before assigning the new value; a rejected modification leaves the existing property unchanged.
 - Whitespace-only input is invalid for required text fields.
 - Domain unit tests cover creation validation, updates, archive/restore transitions (including redundant transitions), and rejected changes to archived projects. Database-generated identity is verified through integration tests. Tests for associated activities and cascade deletion remain deferred.
-- EF Core mapping is documented in ADR-004, and the initial creation and retrieval HTTP contracts are documented in ADR-005. Archive and restore behavior is implemented in Domain but is not yet exposed through dedicated use cases or endpoints. SQL cascade behavior and lifecycle-specific HTTP error mappings remain open.
+- EF Core mapping is documented in ADR-004. ADR-005 covers the creation, retrieval and editing contracts, including the conflict when editing an archived project. Dedicated archive and restore endpoints, their error responses and SQL cascade behavior remain open.
 
 ## Open questions (non-blocking for the first Project implementation)
 

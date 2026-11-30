@@ -6,7 +6,7 @@
 
 ## Context
 
-The initial Project creation and retrieval use cases and SQL Server persistence are implemented under ADR-001 through ADR-004. The Angular client requires a stable HTTP boundary without coupling transport concerns to Domain or Application. Creation and listing shipped first. Read-only project details extend the same contract.
+The initial Project creation and retrieval use cases and SQL Server persistence are implemented under ADR-001 through ADR-004. The Angular client requires a stable HTTP boundary without coupling transport concerns to Domain or Application. Creation and listing shipped first, followed by project details. The edit increment extends the project resource with an active-only update.
 
 ## Decision
 
@@ -19,6 +19,7 @@ Use ASP.NET Core controllers with `[ApiController]` and the route `api/projects`
 | `POST /api/projects` | JSON creation request | `201 Created`, `ProjectDto`, `Location` for the new project's detail URL |
 | `GET /api/projects` | Optional `status` query parameter | `200 OK`, array of `ProjectDto` |
 | `GET /api/projects/{id}` | Positive `int` route ID | `200 OK`, `ProjectDto` for an active or archived project |
+| `PUT /api/projects/{id}` | Positive `int` route ID and all three editable fields | `200 OK`, updated `ProjectDto` |
 
 The creation request contains `name`, `description`, and `category`. All are required; name and description must not be blank, name has a maximum length of 255, and category must be valid. Nullable request DTO properties and data annotations allow missing/null values to be rejected by automatic MVC validation. Domain invariants remain authoritative.
 
@@ -28,19 +29,26 @@ Creation uses `CreatedAtAction` to include the detail endpoint in `Location` and
 
 Use the unconstrained `{id}` route segment and MVC `int` binding with a range of 1 through `int.MaxValue`. Malformed, out-of-range and nonpositive IDs return 400 with an `id` error in `ValidationProblemDetails`. A valid ID without a matching project returns 404 with `ProblemDetails`. Application validates its own input and returns a nullable `ProjectDto`. Infrastructure looks up the primary key with `AsNoTracking()` and SQL Server's existing schema.
 
+### Project editing
+
+PUT requires a nonblank `name` of at most 255 characters, a nonblank `description`, and one textual `category` name. Category names are accepted case-insensitively. HTTP validation runs before project lookup. A valid request for a missing project returns 404. A valid request for an archived project returns 409. Archived projects remain readable through GET.
+
+Domain validates the three fields before changing any of them. The repository saves them in one update conditioned on the project still being active. When two writes succeed for the same active project, the last completed write determines the stored fields. Repeating a successful request with the same values returns 200.
+
 ### Status filtering
 
 Accept `All`, `Active`, and `Archived` case-insensitively. An absent `status` defaults to `All`; explicitly empty, whitespace-only, numeric, unknown, and comma-separated values are rejected with 400. Validate the textual query parameter against enum names before parsing into the Application filter. JSON enum converters do not govern query binding. Filtering remains in the persistence query.
 
 ### Validation and error handling
 
-Use automatic MVC validation for malformed JSON and invalid request DTOs, and `ValidationProblem(ModelState)` for invalid query filters. Use `AddProblemDetails`, `AddExceptionHandler<GlobalExceptionHandler>`, and exception handling middleware for centralized exception translation.
+Use automatic MVC validation for malformed JSON and invalid request DTOs, and `ValidationProblem(ModelState)` for invalid query filters and invalid PUT category names. Use `AddProblemDetails`, `AddExceptionHandler<GlobalExceptionHandler>`, and exception handling middleware for centralized exception translation.
 
 | Condition | Response |
 | --- | --- |
 | Invalid HTTP input | 400, ValidationProblemDetails |
 | DomainValidationException or ApplicationValidationException | 400, ValidationProblemDetails with title `Validation failed` |
 | No project matches a valid ID | 404, ProblemDetails with title `Project not found.` |
+| An archived project cannot accept an edit | 409, ProblemDetails with title `Cannot modify an archived project.` |
 | Unexpected exception | 500, generic ProblemDetails via middleware |
 
 The custom validation exceptions derive from `ArgumentException` (ADR-002 and ADR-003). The handler uses the parameter name as the error key, or an empty key when absent, and preserves the validation message. Generic argument errors, null guards and invalid operation errors are not automatically classified as client validation failures. Unexpected error details must not be disclosed in Production. Error-key normalization and lifecycle-specific HTTP mappings are deferred until justified.
@@ -49,7 +57,7 @@ The custom validation exceptions derive from `ArgumentException` (ADR-002 and AD
 
 Keep native dependency injection in Api. Resolve the configured SQL Server connection string inside the DbContext options callback so test configuration can override it before resolution. Repository and use cases remain scoped. Expose the native OpenAPI document in Development only. No additional OpenAPI library or custom transformer is introduced for this increment.
 
-Known documentation limitations: status values/default are not inferred from manual validation; required nullable request properties are represented imprecisely; error media types and numeric property schemas do not fully match runtime behavior. Revisit before relying on generated clients. Enum schema generation was corrected and manually inspected.
+Known documentation limitations include the allowed list status values and its default, the allowed PUT category names, required nullable request properties, error media types and numeric property schemas. Revisit before relying on generated clients. The shared response category uses a textual enum schema.
 
 ### HTTP integration testing
 
@@ -59,13 +67,15 @@ Test centralized exception handling separately using a Production test host and 
 
 The read-only detail integration tests verify responses for both archive states, invalid and missing IDs, and following the creation response's `Location` to retrieve the persisted project.
 
+The edit integration tests use independent GET requests to compare all project fields after successful and rejected PUT requests. A repository test verifies the conditional write when a project is archived after the edit reads it.
+
 ## Alternatives considered
 
 - Returning Domain entities directly: rejected to keep the HTTP contract separate from domain behavior.
 - Mapping all argument exceptions to 400: rejected because programming/configuration errors would be misclassified.
 - Relying on default enum query binding: rejected because the desired textual-only filter contract is stricter.
 - Testing every exception through a real database failure: rejected in favor of deterministic fault injection for middleware behavior.
-- Custom OpenAPI transformers immediately: deferred to avoid unnecessary infrastructure for two endpoints.
+- Custom OpenAPI transformers were deferred until consumers require a more precise generated contract.
 
 ## Consequences
 

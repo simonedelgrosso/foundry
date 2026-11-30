@@ -31,6 +31,29 @@ namespace Foundry.IntegrationTests.Persistence
         }
 
         [Fact]
+        public async Task TryUpdateActiveAsync_WhenArchivedAfterRead_PreservesTheStoredProject()
+        {
+            await using var editContext = _sqlServerFixture.CreateDbContext(_databaseName);
+            var repository = new ProjectRepository(editContext);
+            var project = new Project("Original name", "Original description", ProjectCategory.Web);
+            await repository.AddAsync(project);
+            var pendingEdit = (await repository.GetByIdAsync(project.Id))!;
+            pendingEdit.UpdateDetails("New name", "New description", ProjectCategory.Mobile);
+
+            await using (var archiveContext = _sqlServerFixture.CreateDbContext(_databaseName))
+            {
+                var archived = await archiveContext.Projects.SingleAsync(p => p.Id == project.Id);
+                archived.Archive();
+                await archiveContext.SaveChangesAsync();
+            }
+
+            Assert.False(await repository.TryUpdateActiveAsync(pendingEdit));
+            var persisted = (await repository.GetByIdAsync(project.Id))!;
+            Assert.Equal(("Original name", "Original description", ProjectCategory.Web, true),
+                (persisted.Name, persisted.Description, persisted.Category, persisted.IsArchived));
+        }
+
+        [Fact]
         public async Task CanConnectAsync_WhenContainerIsRunning_ReturnsTrue()
         {
             // Arrange

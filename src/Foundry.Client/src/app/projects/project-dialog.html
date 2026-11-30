@@ -1,11 +1,11 @@
 <dialog
   #dialog
-  aria-labelledby="create-project-title"
+  aria-labelledby="project-dialog-title"
   (cancel)="cancel($event)"
-  (close)="restoreFocus()"
+  (close)="onClosed()"
 >
   <form [formGroup]="form" (ngSubmit)="submit()">
-    <h2 id="create-project-title">New project</h2>
+    <h2 id="project-dialog-title">{{ editing() ? 'Edit project' : 'New project' }}</h2>
 
     @let errors = serverErrors();
     <div class="form-errors" role="alert">
@@ -14,7 +14,11 @@
       }
     </div>
 
-    <fieldset [disabled]="saving()" class="form-fields" aria-label="Project details">
+    <fieldset
+      [disabled]="saving() || refreshOnClose()"
+      class="form-fields"
+      aria-label="Project details"
+    >
       <div class="form-field">
         <label for="project-name">Name</label>
         @let name = form.controls.name;
@@ -104,8 +108,12 @@
         >
           Cancel
         </button>
-        <button class="button button-primary" type="submit" [disabled]="saving()">
-          Create project
+        <button
+          class="button button-primary"
+          type="submit"
+          [disabled]="saving() || refreshOnClose()"
+        >
+          {{ editing() ? 'Save changes' : 'Create project' }}
         </button>
       </div>
     </div>
