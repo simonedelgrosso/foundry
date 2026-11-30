@@ -15,10 +15,7 @@ namespace Foundry.Domain.Models
 
         public Project(string name, string description, ProjectCategory category)
         {
-            SetName(name);
-            SetDescription(description);
-            SetCategory(category);
-            this.IsArchived = false;
+            UpdateDetails(name, description, category);
         }
 
         #region private methods
@@ -45,6 +42,12 @@ namespace Foundry.Domain.Models
         public void SetName(string name)
         {
             EnsureNotArchived();
+            ValidateName(name);
+            Name = name;
+        }
+
+        private static void ValidateName(string name)
+        {
             if (string.IsNullOrWhiteSpace(name))
             {
                 throw new DomainValidationException("Argument cannot be null or empty.", nameof(name));
@@ -53,28 +56,50 @@ namespace Foundry.Domain.Models
             {
                 throw new DomainValidationException("Argument cannot exceed 255 characters.", nameof(name));
             }
-            this.Name = name;
         }
 
         [MemberNotNull(nameof(Description))]
         public void SetDescription(string description)
         {
             EnsureNotArchived();
+            ValidateDescription(description);
+            Description = description;
+        }
+
+        private static void ValidateDescription(string description)
+        {
             if (string.IsNullOrWhiteSpace(description))
             {
                 throw new DomainValidationException("Argument cannot be null or empty.", nameof(description));
             }
-            this.Description = description;
         }
 
         public void SetCategory(ProjectCategory category)
         {
             EnsureNotArchived();
+            ValidateCategory(category);
+            Category = category;
+        }
+
+        private static void ValidateCategory(ProjectCategory category)
+        {
             if (!Enum.IsDefined(category))
             {
                 throw new DomainValidationException($"Invalid project category: {category}.", nameof(category));
             }
-            this.Category = category;
+        }
+
+        [MemberNotNull(nameof(Name), nameof(Description))]
+        public void UpdateDetails(string name, string description, ProjectCategory category)
+        {
+            EnsureNotArchived();
+            ValidateName(name);
+            ValidateDescription(description);
+            ValidateCategory(category);
+
+            Name = name;
+            Description = description;
+            Category = category;
         }
 
         public void Archive()
