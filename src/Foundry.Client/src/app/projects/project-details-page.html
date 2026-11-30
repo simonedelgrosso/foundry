@@ -1,11 +1,28 @@
-<a class="text-link back-link" routerLink="/">
+<a #backLink class="text-link back-link" routerLink="/">
   <fa-icon [icon]="arrowLeft" aria-hidden="true" />
   Projects
 </a>
 
 @let state = details();
 @if (state.kind === 'loaded') {
-  <h1 class="page-title">{{ state.project.name }}</h1>
+  <div class="details-header">
+    <h1 class="page-title">{{ state.project.name }}</h1>
+    @if (!state.project.isArchived) {
+      <button
+        #editButton
+        class="button button-secondary"
+        type="button"
+        (click)="editDialog.open(editButton, state.project)"
+      >
+        Edit project
+      </button>
+      <app-project-dialog
+        #editDialog
+        (saved)="projectSaved($event)"
+        (refreshRequested)="refreshAfterEdit(backLink)"
+      />
+    }
+  </div>
   <article class="project-details">
     <dl class="project-meta">
       <div>

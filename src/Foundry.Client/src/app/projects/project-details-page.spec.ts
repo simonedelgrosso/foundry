@@ -15,6 +15,11 @@ const project: ProjectDto = {
   category: 'Web',
   isArchived: true,
 };
+const changes = {
+  name: 'Release monitor',
+  description: 'Tracks releases and deployment failures.',
+  category: 'Desktop',
+} as const;
 
 describe('Project details', () => {
   let http: HttpTestingController;
@@ -30,6 +35,51 @@ describe('Project details', () => {
 
   function expectDetails(id = project.id) {
     return http.expectOne({ method: 'GET', url: `/api/projects/${id}` });
+  }
+
+  async function openEditDialog() {
+    const harness = await RouterTestingHarness.create('/projects/38');
+    const page = harness.routeNativeElement!;
+    expectDetails().flush({ ...project, isArchived: false });
+    harness.detectChanges();
+
+    const dialog = page.querySelector<HTMLDialogElement>('dialog')!;
+    const trigger = page.querySelector<HTMLButtonElement>('.details-header button')!;
+    // jsdom does not implement the native modal lifecycle.
+    dialog.showModal = () => {
+      dialog.open = true;
+    };
+    dialog.close = () => {
+      dialog.open = false;
+      dialog.dispatchEvent(new Event('close'));
+    };
+    trigger.click();
+    harness.detectChanges();
+
+    return {
+      harness,
+      page,
+      dialog,
+      trigger,
+      cancel: dialog.querySelector<HTMLButtonElement>('button[type="button"]')!,
+      save: dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!,
+      name: dialog.querySelector<HTMLInputElement>('#project-name')!,
+      description: dialog.querySelector<HTMLTextAreaElement>('#project-description')!,
+      category: dialog.querySelector<HTMLSelectElement>('#project-category')!,
+    };
+  }
+
+  function changeField(
+    field: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
+    value: string,
+    event = 'input',
+  ): void {
+    field.value = value;
+    field.dispatchEvent(new Event(event, { bubbles: true }));
+  }
+
+  function submit(dialog: HTMLDialogElement): void {
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
   }
 
   it('opens a project from the card description in a filtered list and returns to All', async () => {
@@ -71,25 +121,31 @@ describe('Project details', () => {
     ).toBe('All');
   });
 
-  it.each([true, false])('loads a direct URL for a project with isArchived=%s', async (isArchived) => {
-    const harness = await RouterTestingHarness.create('/projects/38');
-    const page = harness.routeNativeElement!;
-    expect(page.querySelector('h1')).toBeNull();
-    expect(page.querySelector('[role="status"]')?.textContent).toContain('Loading project');
-    expect(page.querySelector('.back-link')?.getAttribute('href')).toBe('/');
+  it.each([true, false])(
+    'loads a direct URL for a project with isArchived=%s',
+    async (isArchived) => {
+      const harness = await RouterTestingHarness.create('/projects/38');
+      const page = harness.routeNativeElement!;
+      expect(page.querySelector('h1')).toBeNull();
+      expect(page.querySelector('[role="status"]')?.textContent).toContain('Loading project');
+      expect(page.querySelector('.back-link')?.getAttribute('href')).toBe('/');
 
-    expectDetails().flush({ ...project, isArchived });
-    harness.detectChanges();
+      expectDetails().flush({ ...project, isArchived });
+      harness.detectChanges();
 
-    expect(page.querySelector('h1')?.textContent).toBe(project.name);
-    expect(page.querySelector('.description')?.textContent).toBe(project.description);
-    expect([...page.querySelectorAll('dd')].map((field) => field.textContent?.trim())).toEqual([
-      project.category,
-      isArchived ? 'Archived' : 'Active',
-    ]);
-    expect(page.querySelector('.project-status')?.classList.contains('active')).toBe(!isArchived);
-    expect(page.querySelector('[role="status"]')?.textContent).not.toContain('Loading project');
-  });
+      expect(page.querySelector('h1')?.textContent).toBe(project.name);
+      expect(page.querySelector('.description')?.textContent).toBe(project.description);
+      expect([...page.querySelectorAll('dd')].map((field) => field.textContent?.trim())).toEqual([
+        project.category,
+        isArchived ? 'Archived' : 'Active',
+      ]);
+      expect(page.querySelector('.project-status')?.classList.contains('active')).toBe(!isArchived);
+      expect(page.querySelector('.details-header button')?.textContent?.trim() ?? null).toBe(
+        isArchived ? null : 'Edit project',
+      );
+      expect(page.querySelector('[role="status"]')?.textContent).not.toContain('Loading project');
+    },
+  );
 
   it.each(['abc', '0', '-1', '1.5', '1e2', '2147483648'])(
     'shows an invalid ID state without requesting %s',
@@ -145,4 +201,119 @@ describe('Project details', () => {
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Current project');
   });
+
+  it('prefills the three fields and discards the draft on cancel', async () => {
+    const { harness, page, dialog, trigger, cancel, name, description, category } =
+      await openEditDialog();
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector('h2')?.textContent).toBe('Edit project');
+    expect([name.value, description.value, category.value]).toEqual([
+      project.name,
+      project.description,
+      project.category,
+    ]);
+
+    changeField(name, changes.name);
+    cancel.click();
+    harness.detectChanges();
+
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+    expect(page.querySelector('h1')?.textContent).toBe(project.name);
+    http.expectNone({ method: 'PUT' });
+    trigger.click();
+    harness.detectChanges();
+    expect(name.value).toBe(project.name);
+  });
+
+  it('sends only the three fields and updates the detail after a single successful PUT', async () => {
+    const { harness, page, dialog, cancel, save, name, description, category } =
+      await openEditDialog();
+    changeField(name, changes.name);
+    changeField(description, changes.description);
+    changeField(category, changes.category, 'change');
+    submit(dialog);
+    harness.detectChanges();
+
+    expect(save.disabled).toBe(true);
+    expect(cancel.disabled).toBe(true);
+    const escape = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(true);
+    submit(dialog);
+
+    const put = http.expectOne({ method: 'PUT', url: '/api/projects/38' });
+    expect(put.request.body).toEqual(changes);
+    expect(page.querySelector('h1')?.textContent).toBe(project.name);
+    put.flush({ ...project, ...changes, isArchived: false });
+    harness.detectChanges();
+
+    expect(dialog.open).toBe(false);
+    expect(page.querySelector('h1')?.textContent).toBe(changes.name);
+    expect(page.querySelector('.description')?.textContent).toBe(changes.description);
+    expect(page.querySelector('.project-meta dd')?.textContent).toBe(changes.category);
+    expect(TestBed.inject(Router).url).toBe('/projects/38');
+  });
+
+  it('keeps the draft and the original detail after a validation error', async () => {
+    const { harness, page, dialog, save, name, description } = await openEditDialog();
+    changeField(name, changes.name);
+    changeField(description, changes.description);
+    submit(dialog);
+    http
+      .expectOne({ method: 'PUT', url: '/api/projects/38' })
+      .flush(
+        { errors: { Description: ['Check the description.'] } },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    harness.detectChanges();
+
+    expect(dialog.open).toBe(true);
+    expect(save.disabled).toBe(false);
+    expect(name.value).toBe(changes.name);
+    expect(description.value).toBe(changes.description);
+    expect(dialog.querySelector('#project-description-error')?.textContent).toContain(
+      'Check the description.',
+    );
+    expect(page.querySelector('h1')?.textContent).toBe(project.name);
+    expect(page.querySelector('.description')?.textContent).toBe(project.description);
+  });
+
+  it.each([
+    [404, 'Not Found', 'Project not found.'],
+    [409, 'Conflict', 'This project is archived.'],
+  ])(
+    'shows a %i save rejection and refreshes the detail when closed',
+    async (status, statusText, message) => {
+      const { harness, page, dialog, cancel, save, name } = await openEditDialog();
+      changeField(name, changes.name);
+      submit(dialog);
+      http
+        .expectOne({ method: 'PUT', url: '/api/projects/38' })
+        .flush(null, { status, statusText });
+      harness.detectChanges();
+
+      expect(dialog.open).toBe(true);
+      expect(name.value).toBe(changes.name);
+      expect(save.disabled).toBe(true);
+      expect(dialog.querySelector('[role="alert"]')?.textContent).toContain(message);
+      expect(page.querySelector('h1')?.textContent).toBe(project.name);
+      submit(dialog);
+      http.expectNone({ method: 'PUT' });
+      http.expectNone({ method: 'GET' });
+
+      cancel.click();
+      const refresh = expectDetails();
+      if (status === 404) {
+        refresh.flush(null, { status, statusText });
+      } else {
+        refresh.flush(project);
+      }
+      harness.detectChanges();
+
+      expect(page.querySelector('.details-header button')).toBeNull();
+      expect(page.textContent).toContain(status === 404 ? 'Project not found.' : 'Archived');
+      expect(document.activeElement).toBe(page.querySelector('.back-link'));
+    },
+  );
 });

@@ -21,14 +21,16 @@ const formFields = ['name', 'description', 'category'] as const;
 type FormField = (typeof formFields)[number];
 type ServerErrors = Partial<Record<FormField | 'form', string[]>>;
 
-function readServerErrors(error: HttpErrorResponse): ServerErrors {
+function readServerErrors(error: HttpErrorResponse, editing: boolean): ServerErrors {
   const validationErrors: unknown = error.error?.errors;
   if (error.status !== 400 || !validationErrors || typeof validationErrors !== 'object') {
     return {
       form: [
         error.status === 400
           ? 'Check the project details and try again.'
-          : 'Could not confirm that the project was saved. Check the project list before trying again.',
+          : editing
+            ? 'Could not confirm the save. Try again, or close and reload the project details.'
+            : 'Could not confirm that the project was saved. Check the project list before trying again.',
       ],
     };
   }
@@ -49,22 +51,25 @@ function readServerErrors(error: HttpErrorResponse): ServerErrors {
 }
 
 @Component({
-  selector: 'app-create-project-dialog',
+  selector: 'app-project-dialog',
   imports: [ReactiveFormsModule],
-  templateUrl: './create-project-dialog.html',
-  styleUrl: './create-project-dialog.scss',
+  templateUrl: './project-dialog.html',
+  styleUrl: './project-dialog.scss',
 })
-export class CreateProjectDialog {
+export class ProjectDialog {
   private readonly api = inject(ProjectsApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private trigger: HTMLButtonElement | null = null;
 
-  readonly created = output<ProjectDto>();
+  readonly saved = output<ProjectDto>();
+  readonly refreshRequested = output<void>();
 
   protected readonly categories = projectCategories;
   protected readonly maxNameLength = 255;
+  protected readonly editing = signal(false);
   protected readonly saving = signal(false);
+  protected readonly refreshOnClose = signal(false);
   protected readonly serverErrors = signal<ServerErrors>({});
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [requiredText, Validators.maxLength(this.maxNameLength)]],
@@ -72,10 +77,15 @@ export class CreateProjectDialog {
     category: ['Other' as ProjectCategory, validCategory],
   });
 
-  open(trigger: HTMLButtonElement): void {
+  private projectId: number | null = null;
+
+  open(trigger: HTMLButtonElement, project?: ProjectDto): void {
     this.trigger = trigger;
-    this.form.reset();
+    this.projectId = project?.id ?? null;
+    this.editing.set(this.projectId !== null);
+    this.form.reset(project);
     this.serverErrors.set({});
+    this.refreshOnClose.set(false);
     this.dialog().nativeElement.showModal();
   }
 
@@ -97,13 +107,16 @@ export class CreateProjectDialog {
     }
   }
 
-  protected restoreFocus(): void {
+  protected onClosed(): void {
     this.trigger?.focus();
     this.trigger = null;
+    if (this.refreshOnClose()) {
+      this.refreshRequested.emit();
+    }
   }
 
   protected submit(): void {
-    if (this.saving()) {
+    if (this.saving() || this.refreshOnClose()) {
       return;
     }
 
@@ -119,20 +132,26 @@ export class CreateProjectDialog {
 
     this.serverErrors.set({});
     this.saving.set(true);
-    this.api
-      .create(this.form.getRawValue())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (project) => {
-          this.saving.set(false);
-          this.form.reset();
-          this.close();
-          this.created.emit(project);
-        },
-        error: (error: HttpErrorResponse) => {
-          this.serverErrors.set(readServerErrors(error));
-          this.saving.set(false);
-        },
-      });
+    const id = this.projectId;
+    const request = this.form.getRawValue();
+    const save = id === null ? this.api.create(request) : this.api.update(id, request);
+    save.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (project) => {
+        this.saving.set(false);
+        this.form.reset();
+        this.close();
+        this.saved.emit(project);
+      },
+      error: (error: HttpErrorResponse) => {
+        if (id !== null && (error.status === 404 || error.status === 409)) {
+          this.refreshOnClose.set(true);
+          const message = error.status === 404 ? 'Project not found.' : 'This project is archived.';
+          this.serverErrors.set({ form: [`${message} Close the form to refresh the details.`] });
+        } else {
+          this.serverErrors.set(readServerErrors(error, id !== null));
+        }
+        this.saving.set(false);
+      },
+    });
   }
 }

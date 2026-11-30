@@ -2,7 +2,7 @@ import { Component, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
-import { CreateProjectDialog } from './create-project-dialog';
+import { ProjectDialog } from './project-dialog';
 import { ProjectDto, ProjectStatusFilter, projectStatusFilters } from './project-contracts';
 import { ProjectsApi } from './projects-api';
 
@@ -13,13 +13,13 @@ const loading: ListState = { kind: 'loading' };
 
 @Component({
   selector: 'app-projects-page',
-  imports: [CreateProjectDialog, RouterLink],
+  imports: [ProjectDialog, RouterLink],
   templateUrl: './projects-page.html',
   styleUrl: './projects-page.scss',
 })
 export class ProjectsPage {
   private readonly api = inject(ProjectsApi);
-  private readonly dialog = viewChild.required(CreateProjectDialog);
+  private readonly dialog = viewChild.required(ProjectDialog);
   private readonly requests = new Subject<ProjectStatusFilter>();
 
   protected readonly filters = projectStatusFilters;
