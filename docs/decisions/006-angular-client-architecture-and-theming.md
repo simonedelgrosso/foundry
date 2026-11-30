@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
+- **Last updated:** 2026-11-30
 - **Scope:** Foundry.Client
 
 ## Context
@@ -12,9 +13,11 @@ The first Angular increment exposes project creation and listing through the exi
 
 ### Feature structure and state
 
-Use the Angular router and standalone components. The application shell hosts the Projects page at the root route. Group the page, creation dialog, HTTP service and TypeScript API contracts under the Projects feature.
+Use the Angular router and standalone components. The Projects page is at the root route, and project details are at `/projects/:id`. Keep both pages, the shared project dialog, the HTTP service and TypeScript contracts in the Projects feature.
 
-The page owns the selected filter and list state. Angular signals expose UI state and RxJS `switchMap` cancels superseded GET requests. The dialog uses typed Reactive Forms for input and validation and tracks the POST while it is pending. After successful creation, the page refetches the server data. A creation made while viewing `Archived` switches the filter to `Active` so the new project is visible. Keep creation confirmation separate from list errors so retrying a failed refresh only repeats the GET.
+The list owns the selected filter and list state. Angular signals expose UI state and RxJS `switchMap` cancels superseded GET requests. After successful creation, the list refetches the server data. Creating while viewing `Archived` switches the filter to `Active`. Keep creation confirmation separate from list errors so retrying a failed refresh only repeats the GET.
+
+The shared dialog uses typed Reactive Forms and prevents duplicate submissions while a POST or PUT is pending. Only active details offer **Edit project**. Editing prefills the form, and a successful PUT replaces the displayed details with the response. Cancel discards the draft. Closing the dialog after a 404 or 409 refreshes the detail. The detail and the dialog own their state.
 
 ### HTTP integration
 
@@ -24,7 +27,7 @@ Use relative `/api` URLs. In local development, the Angular CLI proxy forwards t
 
 ### UI and portfolio theme
 
-Use native HTML controls, including a modal `<dialog>` for creation and buttons with `aria-pressed` for status badges. Use SCSS for responsive layouts and keep a small set of semantic CSS tokens in Foundry for the portfolio's typography, surfaces and accent colors. The browser's color scheme preference selects the light or dark palette. Keep the tokens local so the client can build and run independently of the portfolio.
+Use native HTML controls, including a modal `<dialog>` for creation and editing and buttons with `aria-pressed` for status filters. The detail heading and panel share the width of the project list through the application container. Use SCSS for responsive layouts and keep a small set of semantic CSS tokens in Foundry for the portfolio's typography, surfaces and accent colors. The browser's color scheme preference selects the light or dark palette. Keep the tokens local so the client can build and run independently of the portfolio.
 
 Use Font Awesome Free Solid SVG icons to match the portfolio. Import individual icons in the Angular components that render them. Icons next to descriptive text are decorative and hidden from assistive technology.
 
@@ -32,7 +35,7 @@ Use Font Awesome Free Solid SVG icons to match the portfolio. Import individual 
 
 - Angular Material supplies a themed component library and test harnesses. Its benefits grow as more screens reuse those components. The initial page and dialog use native controls and the portfolio's existing style.
 - Angular CDK supplies reusable dialog and overlay behavior with custom styling. A single native dialog meets the current interaction requirements.
-- A shared state store can coordinate data used by multiple routes. The initial feature has one page and a dialog, and their state can stay local.
+- A shared state store can coordinate data used by multiple routes. The list and detail can each load the data they use and keep UI state local.
 
 ## Consequences
 
@@ -47,3 +50,4 @@ The public demo will use fictional data and server-enforced read-only access. Th
 - [ADR-001 — Solution and repository structure](001-solution-structure.md)
 - [ADR-005 — REST API Design and Error Handling](005-rest-api-design-and-error-handling.md)
 - [Development Log — Angular project creation and listing](../development-log.md#2026-11-29--angular-project-creation-and-listing)
+- [Development Log — Active project editing](../development-log.md#2026-11-30--active-project-editing)

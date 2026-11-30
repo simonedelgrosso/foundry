@@ -54,6 +54,8 @@ Write operations will persist changes before returning, according to the contrac
 
 Read operations will use `AsNoTracking()` when entity modification is not required.
 
+The repository reads project details by primary key without tracking. For editing, it writes the three fields in one SQL statement conditioned on the project still being active. The repository returns whether the write affected a row. See [ADR-005](005-rest-api-design-and-error-handling.md#project-editing) for the update contract.
+
 Filtering will be performed at the database level whenever possible.
 
 Repository methods will return materialized collections rather than exposing `IQueryable<T>` to the Application layer.

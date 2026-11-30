@@ -40,7 +40,7 @@ DTOs, filters, and other components shared between multiple operations within a 
 
 Cross-feature abstractions, such as persistence interfaces, and shared application exceptions will be organized separately.
 
-Current structure:
+Initial structure for creation and listing. The [development context](../development-context.md#current-feature-structure) tracks the implemented operations.
 
 ```text
 Foundry.Application/
