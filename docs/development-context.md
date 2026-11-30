@@ -1,10 +1,10 @@
 # Foundry — Development Context
 
-**Checkpoint:** 2026-11-29
+**Checkpoint:** 2026-11-30
 
-**Milestone:** Read-only project details implemented on `feature/project-details`. The initial Angular create/list workflow was merged into `main` in PR #5.
+**Milestone:** Active project editing is implemented on `feature/project-editing`. The create/list workflow and read-only details are merged into `main` through PR #5 and PR #6.
 
-**Next phase:** Review the project details increment. Agree on the scope and contract for project editing before implementation.
+**Next phase:** Review the project editing increment. Agree on the archive and restore contracts before implementing those operations.
 
 ## Purpose of this document
 
@@ -20,7 +20,7 @@ Goals:
 - Produce a maintainable portfolio project.
 - Support a private owner account and, eventually, a public read-only demo with separate fictional data. Public registration is not planned.
 
-The immediate objective is a small end-to-end vertical slice supporting project creation and retrieval. Other project management operations and domain entities are deferred.
+The current vertical slice supports project creation, retrieval and active project editing. Archiving and restoration are the next project operations.
 
 ## 2. Technology and architecture
 
@@ -97,10 +97,11 @@ Avoid introducing MediatR, generic repositories, explicit Unit of Work, microser
 
 `ProjectCategory` is defined in `Foundry.Domain.Enums`. Established categories: Other, Web, Mobile, Desktop, Game, Embedded. Check actual enum values in source before relying on numeric representations.
 
-The constructor receives name, description and category. Properties use private setters. Public behavior includes `SetName`, `SetDescription`, `SetCategory`, `Archive` and `Restore`. Private guards `EnsureNotArchived` and `EnsureArchived` enforce state transitions. The implementation uses `MemberNotNull` annotations on relevant setters to satisfy nullable analysis.
+The constructor receives name, description and category. Properties use private setters. Public behavior includes `UpdateDetails`, the individual field setters, `Archive` and `Restore`. Private guards `EnsureNotArchived` and `EnsureArchived` enforce state transitions. The implementation uses `MemberNotNull` annotations on methods that initialize the required text properties.
 
 Domain rules:
 - Invalid name, description or category raises `DomainValidationException` (derived from `ArgumentException`) with the relevant parameter name.
+- `UpdateDetails` validates all three values before assigning any field.
 - Archived projects cannot be edited. Associated activities must eventually also be read-only until restoration.
 - Archiving an already archived project or restoring an active project raises `InvalidOperationException`.
 - Restoring a project enables editing again.
@@ -137,13 +138,17 @@ Foundry.Application/
     │   └── CreateProjectUseCase.cs
     ├── GetProjects/GetProjectsUseCase.cs
     ├── GetProjectById/GetProjectByIdUseCase.cs
+    ├── UpdateProject/
+    │   ├── UpdateProjectRequest.cs
+    │   ├── UpdateProjectResult.cs
+    │   └── UpdateProjectUseCase.cs
     ├── Dtos/ProjectDto.cs
     └── Filters/ProjectStatusFilter.cs
 ```
 
 ### Persistence contract
 
-The agreed interface has these operations (verify exact signatures against the merged source):
+The current repository interface exposes the following operations.
 
 ```csharp
 Task AddAsync(Project project, CancellationToken cancellationToken = default);
@@ -151,6 +156,7 @@ Task<IReadOnlyList<Project>> GetProjectsAsync(
     ProjectStatusFilter statusFilter,
     CancellationToken cancellationToken = default);
 Task<Project?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+Task<bool> TryUpdateActiveAsync(Project project, CancellationToken cancellationToken = default);
 ```
 
 `AddAsync` means actual successful persistence, not just attaching an entity to the EF Core change tracker. Upon successful completion, the generated identifier is available on the supplied instance. The repository does not construct the domain entity.
@@ -183,6 +189,11 @@ Task<Project?> GetByIdAsync(int id, CancellationToken cancellationToken = defaul
 - Validates a positive `int` ID, forwards the ID and cancellation token to `GetByIdAsync`, and maps the result to the existing `ProjectDto`.
 - Returns null for a missing project. Infrastructure reads both archive states by primary key with `AsNoTracking()`.
 
+### UpdateProjectUseCase
+
+- Loads a project by positive ID, applies `UpdateDetails` and passes the validated project to `TryUpdateActiveAsync`.
+- Returns an updated project, a missing-project result or an archived-project result. If the conditional write affects no row, it rechecks whether the project exists.
+
 ## 5. Infrastructure layer
 
 ### Established design (ADR-004, approved 2026-11-28)
@@ -193,6 +204,7 @@ Task<Project?> GetByIdAsync(int id, CancellationToken cancellationToken = defaul
 - `ProjectRepository` implements `IProjectRepository`; constructor guards a null context.
 - `AddAsync` adds the entity and awaits `SaveChangesAsync(cancellationToken)` before returning. SQL Server generates the ID.
 - `GetProjectsAsync` uses `AsNoTracking`, applies All/Active/Archived filtering in SQL, throws `ArgumentOutOfRangeException` for unsupported filters, and materializes with `ToListAsync(cancellationToken)`.
+- `TryUpdateActiveAsync` uses one `ExecuteUpdateAsync` call to replace the three editable fields for the matching active row and reports whether it was updated.
 - No sorting guarantee, pagination, generic repository or explicit Unit of Work.
 - Api is the composition root: `AddDbContext` with `UseSqlServer`, scoped repository and use cases. Controllers must depend on Application rather than access the database directly.
 
@@ -229,7 +241,7 @@ The initial migration already exists; the first command is historical, not an in
 - `Persistence/ProjectRepositoryTests` implements `IClassFixture<SqlServerFixture>, IAsyncLifetime`; each test uses a unique `FoundryTest_{Guid.NewGuid():N}` database, applies migrations in `InitializeAsync`, and deletes its database in `DisposeAsync`.
 - xUnit manages both lifecycles. Never manually call the fixture's initialization/disposal from the test class. Destructive cleanup must stay confined to dedicated test databases.
 - Write tests verify generated ID and persistence using separate read/write contexts, without calling `SaveChangesAsync` after repository writes. Read tests seed directly through the context, then verify repository results by count, identity and archive state independently of ordering.
-- Eight cases: connectivity, generated ID, persistence, All/Active/Archived (three Theory cases), empty result, invalid filter (including parameter name).
+- Repository tests cover connectivity, identity, persistence, listing, lookup and a conditional edit rejected after the stored project is archived.
 
 ## 6. API layer (ADR-005)
 
@@ -237,6 +249,7 @@ The initial migration already exists; the first command is historical, not an in
 - POST `/api/projects`: required name (maximum 255), description and category. After persistence, returns 201 and the API `ProjectDto`, with `Location` pointing to the detail endpoint.
 - GET `/api/projects`: optional `status` (All/Active/Archived, case-insensitive). Default All only when absent; empty, whitespace, numeric, unknown and comma-separated values return 400. Returns array, including empty array; no ordering guarantee.
 - GET `/api/projects/{id}`: returns the same API `ProjectDto` for an active or archived project. MVC validates the route ID as a positive `int` and returns 400 with `ValidationProblemDetails` for invalid IDs. A valid ID without a match returns 404 with `ProblemDetails`.
+- PUT `/api/projects/{id}` requires name, description and a textual category. It returns the saved project with 200, validation details with 400, or Problem Details with 404 for a missing project and 409 for an archived project. Domain validates the full edit before assigning fields. A single conditional SQL update persists the edit while the project is active.
 - API DTOs separate from Application DTOs. `CreateProjectRequestDto` uses nullable properties with required annotations; shared `ProjectDto` contains Id, Name, Description, Category, IsArchived. JSON camelCase; textual enum names; numeric JSON enum values rejected.
 - Configure both MVC JSON and HTTP JSON options with `JsonStringEnumConverter(allowIntegerValues: false)`; latter corrected the OpenAPI enum schema.
 - `GlobalExceptionHandler` translates only `DomainValidationException` and `ApplicationValidationException` to 400 ValidationProblemDetails (`Validation failed`, parameter name or empty key). MVC input validation and invalid query filters also return validation details. Generic exceptions fall back to 500 ProblemDetails; no sensitive internal details in Production.
@@ -250,6 +263,12 @@ The initial migration already exists; the first command is historical, not an in
 - `ExceptionHandlingTests` replaces the repository with Moq via ConfigureTestServices and WithWebHostBuilder in Production. Valid POST triggers controlled exceptions; asserts error response and repository invocation. No database required.
 
 ## 7. Tests and verification
+
+### Active project editing verification
+
+- The isolated .NET build succeeded with zero warnings and errors, and all 135 backend tests passed, including 71 SQL Server integration tests. The Angular production build and all 27 frontend tests passed.
+- Headless Chrome verified editing through the development proxy and disposable SQL Server, including persistence after reload, cancellation and archived detail after a conflict. Separate GETs confirmed that rejected updates preserved all fields. Chrome also measured matching edges for the grid, detail heading and detail panel at 1024, 1280 and 1600 px. The live OpenAPI document includes the PUT operation and its response statuses.
+- Commands and acceptance checks are recorded in the [development log](development-log.md#2026-11-30--active-project-editing).
 
 ### Project details verification
 
@@ -313,19 +332,20 @@ reportgenerator "-reports:tests/**/coverage.cobertura.xml" "-targetdir:CoverageR
 - All repository documentation, source code identifiers, comments, commits and PRs are in English.
 - Update `docs/development-log.md`, `docs/roadmap.md` and relevant ADRs at meaningful increments. Do not create an ADR for every small implementation detail.
 
-Completed and merged PRs: initial Project Domain, Application use cases, Infrastructure, REST API, and Angular create/list (PR #5). Read-only details are on `feature/project-details`. Repository-wide coding-agent instructions are maintained in `AGENTS.md`.
+Merged work includes the initial Project Domain, Application use cases, Infrastructure, REST API, Angular create/list (PR #5), and project details (PR #6). Active project editing is on `feature/project-editing`. Repository-wide agent instructions are maintained in `AGENTS.md`.
 
 ## 9. Angular project vertical slice
 
 The accepted client decisions are recorded in [ADR-006](decisions/006-angular-client-architecture-and-theming.md).
 
-The root Angular route renders the standalone Projects page. The feature owns typed API contracts, a `HttpClient` service, list state and the creation dialog. A `switchMap` pipeline cancels superseded GETs. A successful POST refreshes the current filter and switches `Archived` to `Active` so the new project can be seen. Creation confirmation and list errors have separate UI states.
+The root Angular route renders the standalone Projects page. The feature owns typed API contracts, an `HttpClient` service, list state and the shared project dialog. A `switchMap` pipeline cancels superseded GETs. A successful POST refreshes the current filter and switches `Archived` to `Active` so the new project can be seen. Creation confirmation and list errors have separate UI states.
 
 Each project card is a single link to `/projects/:id` and previews up to three lines of the project description. The detail page displays the complete description and uses the same status badge as the list. It reads the route ID and validates it before calling `ProjectsApi`. It renders loading, invalid ID, missing project and general error states. A general error can be retried for the current ID and a route ID change cancels a pending request. The **← Projects** link opens the root list with its default `All` filter.
 
-For local development, Angular proxies `/api/**` to the API HTTP profile at `http://localhost:5204`. The dialog uses native `<dialog>` and typed Reactive Forms. Its theme and the responsive list use a small subset of the portfolio's styles. The browser selects the light or dark palette from its color scheme preference.
+Active project details offer **Edit project**. The dialog shares the creation form and preloads the three editable fields. A successful save replaces the detail with the PUT response. Cancel discards the draft. If a save reports that the project is missing or archived, closing the dialog refreshes the detail.
 
-The Angular production build, 10 frontend tests and 98 backend tests passed. A local Chromium smoke test exercised the actual Angular proxy, API and a disposable SQL Server database. It confirmed filtering, creation and persistence after reload. The browser check also covered keyboard focus and viewport overflow in both themes at 360 px and 1280 px.
+For local development, Angular proxies `/api/**` to the API HTTP profile at `http://localhost:5204`. The dialog uses native `<dialog>` and typed Reactive Forms. Its theme and the responsive list use a small subset of the portfolio's styles. The browser selects the light or dark palette from its color scheme preference.
+The list and detail use the same application container, which caps the content width at 70 rem.
 
 The portfolio will eventually link from a project case study to a read-only demo. The owner workspace and demo can share the client presentation. Server-side authorization and data isolation are prerequisites for publishing them. Remaining project operations, tasks and bugs follow the roadmap.
 
