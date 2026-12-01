@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
+- **Last updated:** 2026-12-01
 - **Scope:** Foundry.Api and HTTP integration testing
 
 ## Context
@@ -20,6 +21,8 @@ Use ASP.NET Core controllers with `[ApiController]` and the route `api/projects`
 | `GET /api/projects` | Optional `status` query parameter | `200 OK`, array of `ProjectDto` |
 | `GET /api/projects/{id}` | Positive `int` route ID | `200 OK`, `ProjectDto` for an active or archived project |
 | `PUT /api/projects/{id}` | Positive `int` route ID and all three editable fields | `200 OK`, updated `ProjectDto` |
+| `POST /api/projects/{id}/archive` | Positive `int` route ID | `204 No Content` |
+| `POST /api/projects/{id}/restore` | Positive `int` route ID | `204 No Content` |
 
 The creation request contains `name`, `description`, and `category`. All are required; name and description must not be blank, name has a maximum length of 255, and category must be valid. Nullable request DTO properties and data annotations allow missing/null values to be rejected by automatic MVC validation. Domain invariants remain authoritative.
 
@@ -35,6 +38,12 @@ PUT requires a nonblank `name` of at most 255 characters, a nonblank `descriptio
 
 Domain validates the three fields before changing any of them. The repository saves them in one update conditioned on the project still being active. When two writes succeed for the same active project, the last completed write determines the stored fields. Repeating a successful request with the same values returns 200.
 
+### Project archiving and restoration
+
+The archive and restore endpoints take no request body. They use the existing route ID validation and missing-project response. Archiving transitions an active project to archived. Restoration transitions an archived project to active. Both endpoints return 409 with Problem Details if the transition is incompatible with the current state, including repeated requests for the same transition.
+
+The dedicated use cases call the domain transition methods. The repository changes only `IsArchived` in a single update conditioned on the project ID and its required starting state. If the update affects no row, a new lookup distinguishes a missing project from a conflict. The detail and status-filtered list endpoints reflect the persisted state. Archived projects remain readable and reject edits until restored.
+
 ### Status filtering
 
 Accept `All`, `Active`, and `Archived` case-insensitively. An absent `status` defaults to `All`; explicitly empty, whitespace-only, numeric, unknown, and comma-separated values are rejected with 400. Validate the textual query parameter against enum names before parsing into the Application filter. JSON enum converters do not govern query binding. Filtering remains in the persistence query.
@@ -49,9 +58,11 @@ Use automatic MVC validation for malformed JSON and invalid request DTOs, and `V
 | DomainValidationException or ApplicationValidationException | 400, ValidationProblemDetails with title `Validation failed` |
 | No project matches a valid ID | 404, ProblemDetails with title `Project not found.` |
 | An archived project cannot accept an edit | 409, ProblemDetails with title `Cannot modify an archived project.` |
+| An archive request conflicts with the project state | 409, ProblemDetails with title `Cannot archive an archived project.` |
+| A restore request conflicts with the project state | 409, ProblemDetails with title `Cannot restore an active project.` |
 | Unexpected exception | 500, generic ProblemDetails via middleware |
 
-The custom validation exceptions derive from `ArgumentException` (ADR-002 and ADR-003). The handler uses the parameter name as the error key, or an empty key when absent, and preserves the validation message. Generic argument errors, null guards and invalid operation errors are not automatically classified as client validation failures. Unexpected error details must not be disclosed in Production. Error-key normalization and lifecycle-specific HTTP mappings are deferred until justified.
+The custom validation exceptions derive from `ArgumentException` (ADR-002 and ADR-003). The handler uses the parameter name as the error key, or an empty key when absent, and preserves the validation message. Generic argument errors, null guards and invalid operation errors are not automatically classified as client validation failures. Unexpected error details must not be disclosed in Production. Error-key normalization is deferred until justified.
 
 ### Composition and OpenAPI
 
@@ -68,6 +79,8 @@ Test centralized exception handling separately using a Production test host and 
 The read-only detail integration tests verify responses for both archive states, invalid and missing IDs, and following the creation response's `Location` to retrieve the persisted project.
 
 The edit integration tests use independent GET requests to compare all project fields after successful and rejected PUT requests. A repository test verifies the conditional write when a project is archived after the edit reads it.
+
+The archive and restore integration tests cover invalid and missing IDs, concurrent duplicate requests, and persisted details and list membership. A repository test verifies that a pending archive preserves a newer edit and rejects a second transition based on the previous state.
 
 ## Alternatives considered
 

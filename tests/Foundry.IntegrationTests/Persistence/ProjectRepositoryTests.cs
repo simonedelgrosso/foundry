@@ -54,6 +54,29 @@ namespace Foundry.IntegrationTests.Persistence
         }
 
         [Fact]
+        public async Task TrySaveArchiveStateAsync_WhenStateChangesAfterRead_RejectsTheStaleWrite()
+        {
+            await using var firstContext = _sqlServerFixture.CreateDbContext(_databaseName);
+            await using var secondContext = _sqlServerFixture.CreateDbContext(_databaseName);
+            var firstRepository = new ProjectRepository(firstContext);
+            var secondRepository = new ProjectRepository(secondContext);
+            var project = new Project("Original name", "Original description", ProjectCategory.Web);
+            await firstRepository.AddAsync(project);
+            var pendingArchive = (await secondRepository.GetByIdAsync(project.Id))!;
+            pendingArchive.Archive();
+
+            project.UpdateDetails("New name", "New description", ProjectCategory.Mobile);
+            Assert.True(await firstRepository.TryUpdateActiveAsync(project));
+            project.Archive();
+            Assert.True(await secondRepository.TrySaveArchiveStateAsync(pendingArchive));
+
+            Assert.False(await firstRepository.TrySaveArchiveStateAsync(project));
+            var persisted = (await secondRepository.GetByIdAsync(project.Id))!;
+            Assert.Equal(("New name", "New description", ProjectCategory.Mobile, true),
+                (persisted.Name, persisted.Description, persisted.Category, persisted.IsArchived));
+        }
+
+        [Fact]
         public async Task CanConnectAsync_WhenContainerIsRunning_ReturnsTrue()
         {
             // Arrange

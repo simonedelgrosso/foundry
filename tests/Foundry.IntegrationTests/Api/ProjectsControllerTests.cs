@@ -610,6 +610,91 @@ public class ProjectsControllerTests
         }
     }
 
+    [Fact]
+    public async Task ArchiveAndRestore_MoveProjectBetweenFiltersAndPreserveItsDetails()
+    {
+        var (project, _) = await SeedProjectsAsync();
+        var url = $"/api/projects/{project.Id}";
+        var client = _client!;
+        var original = new ProjectDto(project.Id, project.Name, project.Description, project.Category, false);
+        var edit = new { name = project.Name, description = project.Description, category = "Web" };
+
+        using var archive = await client.PostAsync($"{url}/archive", null);
+        Assert.Equal(HttpStatusCode.NoContent, archive.StatusCode);
+        Assert.Empty(await archive.Content.ReadAsByteArrayAsync());
+        var archived = original with { IsArchived = true };
+        Assert.Equal(archived, await client.GetFromJsonAsync<ProjectDto>(url, _jsonOptions));
+        Assert.Contains(archived, (await client.GetFromJsonAsync<ProjectDto[]>(
+            "/api/projects?status=Archived", _jsonOptions))!);
+        Assert.DoesNotContain((await client.GetFromJsonAsync<ProjectDto[]>(
+            "/api/projects?status=Active", _jsonOptions))!, p => p.Id == project.Id);
+        using var rejectedEdit = await client.PutAsJsonAsync(url, edit);
+        Assert.Equal(HttpStatusCode.Conflict, rejectedEdit.StatusCode);
+
+        using var restore = await client.PostAsync($"{url}/restore", null);
+        Assert.Equal(HttpStatusCode.NoContent, restore.StatusCode);
+        Assert.Empty(await restore.Content.ReadAsByteArrayAsync());
+        Assert.Equal(original, await client.GetFromJsonAsync<ProjectDto>(url, _jsonOptions));
+        Assert.Contains(original, (await client.GetFromJsonAsync<ProjectDto[]>(
+            "/api/projects?status=Active", _jsonOptions))!);
+        Assert.DoesNotContain((await client.GetFromJsonAsync<ProjectDto[]>(
+            "/api/projects?status=Archived", _jsonOptions))!, p => p.Id == project.Id);
+        using var acceptedEdit = await client.PutAsJsonAsync(url, edit);
+        Assert.Equal(HttpStatusCode.OK, acceptedEdit.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("archive", "Cannot archive an archived project.")]
+    [InlineData("restore", "Cannot restore an active project.")]
+    public async Task ArchiveState_ConcurrentDuplicates_OnlyOneSucceeds(string action, string conflictTitle)
+    {
+        var (active, archived) = await SeedProjectsAsync();
+        var project = action == "archive" ? active : archived;
+        var url = $"/api/projects/{project.Id}";
+        var client = _client!;
+
+        var responses = await Task.WhenAll(client.PostAsync($"{url}/{action}", null),
+            client.PostAsync($"{url}/{action}", null));
+        using var first = responses[0];
+        using var second = responses[1];
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.NoContent);
+        var rejected = Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
+        Assert.Equal("application/problem+json", rejected.Content.Headers.ContentType?.MediaType);
+        var problem = await rejected.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal(409, problem?.Status);
+        Assert.Equal(conflictTitle, problem?.Title);
+
+        Assert.Equal(new ProjectDto(project.Id, project.Name, project.Description, project.Category, !project.IsArchived),
+            await client.GetFromJsonAsync<ProjectDto>(url, _jsonOptions));
+    }
+
+    [Theory]
+    [InlineData("archive", "0", HttpStatusCode.BadRequest)]
+    [InlineData("archive", "invalid", HttpStatusCode.BadRequest)]
+    [InlineData("archive", "2147483647", HttpStatusCode.NotFound)]
+    [InlineData("restore", "-1", HttpStatusCode.BadRequest)]
+    [InlineData("restore", "2147483648", HttpStatusCode.BadRequest)]
+    [InlineData("restore", "2147483647", HttpStatusCode.NotFound)]
+    public async Task ArchiveState_InvalidOrMissingId_ReturnsProblemDetails(string action, string id, HttpStatusCode status)
+    {
+        using var response = await _client!.PostAsync($"/api/projects/{id}/{action}", null);
+
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        if (status == HttpStatusCode.BadRequest)
+        {
+            var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+            Assert.Equal(400, problem?.Status);
+            Assert.Contains("id", problem!.Errors.Keys);
+        }
+        else
+        {
+            var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+            Assert.Equal(404, problem?.Status);
+            Assert.Equal("Project not found.", problem?.Title);
+        }
+    }
+
     private async Task<(Project Active, Project Archived)> SeedProjectsAsync()
     {
         await using var context =

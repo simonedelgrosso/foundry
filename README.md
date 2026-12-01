@@ -6,7 +6,7 @@ Foundry is a personal workspace for collecting ideas, organizing software projec
 
 It builds on *Officina Progetti*, an earlier prototype that stores data in the browser. The main goal is to turn it into a full-stack application with centralized persistence, accessible across devices, and a public read-only demo for the portfolio.
 
-> **Status: In development.** Project creation, listing and details are merged into `main`. Active project editing is implemented on `feature/project-editing`. Authentication, demo isolation and deployment are pending.
+> **Status: In development.** Project creation, listing, details and active project editing are merged into `main`. Archiving and restoration are implemented on `feature/project-archiving`. Authentication, demo isolation and deployment are pending.
 
 ## Goals
 
@@ -85,12 +85,14 @@ For the rationale behind this structure, see [ADR-001 — Solution and repositor
 | GET | `/api/projects` | List projects; optional case-insensitive `status` filter (`All`, `Active`, `Archived`), defaults to All when omitted |
 | GET | `/api/projects/{id}` | Read an active or archived project. Returns 200, 400 with Validation Problem Details for an invalid ID, or 404 with Problem Details for a missing project |
 | PUT | `/api/projects/{id}` | Update the name, description and category of an active project. Returns 200 with the saved project, 400 for invalid input, 404 for a missing project, or 409 for an archived project |
+| POST | `/api/projects/{id}/archive` | Archive an active project. Returns 204, 400 for an invalid ID, 404 for a missing project, or 409 for a conflicting archive state |
+| POST | `/api/projects/{id}/restore` | Restore an archived project. Returns 204, 400 for an invalid ID, 404 for a missing project, or 409 for a conflicting archive state |
 
 Creation requires `name`, `description`, and a textual `category` (`Other`, `Web`, `Mobile`, `Desktop`, `Game`, `Embedded`). Names are limited to 255 characters. Responses contain `id`, `name`, `description`, `category`, and `isArchived`. Invalid requests return HTTP 400 with validation details; unexpected failures return HTTP 500 with generic Problem Details in Production.
 
 The backend includes domain invariants, application use cases, SQL Server persistence, versioned EF Core migrations, centralized error handling and native OpenAPI documentation. The Angular Projects page offers status filters, a creation dialog and responsive light and dark themes adapted from the portfolio. Cards preview up to three lines of the description. Select a card to open `/projects/:id` and read the full description, category and status. The detail URL supports direct navigation and reload. **← Projects** opens the list with the `All` filter.
 
-The project detail uses the same content width as the list. On an active project's detail page, **Edit project** opens a prefilled form. **Save changes** returns to the updated detail. **Cancel** discards the draft. Archived projects remain readable.
+The project detail uses the same content width as the list. On an active project's detail page, **Edit project** opens a prefilled form. **Save changes** returns to the updated detail. **Cancel** discards the draft. **Archive project** asks for confirmation. Archived projects remain readable and offer **Restore project**, which makes the project editable again.
 
 ## Planned MVP
 
@@ -163,6 +165,8 @@ Project details verification on 2026-11-29 passed 110 backend tests (53 unit and
 
 Project editing verification on 2026-11-30 passed 135 backend tests (64 unit and 71 integration) and 27 Angular tests. Both builds and the local Chrome smoke test succeeded. See the [development log](docs/development-log.md#2026-11-30--active-project-editing) for persistence and rejection checks.
 
+Project archiving and restoration verification on 2026-12-01 passed 151 backend tests (70 unit and 81 integration) and 31 Angular tests. See the [development log](docs/development-log.md#2026-12-01--project-archiving-and-restoration) for the commands and checks.
+
 ### Frontend
 
 In a separate terminal:
@@ -211,7 +215,7 @@ The authentication strategy and demo-data isolation mechanism have yet to be def
 
 Foundry is an **early-stage personal project**, intended for private use and as a portfolio showcase. It is not a SaaS product and does not offer registration to external users.
 
-Archiving and restoration are the next project-management increment in the [Roadmap](docs/roadmap.md).
+Permanent deletion is the next pending project-management operation in the [Roadmap](docs/roadmap.md).
 
 ## License
 

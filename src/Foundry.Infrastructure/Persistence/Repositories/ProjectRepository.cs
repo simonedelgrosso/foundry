@@ -59,5 +59,15 @@ namespace Foundry.Infrastructure.Persistence.Repositories
 
             return affectedRows == 1;
         }
+
+        public async Task<bool> TrySaveArchiveStateAsync(Project project, CancellationToken cancellationToken = default)
+        {
+            var affectedRows = await _dbContext.Projects
+                .Where(current => current.Id == project.Id && current.IsArchived != project.IsArchived)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(current => current.IsArchived, project.IsArchived),
+                    cancellationToken);
+
+            return affectedRows == 1;
+        }
     }
 }

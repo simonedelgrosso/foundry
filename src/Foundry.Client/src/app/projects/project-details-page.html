@@ -7,21 +7,70 @@
 @if (state.kind === 'loaded') {
   <div class="details-header">
     <h1 class="page-title">{{ state.project.name }}</h1>
-    @if (!state.project.isArchived) {
-      <button
-        #editButton
-        class="button button-secondary"
-        type="button"
-        (click)="editDialog.open(editButton, state.project)"
-      >
-        Edit project
-      </button>
-      <app-project-dialog
-        #editDialog
-        (saved)="projectSaved($event)"
-        (refreshRequested)="refreshAfterEdit(backLink)"
-      />
-    }
+    <div class="project-actions">
+      @if (state.project.isArchived) {
+        <button
+          class="button button-secondary"
+          type="button"
+          [attr.aria-disabled]="changingArchiveState()"
+          (click)="changeArchiveState(state.project, backLink)"
+        >
+          Restore project
+        </button>
+      } @else {
+        <button
+          #editButton
+          class="button button-secondary"
+          type="button"
+          [disabled]="changingArchiveState()"
+          (click)="editDialog.open(editButton, state.project)"
+        >
+          Edit project
+        </button>
+        <app-project-dialog
+          #editDialog
+          (saved)="projectSaved($event)"
+          (refreshRequested)="refreshAfterEdit(backLink)"
+        />
+        <button
+          #archiveButton
+          class="button button-secondary"
+          type="button"
+          [attr.aria-disabled]="changingArchiveState()"
+          (click)="!changingArchiveState() && archiveDialog.showModal()"
+        >
+          Archive project
+        </button>
+        <dialog
+          #archiveDialog
+          class="archive-dialog"
+          aria-labelledby="archive-title"
+          aria-describedby="archive-description"
+        >
+          <h2 id="archive-title">Archive project?</h2>
+          <p id="archive-description">
+            {{ state.project.name }} will stay readable. You can edit it again after restoring it.
+          </p>
+          <div class="archive-dialog-actions">
+            <button
+              class="button button-secondary"
+              type="button"
+              autofocus
+              (click)="archiveDialog.close(); archiveButton.focus()"
+            >
+              Cancel
+            </button>
+            <button
+              class="button button-primary"
+              type="button"
+              (click)="confirmArchive(state.project, archiveDialog, backLink)"
+            >
+              Archive project
+            </button>
+          </div>
+        </dialog>
+      }
+    </div>
   </div>
   <article class="project-details">
     <dl class="project-meta">
@@ -46,10 +95,24 @@
 }
 
 <div role="status" aria-atomic="true">
+  @if (archiveFeedback(); as feedback) {
+    @if (!feedback.error) {
+      <p>{{ feedback.text }}</p>
+    }
+  }
+  @if (changingArchiveState()) {
+    <p>Saving project status…</p>
+  }
   @if (state.kind === 'loading') {
     <p>Loading project…</p>
   }
 </div>
+
+@if (archiveFeedback(); as feedback) {
+  @if (feedback.error) {
+    <p role="alert">{{ feedback.text }}</p>
+  }
+}
 
 @if (state.kind === 'invalid-id') {
   <p role="alert">Invalid project ID.</p>

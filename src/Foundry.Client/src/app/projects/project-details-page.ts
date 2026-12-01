@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
@@ -13,6 +13,7 @@ import {
   of,
   startWith,
   switchMap,
+  takeUntil,
 } from 'rxjs';
 import { ProjectDto } from './project-contracts';
 import { ProjectsApi } from './projects-api';
@@ -45,15 +46,20 @@ function parseProjectId(value: string | null): number | null {
 export class ProjectDetailsPage {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(ProjectsApi);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly detailUpdates = new Subject<ProjectDto | undefined>();
 
   protected readonly arrowLeft = faArrowLeft;
+  protected readonly changingArchiveState = signal(false);
+  protected readonly archiveFeedback = signal<{ text: string; error: boolean } | null>(null);
 
   protected readonly details = toSignal(
     this.route.paramMap.pipe(
       map((params) => params.get('id')),
       distinctUntilChanged(),
       switchMap((value) => {
+        this.changingArchiveState.set(false);
+        this.archiveFeedback.set(null);
         const id = parseProjectId(value);
         if (id === null) {
           return of<DetailsState>({ kind: 'invalid-id' });
@@ -92,5 +98,64 @@ export class ProjectDetailsPage {
   protected refreshAfterEdit(backLink: HTMLAnchorElement): void {
     backLink.focus();
     this.retry();
+  }
+
+  protected confirmArchive(
+    project: ProjectDto,
+    dialog: HTMLDialogElement,
+    backLink: HTMLAnchorElement,
+  ): void {
+    dialog.close();
+    this.changeArchiveState(project, backLink);
+  }
+
+  protected changeArchiveState(project: ProjectDto, backLink: HTMLAnchorElement): void {
+    if (this.changingArchiveState()) {
+      return;
+    }
+
+    const restoring = project.isArchived;
+    const request = restoring ? this.api.restore(project.id) : this.api.archive(project.id);
+    const routeId = this.route.snapshot.paramMap.get('id');
+    this.archiveFeedback.set(null);
+    this.changingArchiveState.set(true);
+
+    request
+      .pipe(
+        takeUntil(
+          this.route.paramMap.pipe(filter((params) => params.get('id') !== routeId)),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.changingArchiveState.set(false);
+          this.archiveFeedback.set({
+            text: restoring ? 'Project restored.' : 'Project archived.',
+            error: false,
+          });
+          backLink.focus();
+          this.retry();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.changingArchiveState.set(false);
+          if (error.status === 404 || error.status === 409) {
+            if (error.status === 409) {
+              this.archiveFeedback.set({
+                text: 'The project status changed. Review the current status before trying again.',
+                error: true,
+              });
+            }
+            backLink.focus();
+            this.retry();
+            return;
+          }
+
+          this.archiveFeedback.set({
+            text: restoring ? 'Could not restore the project.' : 'Could not archive the project.',
+            error: true,
+          });
+        },
+      });
   }
 }

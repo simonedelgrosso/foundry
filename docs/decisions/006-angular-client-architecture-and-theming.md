@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-12-01
 - **Scope:** Foundry.Client
 
 ## Context
@@ -18,6 +18,8 @@ Use the Angular router and standalone components. The Projects page is at the ro
 The list owns the selected filter and list state. Angular signals expose UI state and RxJS `switchMap` cancels superseded GET requests. After successful creation, the list refetches the server data. Creating while viewing `Archived` switches the filter to `Active`. Keep creation confirmation separate from list errors so retrying a failed refresh only repeats the GET.
 
 The shared dialog uses typed Reactive Forms and prevents duplicate submissions while a POST or PUT is pending. Only active details offer **Edit project**. Editing prefills the form, and a successful PUT replaces the displayed details with the response. Cancel discards the draft. Closing the dialog after a 404 or 409 refreshes the detail. The detail and the dialog own their state.
+
+Active details offer **Archive project** with a native confirmation dialog. Archived details offer **Restore project** directly. While a transition is pending, the detail blocks duplicate submissions and editing. Success and conflicts refresh the current detail. If the refresh fails, **Retry** repeats the GET. The detail announces the outcome and updates the available actions from the refreshed project.
 
 ### HTTP integration
 

@@ -518,6 +518,27 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 ---
 
+## 2026-12-01 — Project archiving and restoration
+
+- Added bodyless `POST /api/projects/{id}/archive` and `POST /api/projects/{id}/restore`. A successful transition returns 204. Invalid IDs, missing projects and conflicting transitions return 400, 404 and 409 respectively.
+- The use cases reuse the domain lifecycle methods. A conditional SQL update changes only `IsArchived` using the existing schema, preserving edits committed before the transition.
+- Active project details offer archiving with confirmation. Archived project details offer direct restoration. The page reloads the detail after a successful transition or a conflict and reports the outcome.
+- Reviewed status guards, concurrent writes, preservation of project fields, cancellation, focus and refresh behavior.
+
+### Verification
+
+- `dotnet build Foundry.slnx --artifacts-path artifacts/project-archiving --disable-build-servers` succeeded with zero warnings and errors.
+- `dotnet test Foundry.slnx --artifacts-path artifacts/project-archiving --no-build --no-restore --disable-build-servers` passed 151 tests (37 Domain, 33 Application and 81 integration). The SQL Server tests verified persistence, status filters, conflicting edits, concurrent duplicate requests and preservation of a newer edit when a pending archive is saved.
+- `npm run build` succeeded and `npm test -- --watch=false` passed all 31 tests with Node 26.0.0. Client tests verified confirmation and cancellation, direct restoration, duplicate-submit protection, conflict refresh and a GET-only retry after a failed refresh.
+- Headless Chrome exercised the Angular development proxy, local API and a disposable SQL Server database with the existing migrations. It verified Escape cancellation and focus restoration, dialog fit at 360 px in both themes, both transitions and persistence after reload. Independent API reads checked all three filters and confirmed that the project fields stayed intact after a conflicting archive.
+- The live Development OpenAPI document describes both bodyless POST operations, the required route ID and responses 204, 400, 404, 409 and 500. Coverage figures were not refreshed.
+
+### Follow-up
+
+- Review `feature/project-archiving`. Agree on permanent-deletion safeguards and its HTTP contract in a separate increment.
+
+---
+
 ## Template for future sessions
 
 *Copy this section under a new date. Avoid recording changes that are already obvious from commits.*

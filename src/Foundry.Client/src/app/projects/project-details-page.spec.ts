@@ -140,9 +140,11 @@ describe('Project details', () => {
         isArchived ? 'Archived' : 'Active',
       ]);
       expect(page.querySelector('.project-status')?.classList.contains('active')).toBe(!isArchived);
-      expect(page.querySelector('.details-header button')?.textContent?.trim() ?? null).toBe(
-        isArchived ? null : 'Edit project',
-      );
+      expect(
+        [...page.querySelectorAll('.project-actions > button')].map((button) =>
+          button.textContent?.trim(),
+        ),
+      ).toEqual(isArchived ? ['Restore project'] : ['Edit project', 'Archive project']);
       expect(page.querySelector('[role="status"]')?.textContent).not.toContain('Loading project');
     },
   );
@@ -200,6 +202,102 @@ describe('Project details', () => {
     expectDetails(2_147_483_647).flush({ ...project, name: 'Current project' });
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Current project');
+  });
+
+  it('archives only after confirmation and refreshes the same detail', async () => {
+    const harness = await RouterTestingHarness.create('/projects/38');
+    const page = harness.routeNativeElement!;
+    expectDetails().flush({ ...project, isArchived: false });
+    harness.detectChanges();
+
+    const archive = page.querySelector<HTMLButtonElement>('.project-actions > button:last-of-type')!;
+    const dialog = page.querySelector<HTMLDialogElement>('.archive-dialog')!;
+    dialog.showModal = () => (dialog.open = true);
+    dialog.close = () => (dialog.open = false);
+    const [cancel, confirm] = dialog.querySelectorAll('button');
+    archive.click();
+    expect(dialog.open).toBe(true);
+    cancel.click();
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(archive);
+    http.expectNone({ method: 'POST' });
+
+    archive.click();
+    confirm.click();
+    confirm.click();
+    const request = http.expectOne({ method: 'POST', url: '/api/projects/38/archive' });
+    expect(request.request.body).toBeNull();
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    expectDetails().flush(project);
+    harness.detectChanges();
+
+    expect(page.querySelector('.project-status')?.textContent?.trim()).toBe('Archived');
+    expect(page.querySelector('.project-actions > button')?.textContent?.trim()).toBe('Restore project');
+    expect(page.querySelector('[role="status"]')?.textContent).toContain('Project archived.');
+    expect(document.activeElement).toBe(page.querySelector('.back-link'));
+    expect(TestBed.inject(Router).url).toBe('/projects/38');
+  });
+
+  it('restores directly and retries only the GET if the refresh fails', async () => {
+    const harness = await RouterTestingHarness.create('/projects/38');
+    const page = harness.routeNativeElement!;
+    expectDetails().flush(project);
+    harness.detectChanges();
+
+    const restore = page.querySelector<HTMLButtonElement>('.project-actions > button')!;
+    restore.click();
+    restore.click();
+    const request = http.expectOne({ method: 'POST', url: '/api/projects/38/restore' });
+    expect(request.request.body).toBeNull();
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    expectDetails().flush(null, { status: 500, statusText: 'Internal Server Error' });
+    harness.detectChanges();
+
+    expect(page.querySelector('[role="status"]')?.textContent).toContain('Project restored.');
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('Could not load the project.');
+    page.querySelector<HTMLButtonElement>('button')!.click();
+    http.expectNone({ method: 'POST' });
+    expectDetails().flush({ ...project, isArchived: false });
+    harness.detectChanges();
+
+    expect(page.querySelector('.project-status')?.textContent?.trim()).toBe('Active');
+    expect(page.querySelector('.project-actions > button')?.textContent?.trim()).toBe('Edit project');
+  });
+
+  it('explains a conflict and refreshes the available actions', async () => {
+    const harness = await RouterTestingHarness.create('/projects/38');
+    const page = harness.routeNativeElement!;
+    expectDetails().flush(project);
+    harness.detectChanges();
+
+    page.querySelector<HTMLButtonElement>('.project-actions > button')!.click();
+    http
+      .expectOne({ method: 'POST', url: '/api/projects/38/restore' })
+      .flush(null, { status: 409, statusText: 'Conflict' });
+    expectDetails().flush({ ...project, isArchived: false });
+    harness.detectChanges();
+
+    expect(page.querySelector(':scope > [role="alert"]')?.textContent).toContain(
+      'The project status changed.',
+    );
+    expect(page.querySelector('.project-actions > button')?.textContent?.trim()).toBe('Edit project');
+  });
+
+  it('cancels a pending status request when the current route changes', async () => {
+    const harness = await RouterTestingHarness.create('/projects/38');
+    expectDetails().flush(project);
+    harness.detectChanges();
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.project-actions > button')!.click();
+    const request = http.expectOne({ method: 'POST', url: '/api/projects/38/restore' });
+
+    await harness.navigateByUrl('/projects/39', ProjectDetailsPage);
+    expect(request.cancelled).toBe(true);
+    expectDetails(39).flush({ ...project, id: 39 });
+    harness.detectChanges();
+
+    const restore = harness.routeNativeElement!.querySelector('.project-actions > button');
+    expect(restore?.getAttribute('aria-disabled')).toBe('false');
+    expect(harness.routeNativeElement?.querySelector('[role="status"]')?.textContent?.trim()).toBe('');
   });
 
   it('prefills the three fields and discards the draft on cancel', async () => {
@@ -311,7 +409,9 @@ describe('Project details', () => {
       }
       harness.detectChanges();
 
-      expect(page.querySelector('.details-header button')).toBeNull();
+      expect(page.querySelector('.details-header button')?.textContent?.trim() ?? null).toBe(
+        status === 404 ? null : 'Restore project',
+      );
       expect(page.textContent).toContain(status === 404 ? 'Project not found.' : 'Archived');
       expect(document.activeElement).toBe(page.querySelector('.back-link'));
     },
