@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-24
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-12-01
 - **Scope:** Foundry.Domain, project-related application use cases
 
 ## Context
@@ -117,7 +117,7 @@ Rejected. Archived projects and their activities are read-only until restored, w
 - Each individual modification validates its inputs before assigning the new value; a rejected modification leaves the existing property unchanged.
 - Whitespace-only input is invalid for required text fields.
 - Domain unit tests cover creation validation, updates, archive/restore transitions (including redundant transitions), and rejected changes to archived projects. Database-generated identity is verified through integration tests. Tests for associated activities and cascade deletion remain deferred.
-- EF Core mapping is documented in ADR-004. ADR-005 covers the creation, retrieval and editing contracts, including the conflict when editing an archived project. Dedicated archive and restore endpoints, their error responses and SQL cascade behavior remain open.
+- EF Core mapping is documented in ADR-004. ADR-005 covers the creation, retrieval, editing, archive and restore contracts. SQL cascade behavior for permanent deletion remains open.
 
 ## Open questions (non-blocking for the first Project implementation)
 
