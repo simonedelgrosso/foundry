@@ -9,5 +9,6 @@ namespace Foundry.Application.Abstractions.Persistence
         Task<Project?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
         Task AddAsync(Project project, CancellationToken cancellationToken = default);
         Task<bool> TryUpdateActiveAsync(Project project, CancellationToken cancellationToken = default);
+        Task<bool> TrySaveArchiveStateAsync(Project project, CancellationToken cancellationToken = default);
     }
 }
