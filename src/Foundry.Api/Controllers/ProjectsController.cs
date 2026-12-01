@@ -5,6 +5,7 @@ using System.ComponentModel.DataAnnotations;
 using Foundry.Api.Dtos.Projects;
 using Foundry.Api.Dtos.Projects.CreateProject;
 using Foundry.Api.Dtos.Projects.UpdateProject;
+using Foundry.Application.Projects.ArchiveState;
 using Foundry.Application.Projects.CreateProject;
 using Foundry.Application.Projects.GetProjectById;
 using Foundry.Application.Projects.GetProjects;
@@ -151,5 +152,46 @@ namespace Foundry.Api.Controllers
                 _ => throw new InvalidOperationException("Unexpected project update result.")
             };
         }
+
+        [HttpPost("{id}/archive")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> ArchiveProject(
+            [FromRoute, Range(1, int.MaxValue)] int id,
+            [FromServices] ArchiveProjectUseCase useCase,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await useCase.ExecuteAsync(id, cancellationToken);
+            return ArchiveStateResponse(result, "Cannot archive an archived project.");
+        }
+
+        [HttpPost("{id}/restore")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> RestoreProject(
+            [FromRoute, Range(1, int.MaxValue)] int id,
+            [FromServices] RestoreProjectUseCase useCase,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await useCase.ExecuteAsync(id, cancellationToken);
+            return ArchiveStateResponse(result, "Cannot restore an active project.");
+        }
+
+        private IActionResult ArchiveStateResponse(ArchiveStateResult result, string conflictTitle) =>
+            result switch
+            {
+                ArchiveStateResult.Changed => NoContent(),
+                ArchiveStateResult.NotFound => Problem(
+                    statusCode: StatusCodes.Status404NotFound, title: "Project not found."),
+                ArchiveStateResult.Conflict => Problem(
+                    statusCode: StatusCodes.Status409Conflict, title: conflictTitle),
+                _ => throw new InvalidOperationException("Unexpected project archive state result.")
+            };
     }
 }

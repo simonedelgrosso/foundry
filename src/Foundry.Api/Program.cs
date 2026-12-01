@@ -1,5 +1,6 @@
 using Foundry.Api.ExceptionHandlers;
 using Foundry.Application.Abstractions.Persistence;
+using Foundry.Application.Projects.ArchiveState;
 using Foundry.Application.Projects.CreateProject;
 using Foundry.Application.Projects.GetProjects;
 using Foundry.Application.Projects.GetProjectById;
@@ -29,6 +30,8 @@ using System.Text.Json.Serialization;
     builder.Services.AddScoped<GetProjectsUseCase>();
     builder.Services.AddScoped<GetProjectByIdUseCase>();
     builder.Services.AddScoped<UpdateProjectUseCase>();
+    builder.Services.AddScoped<ArchiveProjectUseCase>();
+    builder.Services.AddScoped<RestoreProjectUseCase>();
 
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
     builder.Services.AddProblemDetails();
