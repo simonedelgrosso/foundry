@@ -42,6 +42,38 @@
   gap: 0.75rem 1rem;
 }
 
+.project-actions,
+.archive-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.archive-dialog-actions {
+  justify-content: flex-end;
+}
+
+.project-actions [aria-disabled='true'] {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.archive-dialog {
+  width: min(100% - 2rem, 32rem);
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sm);
+  overflow-wrap: anywhere;
+
+  &::backdrop {
+    background: var(--color-overlay);
+  }
+}
+
 app-project-dialog {
   display: contents;
 }

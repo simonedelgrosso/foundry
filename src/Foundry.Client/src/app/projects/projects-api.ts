@@ -23,4 +23,12 @@ export class ProjectsApi {
   update(id: number, request: ProjectDetails): Observable<ProjectDto> {
     return this.http.put<ProjectDto>(`${this.url}/${id}`, request);
   }
+
+  archive(id: number): Observable<void> {
+    return this.http.post<void>(`${this.url}/${id}/archive`, null);
+  }
+
+  restore(id: number): Observable<void> {
+    return this.http.post<void>(`${this.url}/${id}/restore`, null);
+  }
 }
