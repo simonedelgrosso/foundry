@@ -47,7 +47,7 @@ npm test -- --watch=false
 
 ## Running end-to-end tests
 
-This workspace uses browser smoke tests for end-to-end verification. The [development log](../../docs/development-log.md#2026-11-30--active-project-editing) records the project editing, reload and layout checks through the local proxy and an isolated SQL Server database.
+This workspace uses browser smoke tests for end-to-end verification through the local proxy and isolated SQL Server databases. See the [editing checks](../../docs/development-log.md#2026-11-30--active-project-editing) and the [permanent deletion checks](../../docs/development-log.md#2026-12-06--permanent-project-deletion) in the development log.
 
 ## Additional Resources
 

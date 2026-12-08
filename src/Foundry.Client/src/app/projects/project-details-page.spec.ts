@@ -37,6 +37,21 @@ describe('Project details', () => {
     return http.expectOne({ method: 'GET', url: `/api/projects/${id}` });
   }
 
+  async function openDeleteDialog() {
+    const harness = await RouterTestingHarness.create('/projects/38');
+    const page = harness.routeNativeElement!;
+    expectDetails().flush(project);
+    harness.detectChanges();
+
+    const dialog = page.querySelector<HTMLDialogElement>('.delete-dialog')!;
+    const trigger = page.querySelector<HTMLButtonElement>('.project-actions > .delete-button')!;
+    const [cancel, confirm] = dialog.querySelectorAll('button');
+    dialog.showModal = () => (dialog.open = true);
+    dialog.close = () => (dialog.open = false);
+    trigger.click();
+    return { harness, page, dialog, trigger, cancel, confirm };
+  }
+
   async function openEditDialog() {
     const harness = await RouterTestingHarness.create('/projects/38');
     const page = harness.routeNativeElement!;
@@ -144,7 +159,9 @@ describe('Project details', () => {
         [...page.querySelectorAll('.project-actions > button')].map((button) =>
           button.textContent?.trim(),
         ),
-      ).toEqual(isArchived ? ['Restore project'] : ['Edit project', 'Archive project']);
+      ).toEqual(
+        isArchived ? ['Restore project', 'Delete permanently'] : ['Edit project', 'Archive project'],
+      );
       expect(page.querySelector('[role="status"]')?.textContent).not.toContain('Loading project');
     },
   );
@@ -298,6 +315,67 @@ describe('Project details', () => {
     const restore = harness.routeNativeElement!.querySelector('.project-actions > button');
     expect(restore?.getAttribute('aria-disabled')).toBe('false');
     expect(harness.routeNativeElement?.querySelector('[role="status"]')?.textContent?.trim()).toBe('');
+  });
+
+  it('cancels deletion and restores focus without sending a DELETE', async () => {
+    const { dialog, trigger, cancel } = await openDeleteDialog();
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector('#delete-description')?.textContent).toContain(project.name);
+    expect(cancel.hasAttribute('autofocus')).toBe(true);
+    cancel.click();
+
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+    http.expectNone({ method: 'DELETE' });
+  });
+
+  it('deletes once, prevents restore while pending and announces success on the All list', async () => {
+    const { harness, page, trigger, confirm } = await openDeleteDialog();
+    const restore = page.querySelector<HTMLButtonElement>('.project-actions > button')!;
+    confirm.click();
+    confirm.click();
+    restore.click();
+    trigger.click();
+    harness.detectChanges();
+
+    expect(restore.getAttribute('aria-disabled')).toBe('true');
+    expect(page.querySelector('.delete-dialog[open]')).toBeNull();
+    http.expectNone({ method: 'POST' });
+    const request = http.expectOne({ method: 'DELETE', url: '/api/projects/38' });
+    expect(request.request.body).toBeNull();
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await harness.fixture.whenStable();
+    http.expectOne('/api/projects?status=All').flush([]);
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    const list = harness.routeNativeElement!;
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(list.querySelector('[role="status"]')?.textContent).toContain('Project permanently deleted.');
+    expect(document.activeElement).toBe(list.querySelector('h1'));
+  });
+
+  it.each([
+    [404, 'Not Found', 'Project not found.'],
+    [409, 'Conflict', 'The project status changed.'],
+  ])('refreshes available actions after a %i deletion response', async (status, statusText, message) => {
+    const { harness, page, confirm } = await openDeleteDialog();
+    confirm.click();
+    http.expectOne({ method: 'DELETE', url: '/api/projects/38' }).flush(null, { status, statusText });
+    const refresh = expectDetails();
+    if (status === 404) {
+      refresh.flush(null, { status, statusText });
+    } else {
+      refresh.flush({ ...project, isArchived: false });
+    }
+    harness.detectChanges();
+
+    expect(page.querySelector(':scope > [role="alert"]')?.textContent).toContain(message);
+    expect(page.querySelector('.delete-button')).toBeNull();
+    expect(page.querySelector('.project-actions > button')?.textContent?.trim() ?? null).toBe(
+      status === 409 ? 'Edit project' : null,
+    );
+    http.expectNone({ method: 'DELETE' });
   });
 
   it('prefills the three fields and discards the draft on cancel', async () => {

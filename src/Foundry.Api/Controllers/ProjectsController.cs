@@ -6,6 +6,7 @@ using Foundry.Api.Dtos.Projects;
 using Foundry.Api.Dtos.Projects.CreateProject;
 using Foundry.Api.Dtos.Projects.UpdateProject;
 using Foundry.Application.Projects.ArchiveState;
+using Foundry.Application.Projects.DeleteProject;
 using Foundry.Application.Projects.CreateProject;
 using Foundry.Application.Projects.GetProjectById;
 using Foundry.Application.Projects.GetProjects;
@@ -181,6 +182,29 @@ namespace Foundry.Api.Controllers
         {
             var result = await useCase.ExecuteAsync(id, cancellationToken);
             return ArchiveStateResponse(result, "Cannot restore an active project.");
+        }
+
+        [HttpDelete("{id}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> DeleteProject(
+            [FromRoute, Range(1, int.MaxValue)] int id,
+            [FromServices] DeleteProjectUseCase useCase,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await useCase.ExecuteAsync(id, cancellationToken);
+            return result switch
+            {
+                DeleteProjectResult.Deleted => NoContent(),
+                DeleteProjectResult.NotFound => Problem(
+                    statusCode: StatusCodes.Status404NotFound, title: "Project not found."),
+                DeleteProjectResult.Conflict => Problem(
+                    statusCode: StatusCodes.Status409Conflict, title: "Cannot delete an active project."),
+                _ => throw new InvalidOperationException("Unexpected project deletion result.")
+            };
         }
 
         private IActionResult ArchiveStateResponse(ArchiveStateResult result, string conflictTitle) =>

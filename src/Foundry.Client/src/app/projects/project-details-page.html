@@ -12,11 +12,48 @@
         <button
           class="button button-secondary"
           type="button"
-          [attr.aria-disabled]="changingArchiveState()"
+          [attr.aria-disabled]="changingArchiveState() || deletingProject()"
           (click)="changeArchiveState(state.project, backLink)"
         >
           Restore project
         </button>
+        <button
+          #deleteButton
+          class="button button-secondary delete-button"
+          type="button"
+          [attr.aria-disabled]="changingArchiveState() || deletingProject()"
+          (click)="!changingArchiveState() && !deletingProject() && deleteDialog.showModal()"
+        >
+          Delete permanently
+        </button>
+        <dialog
+          #deleteDialog
+          class="delete-dialog"
+          aria-labelledby="delete-title"
+          aria-describedby="delete-description"
+        >
+          <h2 id="delete-title">Permanently delete project?</h2>
+          <p id="delete-description">
+            “{{ state.project.name }}” will be permanently deleted. This cannot be undone.
+          </p>
+          <div class="delete-dialog-actions">
+            <button
+              class="button button-secondary"
+              type="button"
+              autofocus
+              (click)="deleteDialog.close(); deleteButton.focus()"
+            >
+              Cancel
+            </button>
+            <button
+              class="button button-secondary delete-button"
+              type="button"
+              (click)="confirmDelete(state.project, deleteDialog, backLink)"
+            >
+              Delete permanently
+            </button>
+          </div>
+        </dialog>
       } @else {
         <button
           #editButton
@@ -95,7 +132,7 @@
 }
 
 <div role="status" aria-atomic="true">
-  @if (archiveFeedback(); as feedback) {
+  @if (actionFeedback(); as feedback) {
     @if (!feedback.error) {
       <p>{{ feedback.text }}</p>
     }
@@ -103,12 +140,15 @@
   @if (changingArchiveState()) {
     <p>Saving project status…</p>
   }
+  @if (deletingProject()) {
+    <p>Deleting project…</p>
+  }
   @if (state.kind === 'loading') {
     <p>Loading project…</p>
   }
 </div>
 
-@if (archiveFeedback(); as feedback) {
+@if (actionFeedback(); as feedback) {
   @if (feedback.error) {
     <p role="alert">{{ feedback.text }}</p>
   }

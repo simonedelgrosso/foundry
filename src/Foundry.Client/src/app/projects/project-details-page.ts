@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import {
@@ -45,13 +45,15 @@ function parseProjectId(value: string | null): number | null {
 })
 export class ProjectDetailsPage {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly api = inject(ProjectsApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly detailUpdates = new Subject<ProjectDto | undefined>();
 
   protected readonly arrowLeft = faArrowLeft;
   protected readonly changingArchiveState = signal(false);
-  protected readonly archiveFeedback = signal<{ text: string; error: boolean } | null>(null);
+  protected readonly deletingProject = signal(false);
+  protected readonly actionFeedback = signal<{ text: string; error: boolean } | null>(null);
 
   protected readonly details = toSignal(
     this.route.paramMap.pipe(
@@ -59,7 +61,8 @@ export class ProjectDetailsPage {
       distinctUntilChanged(),
       switchMap((value) => {
         this.changingArchiveState.set(false);
-        this.archiveFeedback.set(null);
+        this.deletingProject.set(false);
+        this.actionFeedback.set(null);
         const id = parseProjectId(value);
         if (id === null) {
           return of<DetailsState>({ kind: 'invalid-id' });
@@ -110,14 +113,14 @@ export class ProjectDetailsPage {
   }
 
   protected changeArchiveState(project: ProjectDto, backLink: HTMLAnchorElement): void {
-    if (this.changingArchiveState()) {
+    if (this.changingArchiveState() || this.deletingProject()) {
       return;
     }
 
     const restoring = project.isArchived;
     const request = restoring ? this.api.restore(project.id) : this.api.archive(project.id);
     const routeId = this.route.snapshot.paramMap.get('id');
-    this.archiveFeedback.set(null);
+    this.actionFeedback.set(null);
     this.changingArchiveState.set(true);
 
     request
@@ -130,7 +133,7 @@ export class ProjectDetailsPage {
       .subscribe({
         next: () => {
           this.changingArchiveState.set(false);
-          this.archiveFeedback.set({
+          this.actionFeedback.set({
             text: restoring ? 'Project restored.' : 'Project archived.',
             error: false,
           });
@@ -141,7 +144,7 @@ export class ProjectDetailsPage {
           this.changingArchiveState.set(false);
           if (error.status === 404 || error.status === 409) {
             if (error.status === 409) {
-              this.archiveFeedback.set({
+              this.actionFeedback.set({
                 text: 'The project status changed. Review the current status before trying again.',
                 error: true,
               });
@@ -151,10 +154,54 @@ export class ProjectDetailsPage {
             return;
           }
 
-          this.archiveFeedback.set({
+          this.actionFeedback.set({
             text: restoring ? 'Could not restore the project.' : 'Could not archive the project.',
             error: true,
           });
+        },
+      });
+  }
+
+  protected confirmDelete(
+    project: ProjectDto,
+    dialog: HTMLDialogElement,
+    backLink: HTMLAnchorElement,
+  ): void {
+    if (!project.isArchived || !dialog.open || this.deletingProject() || this.changingArchiveState()) {
+      return;
+    }
+
+    dialog.close();
+    backLink.focus();
+    const routeId = this.route.snapshot.paramMap.get('id');
+    this.actionFeedback.set(null);
+    this.deletingProject.set(true);
+
+    this.api
+      .delete(project.id)
+      .pipe(
+        takeUntil(this.route.paramMap.pipe(filter((params) => params.get('id') !== routeId))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          void this.router.navigateByUrl('/', { replaceUrl: true, info: 'project-deleted' });
+        },
+        error: (error: HttpErrorResponse) => {
+          this.deletingProject.set(false);
+          if (error.status === 404) {
+            this.retry();
+            return;
+          }
+          if (error.status === 409) {
+            this.actionFeedback.set({
+              text: 'The project status changed. Review the current status before trying again.',
+              error: true,
+            });
+            this.retry();
+            return;
+          }
+          this.actionFeedback.set({ text: 'Could not delete the project.', error: true });
         },
       });
   }

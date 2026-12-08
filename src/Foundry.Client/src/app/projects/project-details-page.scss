@@ -43,13 +43,15 @@
 }
 
 .project-actions,
-.archive-dialog-actions {
+.archive-dialog-actions,
+.delete-dialog-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.archive-dialog-actions {
+.archive-dialog-actions,
+.delete-dialog-actions {
   justify-content: flex-end;
 }
 
@@ -58,7 +60,8 @@
   opacity: 0.65;
 }
 
-.archive-dialog {
+.archive-dialog,
+.delete-dialog {
   width: min(100% - 2rem, 32rem);
   max-height: calc(100dvh - 2rem);
   padding: clamp(1rem, 4vw, 1.5rem);
@@ -72,6 +75,10 @@
   &::backdrop {
     background: var(--color-overlay);
   }
+}
+
+.delete-button {
+  color: var(--color-error);
 }
 
 app-project-dialog {
