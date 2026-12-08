@@ -40,8 +40,8 @@ The current prototype stores data in the browser and does not synchronize change
 
 - [x] Define the initial `Project` entity and its invariants.
 - [x] Define project categories and archive/restore behavior.
-- [ ] Define task and bug entities and their invariants, avoiding unnecessary overlap.
-- [ ] Define task and bug statuses, priorities, and essential relationships.
+- [x] Define a shared `WorkItem` entity for tasks and bugs.
+- [x] Define work item statuses, priorities, and the relationship to the project.
 
 ### Application
 
@@ -52,8 +52,7 @@ The current prototype stores data in the browser and does not synchronize change
 - [x] Implement the active project update use case.
 - [x] Implement project archive and restore use cases.
 - [x] Implement the permanent deletion use case.
-- [ ] Implement task management use cases.
-- [ ] Implement bug management use cases.
+- [x] Implement work item creation, listing, lookup, editing, and deletion use cases.
 
 ### Infrastructure and persistence
 
@@ -66,7 +65,7 @@ The current prototype stores data in the browser and does not synchronize change
 - [x] Persist active project edits in a single conditional update.
 - [x] Persist archive and restore transitions with a conditional update.
 - [x] Conditionally delete archived projects in SQL Server.
-- [ ] Implement persistence for tasks, bugs, and their relationships.
+- [x] Persist work items with their project relationship and cascade deletion.
 
 ### API
 
@@ -76,14 +75,13 @@ The current prototype stores data in the browser and does not synchronize change
 - [x] Expose active project editing with validation and archived-project conflicts.
 - [x] Expose archive and restore endpoints with transition conflicts.
 - [x] Expose permanent deletion for archived projects.
-- [ ] Create, update, complete, and list tasks by project.
-- [ ] Record and manage bugs by project.
+- [x] Create, list, read, update, and delete tasks and bugs by project.
 - [x] Input validation, HTTP status codes, centralized error handling, and preliminary OpenAPI verification for creation and retrieval.
 - [ ] Extend validation and OpenAPI documentation to remaining endpoints; refine schema precision before generated-client adoption.
 
 ### Frontend
 
-The Angular create/list, detail, editing, archive, restore, and permanent deletion flows are merged into `main` through PR #9 (`5ab8bf7`).
+The project lifecycle and work item flows are available on `main`.
 
 #### Initial project vertical slice
 
@@ -105,9 +103,8 @@ The Angular create/list, detail, editing, archive, restore, and permanent deleti
 
 - [x] Implement project archiving and restoration.
 - [x] Implement project deletion with confirmation on archived details.
-- [ ] Implement task management screens.
-- [ ] Implement bug management screens.
-- [ ] Implement additional filters, including priority where applicable.
+- [x] Manage both tasks and bugs from the project detail.
+- [x] Filter work items by status and priority.
 
 ### Security and access
 
@@ -132,7 +129,7 @@ The Angular create/list, detail, editing, archive, restore, and permanent deleti
 - [x] Verify permanent deletion, filter membership, concurrent requests and rejected deletion after restoration. See the [development log](development-log.md#2026-12-06--permanent-project-deletion).
 - [x] Aggregate backend coverage with generated OpenAPI code excluded.
 - [ ] Integration tests for remaining API endpoints.
-- [ ] Manually verify the complete flow: create a project → add a task/bug → change its status → reload → confirm the data is still there.
+- [x] Verify work item creation, status changes, reload, and deletion in the browser against the API and SQL Server. See the [development log](development-log.md#2026-12-08--project-work-items).
 
 **Completion criterion:** Data and changes persist across application restarts; core workflows operate correctly; authorization prevents modification through the demo.
 
@@ -169,6 +166,7 @@ The Angular create/list, detail, editing, archive, restore, and permanent deleti
 - [ ] Visual roadmaps and milestones.
 - [ ] Architectural decision log for each project.
 - [ ] Task dependencies and suggested priorities.
+- [ ] Evaluate prototype work item fields for classification, roadmap phase, estimates, interest, impact, risks, open decisions, and evidence or results.
 - [ ] Dashboards and progress metrics.
 - [ ] Integration with GitHub repositories and issues.
 - [ ] Advanced search, tags, attachments, and notifications.

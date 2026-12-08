@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-28
+- **Last updated:** 2026-12-08
 
 ## Context
 
@@ -59,6 +60,12 @@ The repository reads project details by primary key without tracking. For editin
 Filtering will be performed at the database level whenever possible.
 
 Repository methods will return materialized collections rather than exposing `IQueryable<T>` to the Application layer.
+
+### Work item persistence
+
+`AddWorkItems` adds a SQL Server identity key and an indexed, required foreign key from each work item to its project. The foreign key cascades permanent project deletion. Individual work item reads, updates, and deletes match both the project and work item IDs. Listing applies the optional status and priority filters in SQL.
+
+Each work item write checks the project state in a repeatable-read transaction. The project row's shared lock remains held until the child write completes, so a concurrent archive must finish before the work item checks the state or wait until the child write commits. The same lock coordinates work item writes with restoration and permanent project deletion.
 
 ### Database-Generated Identifiers
 

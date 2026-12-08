@@ -51,6 +51,22 @@ DELETE takes no request body and uses the existing route ID validation. An archi
 
 The use case attempts a single SQL delete restricted to the project ID and archived state. If no row is deleted, it looks up the ID to distinguish 404 from 409. A restore that completes first prevents deletion. When deletion completes first, restoration finds no project.
 
+### Project work items
+
+The base route is `/api/projects/{projectId}/work-items`. Both route IDs are positive integers.
+
+| Method and suffix | Input | Success |
+| --- | --- | --- |
+| `GET` collection | Optional `status` and `priority` filters | 200 with a possibly empty array |
+| `GET /{id}` | Work item ID | 200 with the work item |
+| `POST` collection | Type, title, optional description, completion criteria, and priority | 201 with the saved work item and its URL in `Location` |
+| `PUT /{id}` | Type, title, status, priority, optional description and completion criteria | 200 with the saved work item |
+| `DELETE /{id}` | Work item ID | 204 |
+
+Requests use case-insensitive textual enum names. Filters can be combined and accept one value each. Invalid input returns 400 with Validation Problem Details. POST assigns `Open` and uses `Medium` when priority is omitted or null. PUT replaces all editable fields. Blank optional text is stored as null. Responses include `id`, `projectId`, `type`, `title`, `description`, `completionCriteria`, `status`, and `priority`.
+
+A missing project or an absent work item under the specified project returns 404. Archived projects support reads and return 409 for writes to their work items. The SQL Server transaction and cascade behavior are described in [ADR-004](004-persistence-and-integration-testing.md#work-item-persistence).
+
 ### Status filtering
 
 Accept `All`, `Active`, and `Archived` case-insensitively. An absent `status` defaults to `All`; explicitly empty, whitespace-only, numeric, unknown, and comma-separated values are rejected with 400. Validate the textual query parameter against enum names before parsing into the Application filter. JSON enum converters do not govern query binding. Filtering remains in the persistence query.
@@ -76,7 +92,7 @@ The custom validation exceptions derive from `ArgumentException` (ADR-002 and AD
 
 Keep native dependency injection in Api. Resolve the configured SQL Server connection string inside the DbContext options callback so test configuration can override it before resolution. Repository and use cases remain scoped. Expose the native OpenAPI document in Development only. No additional OpenAPI library or custom transformer is introduced for this increment.
 
-Known documentation limitations include the allowed list status values and its default, the allowed PUT category names, required nullable request properties, error media types and numeric property schemas. Revisit before relying on generated clients. The shared response category uses a textual enum schema.
+Known documentation limitations include the allowed project and work item filter values, the project status filter default, textual values accepted in request bodies, required nullable request properties, error media types, and numeric property schemas. Revisit before relying on generated clients. Response enums use textual schemas.
 
 ### HTTP integration testing
 
@@ -108,7 +124,7 @@ The initial HTTP contract is explicit and exercised through the real ASP.NET Cor
 
 For the initial API increment, the developer reported 98 passing tests (49 unit, 49 integration), with integration tests taking approximately 34 seconds. The baseline Cobertura reports excluding `obj` measured 352/356 lines (98.88%) and 32/34 branches (94.12%). `ProjectsController` and `GlobalExceptionHandler` both had full measured line and branch coverage at that checkpoint. The baseline gaps were configuration and constructor guards and the initial migration rollback.
 
-The initial API increment was verified locally and merged into `main` on 2026-11-29. The [development log](../development-log.md#2026-12-06--permanent-project-deletion) records verification for permanent project deletion, which was merged into `main` in PR #9 on 2026-12-08. Authentication, authorization, demo isolation, CORS, and production configuration remain outside the implemented API scope. Do not expose private data or write endpoints publicly before access controls are implemented.
+The initial API increment was verified locally and merged into `main` on 2026-11-29. The development log records verification for [permanent project deletion](../development-log.md#2026-12-06--permanent-project-deletion) and [project work items](../development-log.md#2026-12-08--project-work-items). Authentication, authorization, demo isolation, CORS, and production configuration remain outside the implemented API scope. Do not expose private data or write endpoints publicly before access controls are implemented.
 
 ## Related decisions
 

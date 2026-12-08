@@ -6,9 +6,9 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 
 ## Current status
 
-- **Phase:** Project lifecycle implemented and verified locally through permanent deletion
-- **Latest merge:** Permanent project deletion merged into `main` in PR #9 (`5ab8bf7`) on 2026-12-08
-- **Next goal:** Choose between task and bug management and owner-only access
+- **Phase:** Project lifecycle and task and bug management available on `main`
+- **Latest increment:** [Project work items](#2026-12-08--project-work-items), verified locally
+- **Next goal:** Agree on the next MVP increment. Owner-only access and demo isolation remain open.
 - **Reference:** [Roadmap](roadmap.md)
 
 ---
@@ -558,6 +558,27 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 - Permanent deletion was merged into `main` in PR #9 (`5ab8bf7`) on 2026-12-08.
 - When dependent records are introduced, verify that deleting the project also removes them. Coverage figures were not refreshed in this increment.
+
+---
+
+## 2026-12-08 — Project work items
+
+- Added project-scoped creation, listing, lookup, editing, and deletion for tasks and bugs. Both types use the same domain model, status flow, and priorities.
+- Added the Work items section to project details with status and priority filters, a shared form, an archived read-only view, and deletion confirmation.
+- Added the `AddWorkItems` migration. SQL Server cascades permanent project deletion. Each work item write checks the parent state in a repeatable-read transaction so a concurrent archive and a work item write are ordered.
+
+### Verification
+
+- `dotnet test Foundry.slnx --disable-build-servers` passed 175 tests (44 Domain, 37 Application, and 94 integration). The SQL Server tests covered persistence, project scoping, combined filters, input rejection, unchanged data after rejected writes, all three writes racing with archiving, and cascade deletion.
+- `dotnet build Foundry.slnx --no-restore --disable-build-servers` succeeded with zero warnings and errors.
+- `npm run build` succeeded. `npm test -- --watch=false` passed 38 tests, including the shared form and type change, filter retention after editing and deletion, cancel, and archived read-only behavior.
+- Headless Chrome exercised the Angular build through a loopback proxy against the real API and a disposable SQL Server database at 360 px. It verified creation, type labels, editing, persistence after browser reload, combined filters, Escape from deletion confirmation, deletion, archived read-only controls, and return to Projects after permanent project deletion.
+- The live Development OpenAPI document exposed the work item routes, priority filtering, textual priority values, and the expected creation and deletion response statuses.
+
+### Follow-up
+
+- Apply `AddWorkItems` explicitly to any development database that predates this increment.
+- Classification, dependencies, and the remaining prototype fields are tracked in the roadmap backlog.
 
 ---
 
