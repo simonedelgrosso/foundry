@@ -67,7 +67,7 @@ dotnet test Foundry.slnx --collect:"XPlat Code Coverage" --settings coverage.run
 - Never run destructive database operations against development or production data. Integration tests must use dedicated, isolated test databases.
 - Use fresh coverage reports from all test projects; avoid double counting overlapping source lines. Generated OpenAPI files under `obj` are excluded; EF migrations remain included.
 - Use the existing `ConnectionStrings:FoundryDatabase` configuration key. Never commit secrets, credentials, tokens or private data; do not print them in logs or responses.
-- Authentication, authorization and demo isolation are not yet implemented. Do not expose the API publicly or treat CORS or hidden UI controls as access control.
+- The private API requires a local owner session. Follow ADR-007 for provisioning, recovery, and deployment. Keep server-side authorization on private reads and writes. The planned demo uses fictional browser-only data.
 
 ## Git and change control
 
@@ -84,4 +84,4 @@ For implementation tasks, finish with a concise summary of changes, decisions or
 
 ## Current milestone
 
-Use the [development context](docs/development-context.md) and [roadmap](docs/roadmap.md) for the current milestone. Consult ADR-005/006, inspect the current implementation, and agree with the developer on the scope and API contract before building the next increment.
+Use the [development context](docs/development-context.md) and [roadmap](docs/roadmap.md) for the current milestone. Consult ADR-005, ADR-006 and ADR-007, inspect the current implementation, and agree with the developer on the scope and API contract before building the next increment.

@@ -2,9 +2,9 @@
 
 **Checkpoint:** 2026-12-08
 
-**Milestone:** The project lifecycle and project-scoped task and bug management are available on `main`.
+**Milestone:** The project lifecycle and project-scoped task and bug management are available on `main`. The owner-access increment implements local authentication and server-side authorization.
 
-**Next step:** Agree on the next MVP increment. Owner identity and authorization, protection of private endpoints, and isolation of the read-only demo remain open.
+**Next step:** Design and implement the interactive browser-only demo and verify the owner workspace on the selected hosting.
 
 ## Purpose of this document
 
@@ -18,9 +18,9 @@ Goals:
 - Build a genuinely useful tool for managing personal software projects.
 - Learn and practice software architecture, automated testing and deployment.
 - Produce a maintainable portfolio project.
-- Support a private owner account and, eventually, a public read-only demo with separate fictional data. Public registration is not planned.
+- Support a private local owner account and an interactive public demo with fictional data that resets on page refresh. Public registration is outside the scope.
 
-The current vertical slice supports project creation, retrieval, active editing, archiving, restoration and permanent deletion of archived projects.
+The owner-access branch protects the project lifecycle and project-scoped task and bug management with a local owner session.
 
 ## 2. Technology and architecture
 
@@ -28,13 +28,13 @@ The current vertical slice supports project creation, retrieval, active editing,
 |---|---|
 | Backend | C#, .NET 10, ASP.NET Core Web API |
 | Frontend | Angular |
-| Persistence | Entity Framework Core 10.0.15, SQL Server; Azure SQL hosting candidate |
+| Persistence | Entity Framework Core 10.0.15 and SQL Server |
 | Testing | xUnit; Moq for unit tests and HTTP fault injection; SQL Server Testcontainers; WebApplicationFactory for HTTP integration tests |
 | Architecture | Lightweight Clean Architecture, single deployable backend |
 | Source control | Git and GitHub, single repository |
-| Frontend hosting | GitHub Pages (planned) |
-| Backend hosting | Azure Container Apps Consumption (candidate, not finalized) |
-| Database hosting | Azure SQL Database free tier (candidate, not finalized) |
+| Frontend hosting | GitHub Pages, default HTTPS hostname |
+| Backend hosting | MonsterASP.NET, default HTTPS hostname |
+| Database hosting | Hosted SQL Server setup pending |
 
 Use personal cloud resources rather than employer-provided credits for production hosting. Hosting costs and configuration remain to be evaluated.
 
@@ -61,7 +61,8 @@ foundry/
 │   │   ├── 003-application-layer-design.md
 │   │   ├── 004-persistence-and-integration-testing.md
 │   │   ├── 005-rest-api-design-and-error-handling.md
-│   │   └── 006-angular-client-architecture-and-theming.md
+│   │   ├── 006-angular-client-architecture-and-theming.md
+│   │   └── 007-owner-authentication.md
 │   ├── development-context.md
 │   ├── development-log.md
 │   └── roadmap.md
@@ -219,7 +220,7 @@ Task<bool> TryDeleteArchivedAsync(int id, CancellationToken cancellationToken = 
 ### Established design (ADR-004, approved 2026-11-28)
 
 - EF Core with the SQL Server provider; persistence-specific configuration stays outside Domain and Application.
-- `FoundryDbContext` exposes `DbSet<Project> Projects` and applies `ProjectConfiguration` in `OnModelCreating`.
+- `FoundryDbContext` derives from `IdentityDbContext<IdentityUser>` and maps projects, work items, Identity records, and owner sessions.
 - `ProjectConfiguration` uses the Fluent API: identity primary key, required Name (maximum 255), required Description (no additional maximum), required Category and IsArchived. Category is stored as an integer.
 - `ProjectRepository` implements `IProjectRepository`; constructor guards a null context.
 - `AddAsync` adds the entity and awaits `SaveChangesAsync(cancellationToken)` before returning. SQL Server generates the ID.
@@ -255,7 +256,7 @@ Add-Migration InitialCreate -Project Foundry.Infrastructure -StartupProject Foun
 Update-Database -Project Foundry.Infrastructure -StartupProject Foundry.Api -Args '--environment Development'
 ```
 
-The initial migration already exists; the first command is historical, not an instruction to recreate it. Production hosting, secrets and migration deployment remain open.
+The first command above documents the original migration. The owner-access branch also includes `20261208181903_AddOwnerAuthentication`. Apply outstanding migrations explicitly before provisioning the owner. Hosted configuration and deployment verification are pending.
 
 ### Persistence integration testing
 
@@ -382,7 +383,7 @@ The accepted client decisions are recorded in [ADR-006](decisions/006-angular-cl
 
 The root Angular route renders the standalone Projects page. The feature owns typed API contracts, an `HttpClient` service, list state and the shared project dialog. A `switchMap` pipeline cancels superseded GETs. A successful POST refreshes the current filter and switches `Archived` to `Active` so the new project can be seen. Creation confirmation and list errors have separate UI states.
 
-Each project card is a single link to `/projects/:id` and previews up to three lines of the project description. The detail page displays the complete description and uses the same status badge as the list. It reads the route ID and validates it before calling `ProjectsApi`. It renders loading, invalid ID, missing project and general error states. A general error can be retried for the current ID and a route ID change cancels a pending request. The **← Projects** link opens the root list with its default `All` filter.
+Each project card links to the hash route `#/projects/:id` and previews up to three lines of the project description. The detail page displays the complete description and uses the same status badge as the list. It reads the route ID and validates it before calling `ProjectsApi`. It renders loading, invalid ID, missing project and general error states. A general error can be retried for the current ID and a route ID change cancels a pending request. The **← Projects** link opens the root list with its default `All` filter.
 
 Active project details offer **Edit project**. The dialog shares the creation form and preloads the three editable fields. A successful save replaces the detail with the PUT response. Cancel discards the draft. If a save reports that the project is missing or archived, closing the dialog refreshes the detail.
 
@@ -395,7 +396,9 @@ The list and detail use the same application container, which caps the content w
 
 The project detail renders `ProjectWorkItems`, with server-side status and priority filtering, a shared form, an archived read-only view, and deletion confirmation. The form labels the shared description field **Steps to reproduce** for bugs.
 
-The portfolio will eventually link from a project case study to a read-only demo. The owner workspace and demo can share the client presentation. Server-side authorization and data isolation are prerequisites for publishing them.
+The owner workspace starts at an Angular sign-in page and protects project routes. The API validates its SQL-backed owner session on every protected request. The interactive `owner set-password` command lets the owner choose or change the username, provisions or recovers the same account, and invalidates earlier sessions after a reset. See [ADR-007](decisions/007-owner-authentication.md) and the [local setup](../README.md#local-development).
+
+The portfolio will link to an interactive demo that reuses the client UI. Its data and mutations will stay in browser memory. A page refresh will restore the fictional dataset. Demo network isolation remains to be verified after implementation.
 
 ## 10. Collaboration and learning preferences
 

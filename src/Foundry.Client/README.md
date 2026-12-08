@@ -13,6 +13,8 @@ npm start
 
 Open `http://localhost:4200/`. The client reloads when source files change. Its development proxy forwards `/api/**` requests to `http://localhost:5204`.
 
+Choose the owner username and password with the [repository setup guide](../../README.md#local-development) before signing in. The session is kept in memory and a page refresh requires another sign-in.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
@@ -36,6 +38,12 @@ npm run build
 ```
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+
+## Production build
+
+Set the `foundry-api-origin` meta tag in the generated `index.html` to the MonsterASP.NET HTTPS origin, with no trailing slash or path. An empty value uses relative API URLs on loopback. Outside loopback, the client requires an explicit API origin before sending sign-in requests. This origin is public configuration.
+
+For a GitHub Pages project site, build with its repository path as the base href, for example `npm run build -- --base-href /foundry/`. Publish the generated browser output. URLs such as `/foundry/#/projects/42` use the static entry page and resume after sign-in.
 
 ## Running unit tests
 

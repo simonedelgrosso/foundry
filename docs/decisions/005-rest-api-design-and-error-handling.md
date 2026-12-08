@@ -98,7 +98,7 @@ Known documentation limitations include the allowed project and work item filter
 
 Use `Microsoft.AspNetCore.Mvc.Testing`, `WebApplicationFactory<Program>` and a public partial `Program` declaration. Reuse the SQL Server fixture described in ADR-004, exposing a database-specific connection string. Override `ConnectionStrings:FoundryDatabase` through test configuration. Each controller test uses a unique migrated database and its own host/client; dispose host/client before deleting the database. Verify actual persistence through independent contexts. Seed GET scenarios directly through EF Core rather than through POST. Do not depend on result ordering.
 
-Test centralized exception handling separately using a Production test host and Moq fault injection: replace only `IProjectRepository` through `WithWebHostBuilder` and `ConfigureTestServices`. Send valid requests, verify repository invocation and the actual HTTP error contract, including non-disclosure of internal error details. These tests do not require SQL Server.
+Test centralized exception handling separately using a Production test host and Moq fault injection: register the test owner authentication scheme and replace `IProjectRepository` through `WithWebHostBuilder` and `ConfigureTestServices`. Send valid requests, verify repository invocation and the actual HTTP error contract, including non-disclosure of internal error details. These tests do not require SQL Server.
 
 The read-only detail integration tests verify responses for both archive states, invalid and missing IDs, and following the creation response's `Location` to retrieve the persisted project.
 
@@ -124,7 +124,9 @@ The initial HTTP contract is explicit and exercised through the real ASP.NET Cor
 
 For the initial API increment, the developer reported 98 passing tests (49 unit, 49 integration), with integration tests taking approximately 34 seconds. The baseline Cobertura reports excluding `obj` measured 352/356 lines (98.88%) and 32/34 branches (94.12%). `ProjectsController` and `GlobalExceptionHandler` both had full measured line and branch coverage at that checkpoint. The baseline gaps were configuration and constructor guards and the initial migration rollback.
 
-The initial API increment was verified locally and merged into `main` on 2026-11-29. The development log records verification for [permanent project deletion](../development-log.md#2026-12-06--permanent-project-deletion) and [project work items](../development-log.md#2026-12-08--project-work-items). Authentication, authorization, demo isolation, CORS, and production configuration remain outside the implemented API scope. Do not expose private data or write endpoints publicly before access controls are implemented.
+The initial API increment was verified locally and merged into `main` on 2026-11-29. The development log records verification for [permanent project deletion](../development-log.md#2026-12-06--permanent-project-deletion) and [project work items](../development-log.md#2026-12-08--project-work-items).
+
+[ADR-007](007-owner-authentication.md) adds bearer-protected reads and writes. Protected requests without a valid session return 401 and the `WWW-Authenticate: Bearer` header. `POST /api/auth/login` accepts `username` and `password` as JSON and returns an access token on success, 400 on invalid input, 401 on a rejected login, or 429 on rate limiting. `POST /api/auth/logout` revokes the active session and returns 204. The API sends `Cache-Control: no-store` for these responses and the protected API routes.
 
 ## Related decisions
 

@@ -582,6 +582,27 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 ---
 
+## 2026-12-08 — Local owner authentication
+
+- Added SQL Server persistence for the ASP.NET Core Identity owner account and opaque, revocable sessions. The API requires a valid session for private reads and writes. The interactive maintenance command provisions the account and recovers access by setting a new password. No registration or public password reset endpoint is provided.
+- Added the Angular sign-in page, project bookmark recovery, logout, session expiry handling, and hash-based routing. GitHub Pages and MonsterASP.NET use separate HTTPS origins. The API supports the configured client origin through CORS.
+- Recorded the interactive browser-only demo direction. Demo mutations will affect fictional records in memory and reset on refresh.
+
+### Verification
+
+- `dotnet build Foundry.slnx --no-restore --disable-build-servers` succeeded with zero warnings and errors. EF reported no pending model changes. The local EF tool is version 10.0.3 and reported the version difference against runtime 10.0.15.
+- `dotnet test Foundry.slnx --disable-build-servers` passed 183 tests (44 Domain, 37 Application, and 102 integration). The SQL Server tests covered anonymous read and write rejection, rejection of cleartext sign-in in Production, account lockout and recovery, expiration, server-side logout and session replay rejection, password reset and revocation, absence of registration, and CORS preflight for allowed and unlisted origins.
+- The Angular production build succeeded with the `/foundry/` base href. Angular passed all 41 tests, including sign-in from a project bookmark, API token scope, redirect after a 401, and rejection of missing API origin outside loopback.
+- Headless Chrome exercised the built client on loopback under `/foundry/` against the real API and a disposable SQL Server database. At 360 px it verified a project bookmark, rejected sign-in, successful sign-in, refresh, re-entry to the same project, and sign-out.
+
+### Follow-up
+
+- Added a configurable username to owner setup and sign-in. Renaming updates the same Identity account and revokes existing sessions when setting its password. The follow-up passed 185 backend and 41 Angular tests and the Angular production build. SQL Server tests verified login with the chosen username, rejection of the former name, and owner record preservation. EF reported no pending model changes.
+- The final sign-in layout passed all 41 Angular tests and the production build. Chrome measured a 24 px title-to-form gap with no horizontal overflow at 1280 px in light mode and 360 px in dark mode.
+- Review and verify deployment on GitHub Pages and MonsterASP.NET before importing real data. Develop the interactive browser-only demo as a separate increment.
+
+---
+
 ## Template for future sessions
 
 *Copy this section under a new date. Avoid recording changes that are already obvious from commits.*

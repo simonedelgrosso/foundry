@@ -180,6 +180,7 @@ public class ExceptionHandlingTests
 
             builder.ConfigureTestServices(services =>
             {
+                TestOwnerAuthentication.Register(services);
                 services.RemoveAll<IProjectRepository>();
 
                 services.AddScoped<IProjectRepository>(

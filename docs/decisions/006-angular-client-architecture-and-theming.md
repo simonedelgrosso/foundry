@@ -29,7 +29,7 @@ Project details include a work item list with local filter selections and server
 
 Use `HttpClient` and explicit TypeScript types for the HTTP contract defined in [ADR-005](005-rest-api-design-and-error-handling.md). The server owns persistence and project filtering. The client performs immediate form validation and presents API validation errors in the form.
 
-Use relative `/api` URLs. In local development, the Angular CLI proxy forwards these requests to the API's loopback HTTP profile at `http://localhost:5204`. The proxy keeps browser requests on the Angular development origin. Production routing and API origin configuration will be decided when the deployment topology is agreed.
+Feature services use relative `/api` URLs. The Angular CLI proxy sends them to the API's loopback HTTP profile at `http://localhost:5204` during development. For deployment, the interceptor prefixes those URLs with the configured HTTPS API origin and attaches the in-memory owner token. Angular uses hash-based routes for GitHub Pages. See [ADR-007](007-owner-authentication.md).
 
 ### UI and portfolio theme
 
@@ -49,7 +49,7 @@ Feature code owns responsive layout and accessible error feedback. Vitest, Angul
 
 The client must follow changes to the HTTP contract when maintaining its TypeScript types. Portfolio design changes may require corresponding token updates in Foundry.
 
-The public demo will use fictional data and server-enforced read-only access. The private workspace will require server-side identity and authorization. The demo and workspace may share client presentation. Identity provider, data isolation design and hosting remain separate decisions.
+The planned public demo will share the client presentation and simulate reads and writes using fictional data in memory. A page refresh resets its state. The private workspace requires server-side owner authorization.
 
 ## Related decisions and verification
 
