@@ -1,6 +1,6 @@
 # Foundry — Roadmap
 
-> **Status:** In progress · **Last updated:** 2026-12-01
+> **Status:** In progress · **Last updated:** 2026-12-06
 >
 > This roadmap defines priorities, **not fixed deadlines**. Features may be revisited after initial hands-on use.
 
@@ -51,7 +51,7 @@ The current prototype stores data in the browser and does not synchronize change
 - [x] Implement the read-only project lookup use case.
 - [x] Implement the active project update use case.
 - [x] Implement project archive and restore use cases.
-- [ ] Implement the remaining project management use cases.
+- [x] Implement the permanent deletion use case.
 - [ ] Implement task management use cases.
 - [ ] Implement bug management use cases.
 
@@ -65,7 +65,7 @@ The current prototype stores data in the browser and does not synchronize change
 - [x] Query active or archived projects by ID.
 - [x] Persist active project edits in a single conditional update.
 - [x] Persist archive and restore transitions with a conditional update.
-- [ ] Extend persistence to support the remaining project management operations.
+- [x] Conditionally delete archived projects in SQL Server.
 - [ ] Implement persistence for tasks, bugs, and their relationships.
 
 ### API
@@ -75,7 +75,7 @@ The current prototype stores data in the browser and does not synchronize change
 - [x] Expose project details by ID and return its URL in the creation response.
 - [x] Expose active project editing with validation and archived-project conflicts.
 - [x] Expose archive and restore endpoints with transition conflicts.
-- [ ] Implement the remaining project management endpoints.
+- [x] Expose permanent deletion for archived projects.
 - [ ] Create, update, complete, and list tasks by project.
 - [ ] Record and manage bugs by project.
 - [x] Input validation, HTTP status codes, centralized error handling, and preliminary OpenAPI verification for creation and retrieval.
@@ -83,7 +83,7 @@ The current prototype stores data in the browser and does not synchronize change
 
 ### Frontend
 
-The Angular create/list, detail and active editing flows are merged into `main`. Archive and restore are implemented on `feature/project-archiving`.
+The Angular create/list, detail, editing, archive and restore flows are merged into `main`. Permanent deletion is implemented on `feature/project-deletion`.
 
 #### Initial project vertical slice
 
@@ -104,7 +104,7 @@ The Angular create/list, detail and active editing flows are merged into `main`.
 #### Remaining MVP functionality
 
 - [x] Implement project archiving and restoration.
-- [ ] Implement project deletion.
+- [x] Implement project deletion with confirmation on archived details.
 - [ ] Implement task management screens.
 - [ ] Implement bug management screens.
 - [ ] Implement additional filters, including priority where applicable.
@@ -129,6 +129,7 @@ The Angular create/list, detail and active editing flows are merged into `main`.
 - [x] Verify read-only project details and return navigation locally through Angular, the API and isolated SQL Server. See the [development log](development-log.md#2026-11-29--read-only-project-details).
 - [x] Verify that project edits persist after a reload and rejected saves preserve all fields. See the [development log](development-log.md#2026-11-30--active-project-editing).
 - [x] Verify archive and restore persistence, filter membership, concurrent duplicates and field preservation. See the [development log](development-log.md#2026-12-01--project-archiving-and-restoration).
+- [x] Verify permanent deletion, filter membership, concurrent requests and rejected deletion after restoration. See the [development log](development-log.md#2026-12-06--permanent-project-deletion).
 - [x] Aggregate backend coverage with generated OpenAPI code excluded.
 - [ ] Integration tests for remaining API endpoints.
 - [ ] Manually verify the complete flow: create a project → add a task/bug → change its status → reload → confirm the data is still there.

@@ -1,10 +1,10 @@
 # Foundry — Development Context
 
-**Checkpoint:** 2026-12-01
+**Checkpoint:** 2026-12-06
 
-**Milestone:** Project archiving and restoration are implemented on `feature/project-archiving`. Create/list, details and active editing are merged into `main` through PR #5, PR #6 and PR #7.
+**Milestone:** Permanent project deletion is implemented on `feature/project-deletion`. Creation, listing, details, editing, archiving and restoration are merged into `main` through PRs #5–#8.
 
-**Next phase:** Review the archive and restore increment. Agree on safeguards and the HTTP contract before implementing permanent deletion.
+**Next phase:** Review the permanent deletion increment, then agree on the task and bug model, including its relationship with the project lifecycle.
 
 ## Purpose of this document
 
@@ -20,7 +20,7 @@ Goals:
 - Produce a maintainable portfolio project.
 - Support a private owner account and, eventually, a public read-only demo with separate fictional data. Public registration is not planned.
 
-The current vertical slice supports project creation, retrieval, active editing, archiving and restoration.
+The current vertical slice supports project creation, retrieval, active editing, archiving, restoration and permanent deletion of archived projects.
 
 ## 2. Technology and architecture
 
@@ -105,7 +105,7 @@ Domain rules:
 - Archived projects cannot be edited. Associated activities must eventually also be read-only until restoration.
 - Archiving an already archived project or restoring an active project raises `InvalidOperationException`.
 - Restoring a project enables editing again.
-- Permanent deletion is conceptually distinct from archiving and should remove associated data; it is not implemented.
+- Permanent deletion requires an archived project. Associated data must be removed when those relationships are introduced.
 - Technology/platform tags may be added later; not part of the current slice.
 
 Future backlog entities (tasks, bugs, notes, feature evaluations) are not finalized. A unified Issue model for tasks and bugs was discussed, but no decision or implementation should be assumed.
@@ -146,6 +146,9 @@ Foundry.Application/
     │   ├── ArchiveProjectUseCase.cs
     │   ├── ArchiveStateResult.cs
     │   └── RestoreProjectUseCase.cs
+    ├── DeleteProject/
+    │   ├── DeleteProjectResult.cs
+    │   └── DeleteProjectUseCase.cs
     ├── Dtos/ProjectDto.cs
     └── Filters/ProjectStatusFilter.cs
 ```
@@ -162,6 +165,7 @@ Task<IReadOnlyList<Project>> GetProjectsAsync(
 Task<Project?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 Task<bool> TryUpdateActiveAsync(Project project, CancellationToken cancellationToken = default);
 Task<bool> TrySaveArchiveStateAsync(Project project, CancellationToken cancellationToken = default);
+Task<bool> TryDeleteArchivedAsync(int id, CancellationToken cancellationToken = default);
 ```
 
 `AddAsync` means actual successful persistence, not just attaching an entity to the EF Core change tracker. Upon successful completion, the generated identifier is available on the supplied instance. The repository does not construct the domain entity.
@@ -203,6 +207,10 @@ Task<bool> TrySaveArchiveStateAsync(Project project, CancellationToken cancellat
 
 - Validate the ID and call the corresponding domain transition. A successful conditional write changes only `IsArchived`. Missing projects and invalid transitions have distinct results.
 
+### DeleteProjectUseCase
+
+- Validates the ID and attempts conditional deletion. If no row is deleted, it looks up the ID to distinguish a missing project from a conflict.
+
 ## 5. Infrastructure layer
 
 ### Established design (ADR-004, approved 2026-11-28)
@@ -215,6 +223,7 @@ Task<bool> TrySaveArchiveStateAsync(Project project, CancellationToken cancellat
 - `GetProjectsAsync` uses `AsNoTracking`, applies All/Active/Archived filtering in SQL, throws `ArgumentOutOfRangeException` for unsupported filters, and materializes with `ToListAsync(cancellationToken)`.
 - `TryUpdateActiveAsync` uses one `ExecuteUpdateAsync` call to replace the three editable fields for the matching active row and reports whether it was updated.
 - `TrySaveArchiveStateAsync` uses one `ExecuteUpdateAsync` call to change only `IsArchived` for the matching project in the required starting state. The existing schema supports both transitions.
+- `TryDeleteArchivedAsync` uses one `ExecuteDeleteAsync` call restricted to the matching ID with `IsArchived` set. The current schema has only projects and requires no new migration.
 - No sorting guarantee, pagination, generic repository or explicit Unit of Work.
 - Api is the composition root: `AddDbContext` with `UseSqlServer`, scoped repository and use cases. Controllers must depend on Application rather than access the database directly.
 
@@ -261,6 +270,7 @@ The initial migration already exists; the first command is historical, not an in
 - GET `/api/projects/{id}`: returns the same API `ProjectDto` for an active or archived project. MVC validates the route ID as a positive `int` and returns 400 with `ValidationProblemDetails` for invalid IDs. A valid ID without a match returns 404 with `ProblemDetails`.
 - PUT `/api/projects/{id}` requires name, description and a textual category. It returns the saved project with 200, validation details with 400, or Problem Details with 404 for a missing project and 409 for an archived project. Domain validates the full edit before assigning fields. A single conditional SQL update persists the edit while the project is active.
 - POST `/api/projects/{id}/archive` and POST `/api/projects/{id}/restore` take no body. A successful transition returns 204. Invalid IDs return 400, missing projects return 404, and invalid transitions return 409.
+- DELETE `/api/projects/{id}` takes no body. An archived project is permanently deleted with 204. Invalid IDs return 400, missing projects return 404 and active projects return 409.
 - API DTOs separate from Application DTOs. `CreateProjectRequestDto` uses nullable properties with required annotations; shared `ProjectDto` contains Id, Name, Description, Category, IsArchived. JSON camelCase; textual enum names; numeric JSON enum values rejected.
 - Configure both MVC JSON and HTTP JSON options with `JsonStringEnumConverter(allowIntegerValues: false)`; latter corrected the OpenAPI enum schema.
 - `GlobalExceptionHandler` translates only `DomainValidationException` and `ApplicationValidationException` to 400 ValidationProblemDetails (`Validation failed`, parameter name or empty key). MVC input validation and invalid query filters also return validation details. Generic exceptions fall back to 500 ProblemDetails; no sensitive internal details in Production.
@@ -274,6 +284,11 @@ The initial migration already exists; the first command is historical, not an in
 - `ExceptionHandlingTests` replaces the repository with Moq via ConfigureTestServices and WithWebHostBuilder in Production. Valid POST triggers controlled exceptions; asserts error response and repository invocation. No database required.
 
 ## 7. Tests and verification
+
+### Permanent project deletion verification
+
+- The .NET build succeeded with zero warnings and errors. All 161 backend tests passed, including 87 SQL Server integration tests.
+- The Angular production build succeeded and all 35 Angular tests passed. See the [development log](development-log.md#2026-12-06--permanent-project-deletion) for commands and acceptance checks.
 
 ### Project archiving and restoration verification
 
@@ -349,7 +364,7 @@ reportgenerator "-reports:tests/**/coverage.cobertura.xml" "-targetdir:CoverageR
 - All repository documentation, source code identifiers, comments, commits and PRs are in English.
 - Update `docs/development-log.md`, `docs/roadmap.md` and relevant ADRs at meaningful increments. Do not create an ADR for every small implementation detail.
 
-Merged work includes the initial Project Domain, Application use cases, Infrastructure, REST API, Angular create/list (PR #5), project details (PR #6) and active editing (PR #7). Archiving and restoration are on `feature/project-archiving`. Repository-wide agent instructions are maintained in `AGENTS.md`.
+Merged work includes the initial Project Domain, Application use cases, Infrastructure, REST API, Angular create/list (PR #5), details (PR #6), active editing (PR #7), and archiving and restoration (PR #8). Permanent deletion is on `feature/project-deletion`. Repository-wide agent instructions are maintained in `AGENTS.md`.
 
 ## 9. Angular project vertical slice
 
@@ -363,10 +378,12 @@ Active project details offer **Edit project**. The dialog shares the creation fo
 
 Active details offer **Archive project** with confirmation. Archived details offer **Restore project** directly. The detail refreshes after a successful transition or a conflict and displays the actions appropriate to the persisted status.
 
+Archived details offer **Delete permanently** with a native confirmation dialog. Success returns to the `All` list and announces the deletion. A missing project or a conflict refreshes the detail.
+
 For local development, Angular proxies `/api/**` to the API HTTP profile at `http://localhost:5204`. The dialog uses native `<dialog>` and typed Reactive Forms. Its theme and the responsive list use a small subset of the portfolio's styles. The browser selects the light or dark palette from its color scheme preference.
 The list and detail use the same application container, which caps the content width at 70 rem.
 
-The portfolio will eventually link from a project case study to a read-only demo. The owner workspace and demo can share the client presentation. Server-side authorization and data isolation are prerequisites for publishing them. Remaining project operations, tasks and bugs follow the roadmap.
+The portfolio will eventually link from a project case study to a read-only demo. The owner workspace and demo can share the client presentation. Server-side authorization and data isolation are prerequisites for publishing them. Task and bug management follows the roadmap.
 
 ## 10. Collaboration and learning preferences
 

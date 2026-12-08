@@ -69,5 +69,14 @@ namespace Foundry.Infrastructure.Persistence.Repositories
 
             return affectedRows == 1;
         }
+
+        public async Task<bool> TryDeleteArchivedAsync(int id, CancellationToken cancellationToken = default)
+        {
+            var affectedRows = await _dbContext.Projects
+                .Where(project => project.Id == id && project.IsArchived)
+                .ExecuteDeleteAsync(cancellationToken);
+
+            return affectedRows == 1;
+        }
     }
 }

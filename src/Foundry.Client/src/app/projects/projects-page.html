@@ -1,5 +1,5 @@
 <div class="page-heading">
-  <h1 class="page-title">Projects</h1>
+  <h1 #pageHeading class="page-title" tabindex="-1">Projects</h1>
   <button #newProject class="button button-primary" type="button" (click)="openDialog(newProject)">
     New project
   </button>
@@ -24,6 +24,8 @@
 <div role="status" aria-atomic="true">
   @if (createdProject(); as project) {
     <p class="notice success">Project “{{ project.name }}” created.</p>
+  } @else if (projectDeleted()) {
+    <p class="notice success">Project permanently deleted.</p>
   }
 </div>
 

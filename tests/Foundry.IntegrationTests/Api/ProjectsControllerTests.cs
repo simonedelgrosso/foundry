@@ -695,6 +695,94 @@ public class ProjectsControllerTests
         }
     }
 
+    [Fact]
+    public async Task DeleteProject_ConcurrentRequests_RemoveOnlyTheTargetProject()
+    {
+        var (active, archived) = await SeedProjectsAsync();
+        var client = _client!;
+        var url = $"/api/projects/{archived.Id}";
+
+        var responses = await Task.WhenAll(client.DeleteAsync(url), client.DeleteAsync(url));
+        using var first = responses[0];
+        using var second = responses[1];
+
+        var deleted = Assert.Single(responses, response => response.StatusCode == HttpStatusCode.NoContent);
+        Assert.Empty(await deleted.Content.ReadAsByteArrayAsync());
+        var missing = Assert.Single(responses, response => response.StatusCode == HttpStatusCode.NotFound);
+        Assert.Equal("application/problem+json", missing.Content.Headers.ContentType?.MediaType);
+        var problem = await missing.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal(404, problem?.Status);
+        Assert.Equal("Project not found.", problem?.Title);
+
+        using var detail = await client.GetAsync(url);
+        Assert.Equal(HttpStatusCode.NotFound, detail.StatusCode);
+        var remaining = Assert.Single((await client.GetFromJsonAsync<ProjectDto[]>(
+            "/api/projects?status=All", _jsonOptions))!);
+        Assert.Equal(new ProjectDto(active.Id, active.Name, active.Description, active.Category, false), remaining);
+        Assert.Empty((await client.GetFromJsonAsync<ProjectDto[]>("/api/projects?status=Archived", _jsonOptions))!);
+    }
+
+    [Fact]
+    public async Task DeleteAndRestore_ConcurrentRequests_OnlyOneSucceeds()
+    {
+        var (_, project) = await SeedProjectsAsync();
+        var client = _client!;
+        var url = $"/api/projects/{project.Id}";
+
+        var responses = await Task.WhenAll(client.DeleteAsync(url), client.PostAsync($"{url}/restore", null));
+        using var deletion = responses[0];
+        using var restoration = responses[1];
+
+        if (deletion.StatusCode == HttpStatusCode.NoContent)
+        {
+            Assert.Equal(HttpStatusCode.NotFound, restoration.StatusCode);
+            using var detail = await client.GetAsync(url);
+            Assert.Equal(HttpStatusCode.NotFound, detail.StatusCode);
+        }
+        else
+        {
+            Assert.Equal(HttpStatusCode.Conflict, deletion.StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, restoration.StatusCode);
+            Assert.Equal(new ProjectDto(project.Id, project.Name, project.Description, project.Category, false),
+                await client.GetFromJsonAsync<ProjectDto>(url, _jsonOptions));
+        }
+    }
+
+    [Fact]
+    public async Task DeleteProject_WhenProjectHasBeenRestored_ReturnsConflictAndPreservesFields()
+    {
+        var (_, project) = await SeedProjectsAsync();
+        var client = _client!;
+        var url = $"/api/projects/{project.Id}";
+        using var restore = await client.PostAsync($"{url}/restore", null);
+        Assert.Equal(HttpStatusCode.NoContent, restore.StatusCode);
+
+        using var response = await client.DeleteAsync(url);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal(409, problem?.Status);
+        Assert.Equal("Cannot delete an active project.", problem?.Title);
+        Assert.Equal(new ProjectDto(project.Id, project.Name, project.Description, project.Category, false),
+            await client.GetFromJsonAsync<ProjectDto>(url, _jsonOptions));
+    }
+
+    [Theory]
+    [InlineData("invalid")]
+    [InlineData("0")]
+    [InlineData("2147483648")]
+    public async Task DeleteProject_WhenIdIsInvalid_ReturnsValidationProblemDetails(string id)
+    {
+        using var response = await _client!.DeleteAsync($"/api/projects/{id}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Equal(400, problem?.Status);
+        Assert.NotEmpty(problem!.Errors["id"]);
+    }
+
     private async Task<(Project Active, Project Archived)> SeedProjectsAsync()
     {
         await using var context =

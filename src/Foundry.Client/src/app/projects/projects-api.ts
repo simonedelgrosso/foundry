@@ -31,4 +31,8 @@ export class ProjectsApi {
   restore(id: number): Observable<void> {
     return this.http.post<void>(`${this.url}/${id}/restore`, null);
   }
+
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`);
+  }
 }

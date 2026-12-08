@@ -535,7 +535,29 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 ### Follow-up
 
-- Review `feature/project-archiving`. Agree on permanent-deletion safeguards and its HTTP contract in a separate increment.
+- Project archiving and restoration were merged into `main` in PR #8 at `9d629e5`.
+
+---
+
+## 2026-12-06 — Permanent project deletion
+
+- Added bodyless `DELETE /api/projects/{id}`. An archived project is removed with 204. The endpoint returns 400 for an invalid ID, 404 for a missing project and 409 for an active project.
+- EF Core deletes the row with one SQL statement restricted by project ID and archived state. The use case looks up the ID only when the delete affects no row. The existing schema supports the deletion.
+- Archived details offer **Delete permanently** with a native confirmation dialog. A successful deletion returns to the `All` list, focuses its heading and announces the result. A 404 or 409 refreshes the current detail.
+- Reviewed the SQL condition, concurrent requests, UI request guards, cancellation, focus and refresh paths.
+
+### Verification
+
+- `dotnet build Foundry.slnx --artifacts-path artifacts/project-deletion --disable-build-servers --no-restore` succeeded with zero warnings and errors.
+- `dotnet test Foundry.slnx --artifacts-path artifacts/project-deletion --disable-build-servers` passed 161 tests (37 Domain, 37 Application and 87 integration). The SQL Server tests covered invalid IDs, concurrent deletes, a concurrent restore, preservation after a conflict, and independent detail and list reads.
+- `npm run build` succeeded. `npm test -- --watch=false` passed all 35 Angular tests on Node 26.0.0. The client tests cover cancellation, busy-state guards, navigation, focus and refresh after a 404 or 409.
+- Headless Chrome exercised the Angular development proxy, local API and a disposable SQL Server database with the existing migration. It verified initial focus on Cancel, Escape without a DELETE and focus restoration at 360 px in both themes, a single confirmed DELETE, return to `All` with focus and feedback, and the missing detail after a list reload. Independent API reads confirmed the deleted project was absent from both lists and the remaining project was unchanged.
+- The live Development OpenAPI document describes the required route ID, the absence of a request body and responses 204, 400, 404, 409 and 500.
+
+### Follow-up
+
+- Review `feature/project-deletion`, then define the task and bug model and its lifecycle rules.
+- When dependent records are introduced, verify that deleting the project also removes them. Coverage figures were not refreshed in this increment.
 
 ---
 

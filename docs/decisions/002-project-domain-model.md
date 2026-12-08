@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-24
-- **Last updated:** 2026-12-01
+- **Last updated:** 2026-12-06
 - **Scope:** Foundry.Domain, project-related application use cases
 
 ## Context
@@ -47,7 +47,7 @@ Tags are outside the scope of the initial MVP. Their domain model, persistence, 
 - Archiving an already archived project or restoring an active project is an invalid transition and raises `InvalidOperationException`; these operations are not no-ops. The project state remains unchanged when the transition fails.
 - An **archived** project remains readable but **cannot be modified** until it is restored.
 - The read-only restriction also applies to **activities belonging to an archived project**: creating, updating, or deleting those activities must be rejected while the project is archived.
-- A project may be **permanently deleted**. Permanent deletion also removes its associated data, including activities. This is distinct from archiving.
+- A project may be **permanently deleted** only while archived. Permanent deletion also removes its associated data, including activities. The client requires explicit confirmation from the archived project detail.
 
 The archive restriction is a business rule, not just a disabled control in the Angular UI. It must be enforced by the backend across relevant use cases.
 
@@ -117,14 +117,13 @@ Rejected. Archived projects and their activities are read-only until restored, w
 - Each individual modification validates its inputs before assigning the new value; a rejected modification leaves the existing property unchanged.
 - Whitespace-only input is invalid for required text fields.
 - Domain unit tests cover creation validation, updates, archive/restore transitions (including redundant transitions), and rejected changes to archived projects. Database-generated identity is verified through integration tests. Tests for associated activities and cascade deletion remain deferred.
-- EF Core mapping is documented in ADR-004. ADR-005 covers the creation, retrieval, editing, archive and restore contracts. SQL cascade behavior for permanent deletion remains open.
+- EF Core mapping is documented in ADR-004. ADR-005 covers the project API, including permanent deletion. The current schema contains projects only. The deletion behavior for dependent rows must be tested when their relationships are introduced.
 
 ## Open questions (non-blocking for the first Project implementation)
 
-1. **Permanent deletion safeguards:** Should deletion require an explicit confirmation step or other safeguard in the client? (The requirement to delete associated data is already decided.)
-2. **Related content beyond activities:** As notes and feature evaluations are modeled, define whether their records are also read-only during archiving and deleted with the project. The general intent is that archived projects are read-only and permanently deleted projects leave no associated data, but their precise relationships have not been designed yet.
-3. **Description length and normalization:** No maximum description length or specific normalization policy has been agreed upon. Do not invent one without a concrete need.
-4. **Future tagging:** Define tag identity, normalization, uniqueness, reuse, and project associations when tagging enters the roadmap for implementation.
+1. **Related content beyond activities:** As notes and feature evaluations are modeled, define whether their records are also read-only during archiving and deleted with the project. The general intent is that archived projects are read-only and permanently deleted projects leave no associated data, but their precise relationships have not been designed yet.
+2. **Description length and normalization:** No maximum description length or specific normalization policy has been agreed upon. Do not invent one without a concrete need.
+3. **Future tagging:** Define tag identity, normalization, uniqueness, reuse, and project associations when tagging enters the roadmap for implementation.
 
 These questions do not prevent testing of the initial `Project` entity. Record subsequent decisions or amendments as the relevant use cases are added.
 

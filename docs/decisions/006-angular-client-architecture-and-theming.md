@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
-- **Last updated:** 2026-12-01
+- **Last updated:** 2026-12-06
 - **Scope:** Foundry.Client
 
 ## Context
@@ -20,6 +20,8 @@ The list owns the selected filter and list state. Angular signals expose UI stat
 The shared dialog uses typed Reactive Forms and prevents duplicate submissions while a POST or PUT is pending. Only active details offer **Edit project**. Editing prefills the form, and a successful PUT replaces the displayed details with the response. Cancel discards the draft. Closing the dialog after a 404 or 409 refreshes the detail. The detail and the dialog own their state.
 
 Active details offer **Archive project** with a native confirmation dialog. Archived details offer **Restore project** directly. While a transition is pending, the detail blocks duplicate submissions and editing. Success and conflicts refresh the current detail. If the refresh fails, **Retry** repeats the GET. The detail announces the outcome and updates the available actions from the refreshed project.
+
+Archived details also offer **Delete permanently**. The native confirmation dialog names the project, explains that deletion is irreversible, and initially focuses **Cancel**. Cancel and Escape return focus to the trigger. Pending deletion blocks duplicate requests and restoration. A successful DELETE replaces the detail route with the `All` list, focuses the list heading, and announces the result for that navigation. A 404 or 409 refreshes the detail and a refresh retry sends only a GET.
 
 ### HTTP integration
 

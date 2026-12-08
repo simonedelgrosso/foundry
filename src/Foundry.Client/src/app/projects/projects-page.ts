@@ -1,6 +1,6 @@
-import { Component, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { ProjectDialog } from './project-dialog';
 import { ProjectDto, ProjectStatusFilter, projectStatusFilters } from './project-contracts';
@@ -20,11 +20,13 @@ const loading: ListState = { kind: 'loading' };
 export class ProjectsPage {
   private readonly api = inject(ProjectsApi);
   private readonly dialog = viewChild.required(ProjectDialog);
+  private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('pageHeading');
   private readonly requests = new Subject<ProjectStatusFilter>();
 
   protected readonly filters = projectStatusFilters;
   protected readonly status = signal<ProjectStatusFilter>('All');
   protected readonly createdProject = signal<ProjectDto | null>(null);
+  protected readonly projectDeleted = signal(false);
   protected readonly list = toSignal(
     this.requests.pipe(
       startWith(this.status()),
@@ -38,6 +40,15 @@ export class ProjectsPage {
     ),
     { initialValue: loading },
   );
+
+  constructor() {
+    if (inject(Router).currentNavigation()?.extras.info === 'project-deleted') {
+      afterNextRender(() => {
+        this.heading().nativeElement.focus();
+        this.projectDeleted.set(true);
+      });
+    }
+  }
 
   protected selectStatus(status: ProjectStatusFilter): void {
     if (status === this.status()) {
@@ -53,6 +64,7 @@ export class ProjectsPage {
 
   protected openDialog(trigger: HTMLButtonElement): void {
     this.createdProject.set(null);
+    this.projectDeleted.set(false);
     this.dialog().open(trigger);
   }
 
