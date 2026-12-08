@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
-- **Last updated:** 2026-12-01
+- **Last updated:** 2026-12-06
 - **Scope:** Foundry.Api and HTTP integration testing
 
 ## Context
@@ -23,6 +23,7 @@ Use ASP.NET Core controllers with `[ApiController]` and the route `api/projects`
 | `PUT /api/projects/{id}` | Positive `int` route ID and all three editable fields | `200 OK`, updated `ProjectDto` |
 | `POST /api/projects/{id}/archive` | Positive `int` route ID | `204 No Content` |
 | `POST /api/projects/{id}/restore` | Positive `int` route ID | `204 No Content` |
+| `DELETE /api/projects/{id}` | Positive `int` route ID | `204 No Content` |
 
 The creation request contains `name`, `description`, and `category`. All are required; name and description must not be blank, name has a maximum length of 255, and category must be valid. Nullable request DTO properties and data annotations allow missing/null values to be rejected by automatic MVC validation. Domain invariants remain authoritative.
 
@@ -44,6 +45,12 @@ The archive and restore endpoints take no request body. They use the existing ro
 
 The dedicated use cases call the domain transition methods. The repository changes only `IsArchived` in a single update conditioned on the project ID and its required starting state. If the update affects no row, a new lookup distinguishes a missing project from a conflict. The detail and status-filtered list endpoints reflect the persisted state. Archived projects remain readable and reject edits until restored.
 
+### Permanent project deletion
+
+DELETE takes no request body and uses the existing route ID validation. An archived project is permanently removed and returns 204. A missing project returns 404, including a retry after successful deletion. An active project returns 409.
+
+The use case attempts a single SQL delete restricted to the project ID and archived state. If no row is deleted, it looks up the ID to distinguish 404 from 409. A restore that completes first prevents deletion. When deletion completes first, restoration finds no project.
+
 ### Status filtering
 
 Accept `All`, `Active`, and `Archived` case-insensitively. An absent `status` defaults to `All`; explicitly empty, whitespace-only, numeric, unknown, and comma-separated values are rejected with 400. Validate the textual query parameter against enum names before parsing into the Application filter. JSON enum converters do not govern query binding. Filtering remains in the persistence query.
@@ -60,6 +67,7 @@ Use automatic MVC validation for malformed JSON and invalid request DTOs, and `V
 | An archived project cannot accept an edit | 409, ProblemDetails with title `Cannot modify an archived project.` |
 | An archive request conflicts with the project state | 409, ProblemDetails with title `Cannot archive an archived project.` |
 | A restore request conflicts with the project state | 409, ProblemDetails with title `Cannot restore an active project.` |
+| A delete request targets an active project | 409, ProblemDetails with title `Cannot delete an active project.` |
 | Unexpected exception | 500, generic ProblemDetails via middleware |
 
 The custom validation exceptions derive from `ArgumentException` (ADR-002 and ADR-003). The handler uses the parameter name as the error key, or an empty key when absent, and preserves the validation message. Generic argument errors, null guards and invalid operation errors are not automatically classified as client validation failures. Unexpected error details must not be disclosed in Production. Error-key normalization is deferred until justified.
@@ -81,6 +89,8 @@ The read-only detail integration tests verify responses for both archive states,
 The edit integration tests use independent GET requests to compare all project fields after successful and rejected PUT requests. A repository test verifies the conditional write when a project is archived after the edit reads it.
 
 The archive and restore integration tests cover invalid and missing IDs, concurrent duplicate requests, and persisted details and list membership. A repository test verifies that a pending archive preserves a newer edit and rejects a second transition based on the previous state.
+
+The deletion integration tests cover invalid IDs, concurrent deletion and restoration, duplicate deletes, field preservation after a conflict, and independent reads of the detail and filtered lists.
 
 ## Alternatives considered
 
