@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-21
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-12-08
 - **Scope:** Foundry — code architecture
 
 ## Context
@@ -32,7 +32,8 @@ foundry/
 │   ├── decisions/
 │   ├── development-log.md
 │   └── roadmap.md
-└── .github/workflows/
+└── .github/
+    └── pull-request-template.md
 ```
 
 ### Responsibilities

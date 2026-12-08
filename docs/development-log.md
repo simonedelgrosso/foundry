@@ -6,9 +6,9 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 
 ## Current status
 
-- **Phase:** Initial project vertical slice implemented and verified locally
-- **Current goal:** Review the Angular increment on `feature/project-client`
-- **Next goal:** Agree on the next project management increment
+- **Phase:** Project lifecycle implemented and verified locally through permanent deletion
+- **Latest merge:** Permanent project deletion merged into `main` in PR #9 (`5ab8bf7`) on 2026-12-08
+- **Next goal:** Choose between task and bug management and owner-only access
 - **Reference:** [Roadmap](roadmap.md)
 
 ---
@@ -556,7 +556,7 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 ### Follow-up
 
-- Review `feature/project-deletion`, then define the task and bug model and its lifecycle rules.
+- Permanent deletion was merged into `main` in PR #9 (`5ab8bf7`) on 2026-12-08.
 - When dependent records are introduced, verify that deleting the project also removes them. Coverage figures were not refreshed in this increment.
 
 ---

@@ -1,10 +1,10 @@
 # Foundry — Development Context
 
-**Checkpoint:** 2026-12-06
+**Checkpoint:** 2026-12-08
 
-**Milestone:** Permanent project deletion is implemented on `feature/project-deletion`. Creation, listing, details, editing, archiving and restoration are merged into `main` through PRs #5–#8.
+**Milestone:** The project lifecycle is merged into `main`, from creation and listing through editing, archiving, restoration, and permanent deletion. PR #9 (`5ab8bf7`) merged permanent deletion on 2026-12-08.
 
-**Next phase:** Review the permanent deletion increment, then agree on the task and bug model, including its relationship with the project lifecycle.
+**Next increment:** Decide whether to prioritize task and bug management or owner-only access. The task and bug model and the identity and authorization design are still open.
 
 ## Purpose of this document
 
@@ -60,7 +60,8 @@ foundry/
 │   │   ├── 002-project-domain-model.md
 │   │   ├── 003-application-layer-design.md
 │   │   ├── 004-persistence-and-integration-testing.md
-│   │   └── 005-rest-api-design-and-error-handling.md
+│   │   ├── 005-rest-api-design-and-error-handling.md
+│   │   └── 006-angular-client-architecture-and-theming.md
 │   ├── development-context.md
 │   ├── development-log.md
 │   └── roadmap.md
@@ -260,7 +261,7 @@ The initial migration already exists; the first command is historical, not an in
 - `Persistence/ProjectRepositoryTests` implements `IClassFixture<SqlServerFixture>, IAsyncLifetime`; each test uses a unique `FoundryTest_{Guid.NewGuid():N}` database, applies migrations in `InitializeAsync`, and deletes its database in `DisposeAsync`.
 - xUnit manages both lifecycles. Never manually call the fixture's initialization/disposal from the test class. Destructive cleanup must stay confined to dedicated test databases.
 - Write tests verify generated ID and persistence using separate read/write contexts, without calling `SaveChangesAsync` after repository writes. Read tests seed directly through the context, then verify repository results by count, identity and archive state independently of ordering.
-- Repository tests cover connectivity, identity, persistence, listing, lookup and a conditional edit rejected after the stored project is archived.
+- Repository tests cover connectivity, identity, persistence, listing, lookup, a conditional edit rejected after archiving, and a stale archive-state write rejected after a concurrent change. HTTP integration tests cover permanent deletion, including concurrent deletion and restoration.
 
 ## 6. API layer (ADR-005)
 
@@ -364,7 +365,7 @@ reportgenerator "-reports:tests/**/coverage.cobertura.xml" "-targetdir:CoverageR
 - All repository documentation, source code identifiers, comments, commits and PRs are in English.
 - Update `docs/development-log.md`, `docs/roadmap.md` and relevant ADRs at meaningful increments. Do not create an ADR for every small implementation detail.
 
-Merged work includes the initial Project Domain, Application use cases, Infrastructure, REST API, Angular create/list (PR #5), details (PR #6), active editing (PR #7), and archiving and restoration (PR #8). Permanent deletion is on `feature/project-deletion`. Repository-wide agent instructions are maintained in `AGENTS.md`.
+Merged work includes the initial Project Domain, Application use cases, Infrastructure, REST API, Angular create/list (PR #5), details (PR #6), active editing (PR #7), archiving and restoration (PR #8), and permanent deletion (PR #9). Repository-wide agent instructions are maintained in `AGENTS.md`.
 
 ## 9. Angular project vertical slice
 

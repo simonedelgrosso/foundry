@@ -1,6 +1,6 @@
 # Foundry — Roadmap
 
-> **Status:** In progress · **Last updated:** 2026-12-06
+> **Status:** In progress · **Last updated:** 2026-12-08
 >
 > This roadmap defines priorities, **not fixed deadlines**. Features may be revisited after initial hands-on use.
 
@@ -83,7 +83,7 @@ The current prototype stores data in the browser and does not synchronize change
 
 ### Frontend
 
-The Angular create/list, detail, editing, archive and restore flows are merged into `main`. Permanent deletion is implemented on `feature/project-deletion`.
+The Angular create/list, detail, editing, archive, restore, and permanent deletion flows are merged into `main` through PR #9 (`5ab8bf7`).
 
 #### Initial project vertical slice
 

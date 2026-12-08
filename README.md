@@ -6,7 +6,7 @@ Foundry is a personal workspace for collecting ideas, organizing software projec
 
 It builds on *Officina Progetti*, an earlier prototype that stores data in the browser. The main goal is to turn it into a full-stack application with centralized persistence, accessible across devices, and a public read-only demo for the portfolio.
 
-> **Status: In development.** Project creation, listing, details, editing, archiving and restoration are merged into `main`. Permanent deletion is implemented on `feature/project-deletion`. Authentication, demo isolation and deployment are pending.
+> **Status: In development.** Project creation, listing, details, editing, archiving, restoration, and permanent deletion of archived projects are merged into `main` through PR #9. Task and bug management, authentication, authorization, demo isolation, and deployment are pending.
 
 ## Goals
 
@@ -56,7 +56,7 @@ foundry/
 │   ├── development-log.md
 │   └── roadmap.md
 └── .github/
-    └── workflows/
+    └── pull-request-template.md
 ```
 
 Project dependencies:
@@ -218,7 +218,7 @@ The authentication strategy and demo-data isolation mechanism have yet to be def
 
 Foundry is an **early-stage personal project**, intended for private use and as a portfolio showcase. It is not a SaaS product and does not offer registration to external users.
 
-Task and bug modeling is the next product milestone in the [Roadmap](docs/roadmap.md).
+The [Roadmap](docs/roadmap.md) tracks the remaining MVP work. The next increment is open for discussion between task and bug management and owner-only access.
 
 ## License
 

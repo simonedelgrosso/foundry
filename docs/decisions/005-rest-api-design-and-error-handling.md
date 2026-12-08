@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-08
 - **Scope:** Foundry.Api and HTTP integration testing
 
 ## Context
@@ -106,9 +106,9 @@ The initial HTTP contract is explicit and exercised through the real ASP.NET Cor
 
 ## Verification and follow-up
 
-The developer reported 98 passing tests (49 unit, 49 integration), with integration tests taking approximately 34 seconds. Aggregated Cobertura reports excluding `obj` show 352/356 lines (98.88%) and 32/34 branches (94.12%). ProjectsController and GlobalExceptionHandler each have full measured line and branch coverage. Remaining gaps are configuration/constructor guards and the initial migration rollback. No tests are added solely to reach 100%.
+For the initial API increment, the developer reported 98 passing tests (49 unit, 49 integration), with integration tests taking approximately 34 seconds. The baseline Cobertura reports excluding `obj` measured 352/356 lines (98.88%) and 32/34 branches (94.12%). `ProjectsController` and `GlobalExceptionHandler` both had full measured line and branch coverage at that checkpoint. The baseline gaps were configuration and constructor guards and the initial migration rollback.
 
-The API increment was verified locally and merged into main on 2026-11-29. The corresponding feature branch was deleted, as confirmed by the developer. Authentication, authorization, demo isolation, CORS, production configuration, and remaining project endpoints are outside this increment. Do not expose private data or write endpoints publicly before access controls are implemented.
+The initial API increment was verified locally and merged into `main` on 2026-11-29. The [development log](../development-log.md#2026-12-06--permanent-project-deletion) records verification for permanent project deletion, which was merged into `main` in PR #9 on 2026-12-08. Authentication, authorization, demo isolation, CORS, and production configuration remain outside the implemented API scope. Do not expose private data or write endpoints publicly before access controls are implemented.
 
 ## Related decisions
 
