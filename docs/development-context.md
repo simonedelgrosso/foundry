@@ -2,9 +2,9 @@
 
 **Checkpoint:** 2026-12-08
 
-**Milestone:** The project lifecycle is merged into `main`, from creation and listing through editing, archiving, restoration, and permanent deletion. PR #9 (`5ab8bf7`) merged permanent deletion on 2026-12-08.
+**Milestone:** The project lifecycle and project-scoped task and bug management are available on `main`.
 
-**Next increment:** Decide whether to prioritize task and bug management or owner-only access. The task and bug model and the identity and authorization design are still open.
+**Next step:** Agree on the next MVP increment. Owner identity and authorization, protection of private endpoints, and isolation of the read-only demo remain open.
 
 ## Purpose of this document
 
@@ -103,13 +103,15 @@ The constructor receives name, description and category. Properties use private 
 Domain rules:
 - Invalid name, description or category raises `DomainValidationException` (derived from `ArgumentException`) with the relevant parameter name.
 - `UpdateDetails` validates all three values before assigning any field.
-- Archived projects cannot be edited. Associated activities must eventually also be read-only until restoration.
+- Archived projects and their work items are read-only until restoration.
 - Archiving an already archived project or restoring an active project raises `InvalidOperationException`.
 - Restoring a project enables editing again.
-- Permanent deletion requires an archived project. Associated data must be removed when those relationships are introduced.
+- Permanent deletion requires an archived project and removes its work items through the database foreign key.
 - Technology/platform tags may be added later; not part of the current slice.
 
-Future backlog entities (tasks, bugs, notes, feature evaluations) are not finalized. A unified Issue model for tasks and bugs was discussed, but no decision or implementation should be assumed.
+### WorkItem entity
+
+`Foundry.Domain.Models.WorkItem` represents either a `Task` or a `Bug` and belongs to one project. Its title is required and limited to 255 characters. Description and completion criteria are optional. Type can be changed while preserving the description. New items start at `Open` with `Medium` priority by default. The shared states are `Open`, `InProgress`, and `Done`. The priorities are `High`, `Medium`, and `Low`. Transitions between the three states are allowed in either direction.
 
 ## 4. Application layer
 
@@ -224,7 +226,8 @@ Task<bool> TryDeleteArchivedAsync(int id, CancellationToken cancellationToken = 
 - `GetProjectsAsync` uses `AsNoTracking`, applies All/Active/Archived filtering in SQL, throws `ArgumentOutOfRangeException` for unsupported filters, and materializes with `ToListAsync(cancellationToken)`.
 - `TryUpdateActiveAsync` uses one `ExecuteUpdateAsync` call to replace the three editable fields for the matching active row and reports whether it was updated.
 - `TrySaveArchiveStateAsync` uses one `ExecuteUpdateAsync` call to change only `IsArchived` for the matching project in the required starting state. The existing schema supports both transitions.
-- `TryDeleteArchivedAsync` uses one `ExecuteDeleteAsync` call restricted to the matching ID with `IsArchived` set. The current schema has only projects and requires no new migration.
+- `TryDeleteArchivedAsync` uses one `ExecuteDeleteAsync` call restricted to the matching ID with `IsArchived` set. SQL Server cascades the delete to related work items.
+- `WorkItemRepository` scopes reads and writes by project. It reads the parent state in a SQL Server repeatable-read transaction and holds the shared parent lock through each work item write. Archiving, restoration, and project deletion need an exclusive lock on the same row.
 - No sorting guarantee, pagination, generic repository or explicit Unit of Work.
 - Api is the composition root: `AddDbContext` with `UseSqlServer`, scoped repository and use cases. Controllers must depend on Application rather than access the database directly.
 
@@ -243,6 +246,7 @@ Foundry.Infrastructure/
 - Connection string key: `ConnectionStrings:FoundryDatabase`, configured through User Secrets in `Foundry.Api`. Do not commit credentials.
 - SQL Server provider and EF Core Tools version 10.0.15; Tools installed in Api for migration tooling.
 - Initial migration `20261126214859_InitialCreate` generated and applied; schema inspected by the developer. Projects contains int identity Id, nvarchar(255) Name, nvarchar(max) Description, int Category, bit IsArchived; non-null columns and primary key.
+- Migration `20261208153839_AddWorkItems` creates the work item table with an indexed project foreign key and cascade deletion. Apply the migration explicitly before using the work item endpoints.
 - Migrations and model snapshot live in Infrastructure and are version-controlled. Explicit migration execution; no automatic migration on API startup at this stage.
 - Developer prefers Visual Studio Package Manager Console. From the solution, use:
 
@@ -272,6 +276,7 @@ The initial migration already exists; the first command is historical, not an in
 - PUT `/api/projects/{id}` requires name, description and a textual category. It returns the saved project with 200, validation details with 400, or Problem Details with 404 for a missing project and 409 for an archived project. Domain validates the full edit before assigning fields. A single conditional SQL update persists the edit while the project is active.
 - POST `/api/projects/{id}/archive` and POST `/api/projects/{id}/restore` take no body. A successful transition returns 204. Invalid IDs return 400, missing projects return 404, and invalid transitions return 409.
 - DELETE `/api/projects/{id}` takes no body. An archived project is permanently deleted with 204. Invalid IDs return 400, missing projects return 404 and active projects return 409.
+- `WorkItemsController` delegates the five project-scoped operations to dedicated Application use cases. See [ADR-005](decisions/005-rest-api-design-and-error-handling.md#project-work-items) for requests, filters, and error responses.
 - API DTOs separate from Application DTOs. `CreateProjectRequestDto` uses nullable properties with required annotations; shared `ProjectDto` contains Id, Name, Description, Category, IsArchived. JSON camelCase; textual enum names; numeric JSON enum values rejected.
 - Configure both MVC JSON and HTTP JSON options with `JsonStringEnumConverter(allowIntegerValues: false)`; latter corrected the OpenAPI enum schema.
 - `GlobalExceptionHandler` translates only `DomainValidationException` and `ApplicationValidationException` to 400 ValidationProblemDetails (`Validation failed`, parameter name or empty key). MVC input validation and invalid query filters also return validation details. Generic exceptions fall back to 500 ProblemDetails; no sensitive internal details in Production.
@@ -285,6 +290,10 @@ The initial migration already exists; the first command is historical, not an in
 - `ExceptionHandlingTests` replaces the repository with Moq via ConfigureTestServices and WithWebHostBuilder in Production. Valid POST triggers controlled exceptions; asserts error response and repository invocation. No database required.
 
 ## 7. Tests and verification
+
+### Work item verification
+
+- The backend suite passed 175 tests, including 94 SQL Server integration tests. The Angular build and all 38 tests passed. Headless Chrome verified the flow with the API and disposable SQL Server. See the [development log](development-log.md#2026-12-08--project-work-items).
 
 ### Permanent project deletion verification
 
@@ -365,7 +374,7 @@ reportgenerator "-reports:tests/**/coverage.cobertura.xml" "-targetdir:CoverageR
 - All repository documentation, source code identifiers, comments, commits and PRs are in English.
 - Update `docs/development-log.md`, `docs/roadmap.md` and relevant ADRs at meaningful increments. Do not create an ADR for every small implementation detail.
 
-Merged work includes the initial Project Domain, Application use cases, Infrastructure, REST API, Angular create/list (PR #5), details (PR #6), active editing (PR #7), archiving and restoration (PR #8), and permanent deletion (PR #9). Repository-wide agent instructions are maintained in `AGENTS.md`.
+Main includes the initial project vertical slice (PR #5), project details (PR #6), active editing (PR #7), archiving and restoration (PR #8), permanent deletion (PR #9), and project-scoped work item management. Repository-wide agent instructions are maintained in `AGENTS.md`.
 
 ## 9. Angular project vertical slice
 
@@ -384,7 +393,9 @@ Archived details offer **Delete permanently** with a native confirmation dialog.
 For local development, Angular proxies `/api/**` to the API HTTP profile at `http://localhost:5204`. The dialog uses native `<dialog>` and typed Reactive Forms. Its theme and the responsive list use a small subset of the portfolio's styles. The browser selects the light or dark palette from its color scheme preference.
 The list and detail use the same application container, which caps the content width at 70 rem.
 
-The portfolio will eventually link from a project case study to a read-only demo. The owner workspace and demo can share the client presentation. Server-side authorization and data isolation are prerequisites for publishing them. Task and bug management follows the roadmap.
+The project detail renders `ProjectWorkItems`, with server-side status and priority filtering, a shared form, an archived read-only view, and deletion confirmation. The form labels the shared description field **Steps to reproduce** for bugs.
+
+The portfolio will eventually link from a project case study to a read-only demo. The owner workspace and demo can share the client presentation. Server-side authorization and data isolation are prerequisites for publishing them.
 
 ## 10. Collaboration and learning preferences
 

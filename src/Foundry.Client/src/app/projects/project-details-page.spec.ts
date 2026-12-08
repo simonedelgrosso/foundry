@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component, input, output } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -7,6 +8,14 @@ import { routes } from '../app.routes';
 import { ProjectDto } from './project-contracts';
 import { ProjectDetailsPage } from './project-details-page';
 import { ProjectsPage } from './projects-page';
+import { ProjectWorkItems } from './work-items/project-work-items';
+
+@Component({ selector: 'app-project-work-items', template: '' })
+class ProjectWorkItemsStub {
+  readonly project = input.required<ProjectDto>();
+  readonly changingProject = input(false);
+  readonly projectConflict = output<void>();
+}
 
 const project: ProjectDto = {
   id: 38,
@@ -27,6 +36,10 @@ describe('Project details', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
+    TestBed.overrideComponent(ProjectDetailsPage, {
+      remove: { imports: [ProjectWorkItems] },
+      add: { imports: [ProjectWorkItemsStub] },
     });
     http = TestBed.inject(HttpTestingController);
   });

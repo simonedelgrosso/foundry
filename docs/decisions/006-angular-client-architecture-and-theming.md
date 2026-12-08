@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-08
 - **Scope:** Foundry.Client
 
 ## Context
@@ -22,6 +22,8 @@ The shared dialog uses typed Reactive Forms and prevents duplicate submissions w
 Active details offer **Archive project** with a native confirmation dialog. Archived details offer **Restore project** directly. While a transition is pending, the detail blocks duplicate submissions and editing. Success and conflicts refresh the current detail. If the refresh fails, **Retry** repeats the GET. The detail announces the outcome and updates the available actions from the refreshed project.
 
 Archived details also offer **Delete permanently**. The native confirmation dialog names the project, explains that deletion is irreversible, and initially focuses **Cancel**. Cancel and Escape return focus to the trigger. Pending deletion blocks duplicate requests and restoration. A successful DELETE replaces the detail route with the `All` list, focuses the list heading, and announces the result for that navigation. A 404 or 409 refreshes the detail and a refresh retry sends only a GET.
+
+Project details include a work item list with local filter selections and server-side status and priority filtering. The shared form uses **Description** for tasks and **Steps to reproduce** for bugs. A type change retains the existing text. The deletion confirmation names the item and requires a separate action. A successful write refreshes the list using the selected filters. Archived projects show the list in read-only mode. The project deletion confirmation explains that the associated work items are also removed.
 
 ### HTTP integration
 

@@ -18,6 +18,7 @@ import {
 import { ProjectDto } from './project-contracts';
 import { ProjectsApi } from './projects-api';
 import { ProjectDialog } from './project-dialog';
+import { ProjectWorkItems } from './work-items/project-work-items';
 
 type DetailsState =
   | { kind: 'loading' }
@@ -39,7 +40,7 @@ function parseProjectId(value: string | null): number | null {
 
 @Component({
   selector: 'app-project-details-page',
-  imports: [RouterLink, FaIconComponent, ProjectDialog],
+  imports: [RouterLink, FaIconComponent, ProjectDialog, ProjectWorkItems],
   templateUrl: './project-details-page.html',
   styleUrl: './project-details-page.scss',
 })
@@ -99,6 +100,15 @@ export class ProjectDetailsPage {
   }
 
   protected refreshAfterEdit(backLink: HTMLAnchorElement): void {
+    backLink.focus();
+    this.retry();
+  }
+
+  protected refreshAfterWorkItemConflict(backLink: HTMLAnchorElement): void {
+    this.actionFeedback.set({
+      text: 'The project status changed. Review the current status before trying again.',
+      error: true,
+    });
     backLink.focus();
     this.retry();
   }

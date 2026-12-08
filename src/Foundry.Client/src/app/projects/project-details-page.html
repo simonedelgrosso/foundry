@@ -34,7 +34,7 @@
         >
           <h2 id="delete-title">Permanently delete project?</h2>
           <p id="delete-description">
-            “{{ state.project.name }}” will be permanently deleted. This cannot be undone.
+            “{{ state.project.name }}” and all its work items will be permanently deleted. This cannot be undone.
           </p>
           <div class="delete-dialog-actions">
             <button
@@ -127,6 +127,11 @@
     <h2>Description</h2>
     <p class="description">{{ state.project.description }}</p>
   </article>
+  <app-project-work-items
+    [project]="state.project"
+    [changingProject]="changingArchiveState() || deletingProject()"
+    (projectConflict)="refreshAfterWorkItemConflict(backLink)"
+  />
 } @else if (state.kind !== 'loading') {
   <h1 class="page-title">Project details</h1>
 }

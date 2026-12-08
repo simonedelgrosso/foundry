@@ -6,6 +6,7 @@ using Foundry.Application.Projects.DeleteProject;
 using Foundry.Application.Projects.GetProjects;
 using Foundry.Application.Projects.GetProjectById;
 using Foundry.Application.Projects.UpdateProject;
+using Foundry.Application.WorkItems;
 using Foundry.Infrastructure.Persistence;
 using Foundry.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,7 @@ using System.Text.Json.Serialization;
 
     // Repository registration
     builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
+    builder.Services.AddScoped<IWorkItemRepository, WorkItemRepository>();
 
     // Use case registration
     builder.Services.AddScoped<CreateProjectUseCase>();
@@ -34,6 +36,11 @@ using System.Text.Json.Serialization;
     builder.Services.AddScoped<ArchiveProjectUseCase>();
     builder.Services.AddScoped<RestoreProjectUseCase>();
     builder.Services.AddScoped<DeleteProjectUseCase>();
+    builder.Services.AddScoped<GetWorkItemsUseCase>();
+    builder.Services.AddScoped<GetWorkItemUseCase>();
+    builder.Services.AddScoped<CreateWorkItemUseCase>();
+    builder.Services.AddScoped<UpdateWorkItemUseCase>();
+    builder.Services.AddScoped<DeleteWorkItemUseCase>();
 
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
     builder.Services.AddProblemDetails();

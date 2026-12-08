@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-24
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-08
 - **Scope:** Foundry.Domain, project-related application use cases
 
 ## Context
@@ -49,7 +49,11 @@ Tags are outside the scope of the initial MVP. Their domain model, persistence, 
 - The read-only restriction also applies to **activities belonging to an archived project**: creating, updating, or deleting those activities must be rejected while the project is archived.
 - A project may be **permanently deleted** only while archived. Permanent deletion also removes its associated data, including activities. The client requires explicit confirmation from the archived project detail.
 
-The archive restriction is a business rule, not just a disabled control in the Angular UI. It must be enforced by the backend across relevant use cases.
+The archive restriction is a business rule enforced by the backend across relevant use cases.
+
+### Project work items
+
+A project owns zero or more `WorkItem` records. A work item has a required title of up to 255 characters, a mutable type (`Task` or `Bug`), and optional description and completion criteria. Both types share `Open`, `InProgress`, and `Done` with unrestricted transitions, and priorities `High`, `Medium`, and `Low`. Creation starts at `Open` and defaults to `Medium`. Archived projects keep their work items readable. Permanently deleting an archived project also removes its work items.
 
 ### Responsibilities and boundaries
 
@@ -116,8 +120,8 @@ Rejected. Archived projects and their activities are read-only until restored, w
 - Attempts to modify archived projects or perform invalid archive/restore transitions continue to raise `InvalidOperationException`.
 - Each individual modification validates its inputs before assigning the new value; a rejected modification leaves the existing property unchanged.
 - Whitespace-only input is invalid for required text fields.
-- Domain unit tests cover creation validation, updates, archive/restore transitions (including redundant transitions), and rejected changes to archived projects. Database-generated identity is verified through integration tests. Tests for associated activities and cascade deletion remain deferred.
-- EF Core mapping is documented in ADR-004. ADR-005 covers the project API, including permanent deletion. The current schema contains projects only. The deletion behavior for dependent rows must be tested when their relationships are introduced.
+- Domain unit tests cover project creation, editing, and lifecycle rules, plus work item defaults and validation. SQL Server integration tests exercise work item writes against archived projects and cascade deletion.
+- EF Core mapping is documented in ADR-004. ADR-005 covers the project and work item API.
 
 ## Open questions (non-blocking for the first Project implementation)
 

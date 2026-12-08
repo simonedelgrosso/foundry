@@ -47,7 +47,7 @@ npm test -- --watch=false
 
 ## Running end-to-end tests
 
-This workspace uses browser smoke tests for end-to-end verification through the local proxy and isolated SQL Server databases. See the [editing checks](../../docs/development-log.md#2026-11-30--active-project-editing) and the [permanent deletion checks](../../docs/development-log.md#2026-12-06--permanent-project-deletion) in the development log.
+Browser smoke tests exercise the Angular client and the local API against isolated SQL Server databases. See the [project editing](../../docs/development-log.md#2026-11-30--active-project-editing), [permanent project deletion](../../docs/development-log.md#2026-12-06--permanent-project-deletion), and [work item](../../docs/development-log.md#2026-12-08--project-work-items) checks in the development log.
 
 ## Additional Resources
 

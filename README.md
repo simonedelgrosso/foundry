@@ -6,7 +6,7 @@ Foundry is a personal workspace for collecting ideas, organizing software projec
 
 It builds on *Officina Progetti*, an earlier prototype that stores data in the browser. The main goal is to turn it into a full-stack application with centralized persistence, accessible across devices, and a public read-only demo for the portfolio.
 
-> **Status: In development.** Project creation, listing, details, editing, archiving, restoration, and permanent deletion of archived projects are merged into `main` through PR #9. Task and bug management, authentication, authorization, demo isolation, and deployment are pending.
+> **Status: In development.** Project, task, and bug management are available on `main`. Authentication, authorization, demo isolation, and deployment are pending.
 
 ## Goals
 
@@ -95,6 +95,10 @@ The backend includes domain invariants, application use cases, SQL Server persis
 
 The project detail uses the same content width as the list. On an active project's detail page, **Edit project** opens a prefilled form. **Save changes** returns to the updated detail. **Cancel** discards the draft. **Archive project** asks for confirmation. Archived projects remain readable and offer **Restore project**, which makes the project editable again. **Delete permanently** is available from the archived detail, requires confirmation, and returns to the `All` list after success.
 
+Project details also show **Work items**. Active projects support creating, editing, and deleting tasks and bugs. Both types share the statuses `Open`, `InProgress`, and `Done` and the priorities `High`, `Medium`, and `Low`. New items start at `Open` with `Medium` selected by default. Status and priority filters can be combined. Archived projects keep their work items readable until restoration or permanent deletion. Permanently deleting a project also removes its work items.
+
+The work item endpoints are under `/api/projects/{projectId}/work-items`. See [ADR-005](docs/decisions/005-rest-api-design-and-error-handling.md#project-work-items) for the API contract.
+
 ## Planned MVP
 
 The first release aims to replace the prototype's essential functionality:
@@ -135,7 +139,7 @@ Start a local SQL Server instance and configure a dedicated development database
 dotnet user-secrets set "ConnectionStrings:FoundryDatabase" "<local-development-connection-string>" --project src/Foundry.Api
 ```
 
-Apply the existing migrations explicitly before starting the API. In Visual Studio Package Manager Console:
+Apply the migrations, including `AddWorkItems`, explicitly before starting the API. In Visual Studio Package Manager Console:
 
 ```powershell
 Update-Database -Project Foundry.Infrastructure -StartupProject Foundry.Api -Args '--environment Development'
@@ -169,6 +173,8 @@ Project editing verification on 2026-11-30 passed 135 backend tests (64 unit and
 Project archiving and restoration verification on 2026-12-01 passed 151 backend tests (70 unit and 81 integration) and 31 Angular tests. See the [development log](docs/development-log.md#2026-12-01--project-archiving-and-restoration) for the commands and checks.
 
 Permanent deletion verification on 2026-12-06 passed 161 backend tests (74 unit and 87 integration) and 35 Angular tests. See the [development log](docs/development-log.md#2026-12-06--permanent-project-deletion) for the commands and checks.
+
+Work item verification on 2026-12-08 passed 175 backend tests (81 unit and 94 integration) and 38 Angular tests. Both builds and the local Chrome smoke test succeeded. See the [development log](docs/development-log.md#2026-12-08--project-work-items) for the commands and checks.
 
 ### Frontend
 
@@ -218,7 +224,7 @@ The authentication strategy and demo-data isolation mechanism have yet to be def
 
 Foundry is an **early-stage personal project**, intended for private use and as a portfolio showcase. It is not a SaaS product and does not offer registration to external users.
 
-The [Roadmap](docs/roadmap.md) tracks the remaining MVP work. The next increment is open for discussion between task and bug management and owner-only access.
+The [Roadmap](docs/roadmap.md) tracks the remaining MVP work, including owner-only access and the public read-only demo.
 
 ## License
 
