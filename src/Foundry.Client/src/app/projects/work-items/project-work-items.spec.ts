@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
+import { OwnerSession } from '../../auth/owner-session';
 import { ProjectDto } from '../project-contracts';
 import { WorkItemDto } from './work-item-contracts';
 
@@ -33,7 +34,10 @@ describe('Work items on the project detail', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter(routes), provideHttpClient(), provideHttpClientTesting(),
+        { provide: OwnerSession, useValue: { signedIn: () => true } },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
   });

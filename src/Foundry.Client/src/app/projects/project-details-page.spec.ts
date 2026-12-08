@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app.routes';
+import { OwnerSession } from '../auth/owner-session';
 import { ProjectDto } from './project-contracts';
 import { ProjectDetailsPage } from './project-details-page';
 import { ProjectsPage } from './projects-page';
@@ -35,7 +36,10 @@ describe('Project details', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter(routes), provideHttpClient(), provideHttpClientTesting(),
+        { provide: OwnerSession, useValue: { signedIn: () => true } },
+      ],
     });
     TestBed.overrideComponent(ProjectDetailsPage, {
       remove: { imports: [ProjectWorkItems] },

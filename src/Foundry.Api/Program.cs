@@ -1,3 +1,4 @@
+using Foundry.Api.Authentication;
 using Foundry.Api.ExceptionHandlers;
 using Foundry.Application.Abstractions.Persistence;
 using Foundry.Application.Projects.ArchiveState;
@@ -7,13 +8,19 @@ using Foundry.Application.Projects.GetProjects;
 using Foundry.Application.Projects.GetProjectById;
 using Foundry.Application.Projects.UpdateProject;
 using Foundry.Application.WorkItems;
+using Foundry.Infrastructure.Identity;
 using Foundry.Infrastructure.Persistence;
 using Foundry.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Text.Json.Serialization;
 
 {
-    var builder = WebApplication.CreateBuilder(args);
+    var setOwnerPassword = args is ["owner", "set-password"];
+    var builder = WebApplication.CreateBuilder(setOwnerPassword ? [] : args);
 
     // DbContext configuration
     builder.Services.AddDbContext<FoundryDbContext>((serviceProvider, options) =>
@@ -21,8 +28,56 @@ using System.Text.Json.Serialization;
         var configuration = serviceProvider.GetRequiredService<IConfiguration>();
         var connectionString = configuration.GetConnectionString("FoundryDatabase")
             ?? throw new InvalidOperationException("Connection string 'FoundryDatabase' not found");
-        options.UseSqlServer(configuration.GetConnectionString("FoundryDatabase"));
+        options.UseSqlServer(connectionString);
     });
+
+    builder.Services.AddIdentityCore<IdentityUser>(options =>
+    {
+        options.Password.RequiredLength = 15;
+        options.Password.RequiredUniqueChars = 1;
+        options.Password.RequireDigit = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    })
+        .AddEntityFrameworkStores<FoundryDbContext>()
+        .AddSignInManager()
+        .AddDefaultTokenProviders();
+    builder.Services.AddSingleton(TimeProvider.System);
+    builder.Services.AddScoped<OwnerSessionStore>();
+    builder.Services.AddScoped<OwnerAuthentication>();
+    builder.Services.AddAuthentication(OwnerAuthenticationHandler.SchemeName)
+        .AddScheme<AuthenticationSchemeOptions, OwnerAuthenticationHandler>(
+            OwnerAuthenticationHandler.SchemeName, _ => { });
+    builder.Services.AddAuthorizationBuilder().SetFallbackPolicy(
+        new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+    builder.Services.AddRateLimiter(options =>
+    {
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        options.AddFixedWindowLimiter("owner-login", limiter =>
+        {
+            limiter.PermitLimit = 10;
+            limiter.Window = TimeSpan.FromMinutes(1);
+        });
+    });
+
+    builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+    {
+        var clientOrigin = builder.Configuration["Client:Origin"];
+        if (clientOrigin is null)
+            return;
+
+        if (!Uri.TryCreate(clientOrigin, UriKind.Absolute, out var address) ||
+            address.Scheme != Uri.UriSchemeHttps ||
+            !string.Equals(clientOrigin, address.GetLeftPart(UriPartial.Authority), StringComparison.Ordinal))
+            throw new InvalidOperationException("Client:Origin must be an HTTPS origin without a path or trailing slash.");
+
+        policy.WithOrigins(clientOrigin)
+            .WithMethods("GET", "POST", "PUT", "DELETE")
+            .WithHeaders("Authorization", "Content-Type");
+    }));
 
     // Repository registration
     builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
@@ -63,21 +118,41 @@ using System.Text.Json.Serialization;
 
     var app = builder.Build();
 
+    if (setOwnerPassword)
+        return await OwnerAccountCommand.SetPasswordAsync(app.Services);
+
     // Configure the HTTP request pipeline.
     if (app.Environment.IsDevelopment())
     {
-        app.MapOpenApi();
+        app.MapOpenApi().AllowAnonymous();
     }
 
     app.UseExceptionHandler();
 
     app.UseHttpsRedirection();
 
+    app.UseCors();
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            if (!app.Environment.IsDevelopment() && !context.Request.IsHttps)
+            {
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                return;
+            }
+        }
+        await next(context);
+    });
+    app.UseAuthentication();
     app.UseAuthorization();
+    app.UseRateLimiter();
 
     app.MapControllers();
 
     app.Run();
+    return 0;
 }
 
 public partial class Program { }
