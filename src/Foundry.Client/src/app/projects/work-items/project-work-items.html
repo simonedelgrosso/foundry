@@ -1,0 +1,256 @@
+<section class="work-items" aria-labelledby="work-items-heading">
+  <header class="work-items-header">
+    <h2 id="work-items-heading" #heading tabindex="-1">Work items</h2>
+    @if (!project().isArchived) {
+      <button
+        #add
+        class="button button-primary"
+        type="button"
+        [disabled]="!canWrite()"
+        (click)="openEditor(add)"
+      >
+        New work item
+      </button>
+    }
+  </header>
+
+  <div class="work-item-filters">
+    <label for="work-item-status-filter"
+      >Status
+      <select
+        id="work-item-status-filter"
+        [value]="statusFilter()"
+        (change)="statusFilter.set($any($event.target).value)"
+      >
+        <option value="">All statuses</option>
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ statusLabels[status] }}</option>
+        }
+      </select>
+    </label>
+    <label for="work-item-priority-filter"
+      >Priority
+      <select
+        id="work-item-priority-filter"
+        [value]="priorityFilter()"
+        (change)="priorityFilter.set($any($event.target).value)"
+      >
+        <option value="">All priorities</option>
+        @for (priority of priorities; track priority) {
+          <option [value]="priority">{{ priority }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @if (feedback(); as message) {
+    <p [attr.role]="message.error ? 'alert' : 'status'">{{ message.text }}</p>
+  }
+
+  @let state = list();
+  @switch (state.kind) {
+    @case ('loading') {
+      <p role="status">Loading work items…</p>
+    }
+    @case ('error') {
+      <p role="alert">
+        {{ state.projectNotFound ? 'Project not found.' : 'Could not load work items.' }}
+      </p>
+      <button class="button button-secondary" type="button" (click)="retry()">
+        Retry work items
+      </button>
+    }
+    @case ('loaded') {
+      @if (state.items.length === 0) {
+        <p>
+          {{
+            statusFilter() || priorityFilter()
+              ? 'No work items match the filters.'
+              : 'No work items yet.'
+          }}
+        </p>
+      }
+      @for (item of state.items; track item.id) {
+        <article class="work-item">
+          <div class="work-item-header">
+            <div>
+              <h3>{{ item.title }}</h3>
+              <p class="work-item-meta">
+                {{ item.type }} · {{ statusLabels[item.status] }} · {{ item.priority }}
+              </p>
+            </div>
+            @if (!project().isArchived) {
+              <div class="work-item-actions">
+                <button
+                  #edit
+                  class="button button-secondary"
+                  type="button"
+                  [disabled]="!canWrite()"
+                  [attr.aria-label]="'Edit ' + item.title"
+                  (click)="openEditor(edit, item)"
+                >
+                  Edit
+                </button>
+                <button
+                  #remove
+                  class="button button-secondary delete-button"
+                  type="button"
+                  [disabled]="!canWrite()"
+                  [attr.aria-label]="'Delete ' + item.title"
+                  (click)="openDeletion(remove, item)"
+                >
+                  Delete
+                </button>
+              </div>
+            }
+          </div>
+          @if (item.description) {
+            <p class="work-item-text">
+              <strong>{{ item.type === 'Bug' ? 'Steps to reproduce' : 'Description' }}</strong
+              ><br />{{ item.description }}
+            </p>
+          }
+          @if (item.completionCriteria) {
+            <p class="work-item-text">
+              <strong>Completion criteria</strong><br />{{ item.completionCriteria }}
+            </p>
+          }
+        </article>
+      }
+    }
+  }
+</section>
+
+<dialog
+  #editDialog
+  aria-labelledby="work-item-dialog-title"
+  (cancel)="cancelDialog($event)"
+  (close)="dialogClosed()"
+>
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <h2 id="work-item-dialog-title">{{ selected() ? 'Edit work item' : 'New work item' }}</h2>
+    <p class="form-errors" role="alert">{{ dialogError() }}</p>
+    <fieldset class="form-fields" [disabled]="!canWrite()" aria-label="Work item details">
+      <div class="form-field">
+        <label for="work-item-title">Title</label>
+        @let invalidTitle = form.controls.title.touched && form.controls.title.invalid;
+        <input
+          id="work-item-title"
+          type="text"
+          formControlName="title"
+          required
+          autofocus
+          [attr.aria-invalid]="invalidTitle ? 'true' : null"
+          [attr.aria-describedby]="invalidTitle ? 'work-item-title-error' : null"
+        />
+        @if (invalidTitle) {
+          <p id="work-item-title-error" class="field-error">
+            {{
+              form.controls.title.hasError('required')
+                ? 'Enter a title.'
+                : 'Use ' + maxTitleLength + ' characters or fewer.'
+            }}
+          </p>
+        }
+      </div>
+      <div class="form-field">
+        <label for="work-item-type">Type</label>
+        <select id="work-item-type" formControlName="type">
+          @for (type of types; track type) {
+            <option [value]="type">{{ type }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="work-item-description">{{
+          form.controls.type.value === 'Bug' ? 'Steps to reproduce' : 'Description'
+        }}</label>
+        <textarea id="work-item-description" formControlName="description" rows="3"></textarea>
+      </div>
+      <div class="form-field">
+        <label for="work-item-completion-criteria">Completion criteria</label>
+        <textarea
+          id="work-item-completion-criteria"
+          formControlName="completionCriteria"
+          rows="2"
+        ></textarea>
+      </div>
+      <div class="work-item-form-options">
+        @if (selected()) {
+          <div class="form-field">
+            <label for="work-item-status">Status</label>
+            <select id="work-item-status" formControlName="status">
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ statusLabels[status] }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="form-field">
+          <label for="work-item-priority">Priority</label>
+          <select id="work-item-priority" formControlName="priority">
+            @for (priority of priorities; track priority) {
+              <option [value]="priority">{{ priority }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </fieldset>
+    <div class="dialog-footer">
+      @if (saving()) {
+        <span class="save-status" role="status">Saving work item…</span>
+      }
+      <div class="dialog-actions">
+        <button
+          class="button button-secondary"
+          type="button"
+          [disabled]="saving()"
+          (click)="editDialog.close()"
+        >
+          Cancel
+        </button>
+        <button class="button button-primary" type="submit" [disabled]="!canWrite()">
+          {{ selected() ? 'Save changes' : 'Create work item' }}
+        </button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog
+  #deleteDialog
+  aria-labelledby="work-item-delete-title"
+  aria-describedby="work-item-delete-description"
+  (cancel)="cancelDialog($event)"
+  (close)="dialogClosed()"
+>
+  <h2 id="work-item-delete-title">Delete work item?</h2>
+  <p id="work-item-delete-description">“{{ selected()?.title }}” will be permanently deleted.</p>
+  @if (dialogError()) {
+    <p class="form-errors" role="alert">{{ dialogError() }}</p>
+  }
+  <div class="dialog-footer">
+    @if (saving()) {
+      <span class="save-status" role="status">Deleting work item…</span>
+    }
+    <div class="dialog-actions">
+      <button
+        class="button button-secondary"
+        type="button"
+        autofocus
+        [disabled]="saving()"
+        (click)="deleteDialog.close()"
+      >
+        Cancel
+      </button>
+      <button
+        class="button button-secondary delete-button"
+        type="button"
+        [disabled]="!canWrite()"
+        (click)="delete()"
+      >
+        Delete work item
+      </button>
+    </div>
+  </div>
+</dialog>

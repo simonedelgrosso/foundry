@@ -8,6 +8,7 @@ namespace Foundry.Infrastructure.Persistence
     public class FoundryDbContext : DbContext
     {
         public DbSet<Project> Projects => Set<Project>();
+        public DbSet<WorkItem> WorkItems => Set<WorkItem>();
 
         public FoundryDbContext(DbContextOptions<FoundryDbContext> options) : base(options)
         {
@@ -18,6 +19,7 @@ namespace Foundry.Infrastructure.Persistence
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.ApplyConfiguration(new ProjectConfiguration());
+            modelBuilder.ApplyConfiguration(new WorkItemConfiguration());
         }
     }
 }

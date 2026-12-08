@@ -1,0 +1,63 @@
+.work-items {
+  margin-top: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.work-items-header,
+.work-item-header,
+.work-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem 1rem;
+}
+
+.work-items-header,
+.work-item-header {
+  justify-content: space-between;
+}
+
+.work-items-header h2,
+.work-item h3 {
+  margin: 0;
+}
+
+.work-item {
+  margin-top: 0.75rem;
+  padding: clamp(0.75rem, 3vw, 1.25rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.work-item-meta {
+  margin: 0.25rem 0 0;
+  color: var(--color-text-secondary);
+}
+
+.work-item-filters,
+.work-item-form-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.75rem;
+}
+
+.work-item-filters {
+  max-width: 24rem;
+  margin-top: 0.75rem;
+}
+
+.work-item-filters select {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.work-item-text {
+  margin: 0.75rem 0 0;
+  white-space: pre-wrap;
+}
+
+.delete-button,
+.work-items [role='alert'] {
+  color: var(--color-error);
+}
