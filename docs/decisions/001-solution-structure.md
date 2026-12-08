@@ -9,7 +9,7 @@
 
 Foundry evolves from a personal prototype used to organize software development: ideas, projects, tasks, bugs, roadmaps, and technical decisions. The prototype stores data in the browser; the goal is to introduce a backend and a database so the same data can be accessed from different devices.
 
-The application will primarily be used by its owner. It will also provide a public, read-only demo backed by fictional data, with no external-user registration. The codebase should be understandable, testable, and suitable for a portfolio, without adding complexity that the features do not justify.
+The application will primarily be used by its owner. It will also provide an interactive public demo using fictional data, with no external-user registration. The codebase should be understandable, testable, and suitable for a portfolio, without adding complexity that the features do not justify.
 
 ## Decision
 
@@ -98,8 +98,8 @@ This ADR does **not** automatically approve the following choices:
 
 - **Persistence:** SQL Server and EF Core are established in [ADR-004](004-persistence-and-integration-testing.md). Production database hosting and configuration remain open.
 - **Hosting:** frontend on GitHub Pages; backend on Azure (Container Apps is a candidate), subject to cost and free-tier availability checks.
-- **Cloud database:** Azure SQL Database Free is a candidate, pending subscription eligibility and quota verification.
-- **Authentication:** private owner access and a read-only demo; the technical approach remains to be designed.
+- **Cloud database:** SQL Server, with hosted setup pending.
+- **Authentication and hosting:** ADR-007 records the local owner account, browser-only demo direction, and GitHub Pages and MonsterASP.NET targets.
 - **Data import:** the export format and export capabilities of the prototype must be verified.
 
 Record these choices in separate ADRs once confirmed.

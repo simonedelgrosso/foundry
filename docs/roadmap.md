@@ -108,10 +108,9 @@ The project lifecycle and work item flows are available on `main`.
 
 ### Security and access
 
-- [ ] Design and implement owner-only authentication.
-- [ ] Protect all write endpoints and endpoints returning private data **on the server side**.
-- [ ] Define a demo mode with a separate fictional dataset and read-only access.
-- [ ] Verify that the demo cannot read or modify personal data, including through direct API calls.
+- [x] Implement owner-only authentication and protect private reads and writes in the API. See [ADR-007](decisions/007-owner-authentication.md).
+- [ ] Implement the interactive demo using a fictional dataset in browser memory, reset on each page refresh.
+- [ ] Verify that demo workflows send no requests to the private API and changes disappear on refresh.
 
 ### Verification
 
@@ -131,7 +130,7 @@ The project lifecycle and work item flows are available on `main`.
 - [ ] Integration tests for remaining API endpoints.
 - [x] Verify work item creation, status changes, reload, and deletion in the browser against the API and SQL Server. See the [development log](development-log.md#2026-12-08--project-work-items).
 
-**Completion criterion:** Data and changes persist across application restarts; core workflows operate correctly; authorization prevents modification through the demo.
+**Completion criterion:** Owner data persists across application restarts, private reads and writes require an owner session, and demo changes affect only the temporary fictional dataset.
 
 ## Phase 2 — Migration and real-world use
 
@@ -150,16 +149,15 @@ The project lifecycle and work item flows are available on `main`.
 
 **Expected outcome:** A private application accessible online and a browsable public demo.
 
-- [ ] Verify Azure quotas and terms using a personal subscription (without company credits).
-- [ ] Evaluate Azure Container Apps for the API and Azure SQL Database Free for persistence; confirm costs before provisioning.
+- [ ] Deploy the API to MonsterASP.NET using its default HTTPS hostname and configure a hosted SQL Server database.
 - [ ] Deploy the client to GitHub Pages with working SPA routing.
 - [ ] Configure HTTPS, CORS, secrets, and connection strings securely.
 - [ ] Add GitHub Actions workflows for build, tests, and deployment.
-- [ ] Provide a public demo with fictional data and read-only permissions.
+- [ ] Publish the interactive public demo with fictional data and a reset on page refresh.
 - [ ] Publish a complete README, screenshots, and a project page in the portfolio.
-- [ ] Link the portfolio project page to the public, read-only Foundry demo.
+- [ ] Link the portfolio project page to the interactive Foundry demo.
 
-**Completion criterion:** The owner can access their data online; visitors can explore the demo without registering or changing any data; builds and deployments are repeatable.
+**Completion criterion:** The owner can access their private workspace online. Visitors can try the demo without registering, and each refresh starts with the original fictional data. Builds and deployments are repeatable.
 
 ## Phase 4 — Future enhancements (backlog, not MVP)
 
@@ -177,13 +175,13 @@ The project lifecycle and work item flows are available on `main`.
 | Topic | Current decision / assumption | To verify |
 | --- | --- | --- |
 | Backend | ASP.NET Core Web API on .NET 10 | No changes planned for the MVP |
-| Frontend | Angular on GitHub Pages | SPA route handling and `baseHref` |
+| Frontend | Angular on GitHub Pages | Published hash routes and repository base path |
 | Database | SQL Server + EF Core (ADR-004) | Production database hosting, costs, and migration deployment |
 | Persistence testing | xUnit + SQL Server Testcontainers (ADR-004) | CI compatibility and execution time as the test suite grows |
 | HTTP API | Controllers, explicit DTOs, textual enums, Problem Details (ADR-005) | Remaining endpoints and OpenAPI refinements |
-| Task and bug modeling | To be defined | Entity boundaries, shared behavior, statuses, and relationships |
-| API hosting | Azure Container Apps | Quotas, scale-to-zero, ancillary costs |
-| Access | Single personal account + read-only demo | Identity implementation and dataset isolation |
+| Task and bug modeling | Shared WorkItem entity (ADR-002) | Additional prototype fields deferred |
+| API hosting | MonsterASP.NET | HTTPS, configuration, and deployed authentication |
+| Access | Local owner account + interactive demo (ADR-007) | Verify hosted owner access and implement the browser-only demo |
 | Migration | JSON import | Prototype data export support and format |
 
 ## Prioritization rule

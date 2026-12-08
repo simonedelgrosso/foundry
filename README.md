@@ -4,16 +4,16 @@
 
 Foundry is a personal workspace for collecting ideas, organizing software projects, and tracking their evolution: tasks, bugs, priorities, and, eventually, roadmaps and technical decisions.
 
-It builds on *Officina Progetti*, an earlier prototype that stores data in the browser. The main goal is to turn it into a full-stack application with centralized persistence, accessible across devices, and a public read-only demo for the portfolio.
+It builds on *Officina Progetti*, an earlier prototype that stores data in the browser. The goal is a private full-stack workspace with centralized persistence across devices and an interactive public demo for the portfolio.
 
-> **Status: In development.** Project, task, and bug management are available on `main`. Authentication, authorization, demo isolation, and deployment are pending.
+> **Status: In development.** Project, task, and bug management are available on `main`. The owner-access increment adds a local password and protects the API. The interactive demo and deployment are pending.
 
 ## Goals
 
 - Manage projects, tasks, and bugs in one place.
 - Store data in a database, independently of the browser being used.
 - Provide private access for the owner, without public sign-up.
-- Offer a browsable demo using isolated, fictional, read-only data.
+- Offer an interactive demo using fictional data that resets on page refresh.
 - Document technical decisions and the project's evolution.
 
 ## Technology stack
@@ -25,9 +25,9 @@ It builds on *Officina Progetti*, an earlier prototype that stores data in the b
 | Architecture | Modular monolith, Clean Architecture principles | Explicit boundaries between layers |
 | Persistence | Entity Framework Core, SQL Server | Implemented; EF Core 10.0.15 |
 | Testing | xUnit, Moq, Testcontainers, WebApplicationFactory, Vitest | Backend unit and integration tests and Angular tests |
-| Frontend hosting | GitHub Pages | Planned |
-| API hosting | Azure Container Apps | Candidate; costs to be verified |
-| Cloud database | Azure SQL Database | Plan and quotas to be verified |
+| Frontend hosting | GitHub Pages | Default HTTPS hostname |
+| API hosting | MonsterASP.NET | Default HTTPS hostname |
+| Cloud database | SQL Server | Hosted database setup pending |
 | CI/CD | GitHub Actions | Planned |
 
 ## Architecture
@@ -91,7 +91,7 @@ For the rationale behind this structure, see [ADR-001 — Solution and repositor
 
 Creation requires `name`, `description`, and a textual `category` (`Other`, `Web`, `Mobile`, `Desktop`, `Game`, `Embedded`). Names are limited to 255 characters. Responses contain `id`, `name`, `description`, `category`, and `isArchived`. Invalid requests return HTTP 400 with validation details; unexpected failures return HTTP 500 with generic Problem Details in Production.
 
-The backend includes domain invariants, application use cases, SQL Server persistence, versioned EF Core migrations, centralized error handling and native OpenAPI documentation. The Angular Projects page offers status filters, a creation dialog and responsive light and dark themes adapted from the portfolio. Cards preview up to three lines of the description. Select a card to open `/projects/:id` and read the full description, category and status. The detail URL supports direct navigation and reload. **← Projects** opens the list with the `All` filter.
+The backend includes domain invariants, application use cases, SQL Server persistence, versioned EF Core migrations, centralized error handling and native OpenAPI documentation. The Angular Projects page offers status filters, a creation dialog and responsive light and dark themes adapted from the portfolio. Cards preview up to three lines of the description. Select a card to open `/#/projects/:id` and read the full description, category and status. A project bookmark resumes after sign-in. **← Projects** opens the list with the `All` filter.
 
 The project detail uses the same content width as the list. On an active project's detail page, **Edit project** opens a prefilled form. **Save changes** returns to the updated detail. **Cancel** discards the draft. **Archive project** asks for confirmation. Archived projects remain readable and offer **Restore project**, which makes the project editable again. **Delete permanently** is available from the archived detail, requires confirmation, and returns to the `All` list after success.
 
@@ -108,7 +108,7 @@ The first release aims to replace the prototype's essential functionality:
 - Basic filtering by status and priority.
 - Persistence in a relational database.
 - Private access for the owner.
-- A public read-only demo with simulated data, separated from real data.
+- An interactive public demo using fictional data in memory and making no API calls.
 
 **Out of scope for the MVP:** public registration, multi-user features, GitHub integration, notifications, advanced metrics, and graphical roadmaps.
 
@@ -139,10 +139,16 @@ Start a local SQL Server instance and configure a dedicated development database
 dotnet user-secrets set "ConnectionStrings:FoundryDatabase" "<local-development-connection-string>" --project src/Foundry.Api
 ```
 
-Apply the migrations, including `AddWorkItems`, explicitly before starting the API. In Visual Studio Package Manager Console:
+Apply the migrations, including `AddOwnerAuthentication`, explicitly before starting the API. In Visual Studio Package Manager Console:
 
 ```powershell
 Update-Database -Project Foundry.Infrastructure -StartupProject Foundry.Api -Args '--environment Development'
+```
+
+Create the owner from an interactive terminal in the repository root. Choose a username, then enter and confirm the password without echoing it. On subsequent runs, press Enter to keep the current username or enter a new one to rename the same account. Setting the password unlocks the account and revokes existing sessions.
+
+```bash
+dotnet run --project src/Foundry.Api --launch-profile http -- owner set-password
 ```
 
 Start the API using its local HTTP launch profile:
@@ -176,6 +182,8 @@ Permanent deletion verification on 2026-12-06 passed 161 backend tests (74 unit 
 
 Work item verification on 2026-12-08 passed 175 backend tests (81 unit and 94 integration) and 38 Angular tests. Both builds and the local Chrome smoke test succeeded. See the [development log](docs/development-log.md#2026-12-08--project-work-items) for the commands and checks.
 
+Owner authentication verification on 2026-12-08 passed 183 backend tests and 41 Angular tests. The local Chrome test passed with the built client, the real API, and disposable SQL Server. See the [development log](docs/development-log.md#2026-12-08--local-owner-authentication).
+
 ### Frontend
 
 In a separate terminal:
@@ -187,6 +195,8 @@ npm start
 ```
 
 Open the URL printed by Angular, usually `http://localhost:4200`. The development proxy forwards `/api/**` to the local API. Keep both development servers on loopback.
+
+Sign in with the configured username and password. A session lasts one hour and stays in the current page's memory. Sign-out revokes it on the server. Reloading prompts for sign-in and preserves a project bookmark such as `/#/projects/42`.
 
 Run the client build and automated tests from `src/Foundry.Client`:
 
@@ -201,9 +211,11 @@ npm test -- --watch=false
 - Use untracked local configuration or .NET User Secrets for local development.
 - Use the selected cloud provider's configuration and secrets facilities for deployment.
 - Enforce authentication and authorization **at the API level**; hiding buttons in the frontend is not a security measure.
-- The demo must access fictional data only and must not allow write operations.
+- The planned demo uses only fictional data and simulates writes in browser memory. Reloading resets it.
 
-The authentication strategy and demo-data isolation mechanism have yet to be defined. Do not expose the current API or private data publicly before server-side access controls are implemented.
+For deployment, set `Client__Origin` in the API to the exact GitHub Pages origin, such as `https://<owner>.github.io`, without the repository path. Configure the Angular production API origin as described in the [client README](src/Foundry.Client/README.md#production-build). Use HTTPS for both hosted URLs. Apply migrations with the database administrator before publishing.
+
+For hosted owner provisioning or recovery, use a trusted workstation and the administrative connection to the deployed database. MonsterASP.NET supports [IP-restricted remote database access](https://help.monsterasp.net/databases/mssql/remote-access). Supply the administrative connection securely for the command invocation and disable temporary remote access after the operation.
 
 ## Documentation
 
@@ -215,6 +227,7 @@ The authentication strategy and demo-data isolation mechanism have yet to be def
 | [ADR-004 — Persistence and Integration Testing](docs/decisions/004-persistence-and-integration-testing.md) | EF Core, SQL Server and test isolation |
 | [ADR-005 — REST API Design and Error Handling](docs/decisions/005-rest-api-design-and-error-handling.md) | HTTP contracts and integration tests |
 | [ADR-006 — Angular Client Architecture and Theming](docs/decisions/006-angular-client-architecture-and-theming.md) | Feature structure, UI state, development proxy and portfolio theme |
+| [ADR-007 — Local owner authentication](docs/decisions/007-owner-authentication.md) | Account creation, session expiry, and revocation |
 | [Development Context](docs/development-context.md) | Current checkpoint and handoff |
 | [AGENTS.md](AGENTS.md) | Coding-agent collaboration instructions |
 | [Development Log](docs/development-log.md) | Significant development work, issues, and decisions |
@@ -224,7 +237,7 @@ The authentication strategy and demo-data isolation mechanism have yet to be def
 
 Foundry is an **early-stage personal project**, intended for private use and as a portfolio showcase. It is not a SaaS product and does not offer registration to external users.
 
-The [Roadmap](docs/roadmap.md) tracks the remaining MVP work, including owner-only access and the public read-only demo.
+The [Roadmap](docs/roadmap.md) tracks the remaining MVP work, including the interactive public demo and deployment verification.
 
 ## License
 
