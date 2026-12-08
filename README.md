@@ -182,7 +182,7 @@ Permanent deletion verification on 2026-12-06 passed 161 backend tests (74 unit 
 
 Work item verification on 2026-12-08 passed 175 backend tests (81 unit and 94 integration) and 38 Angular tests. Both builds and the local Chrome smoke test succeeded. See the [development log](docs/development-log.md#2026-12-08--project-work-items) for the commands and checks.
 
-Owner authentication verification on 2026-12-08 passed 183 backend tests and 41 Angular tests. The local Chrome test passed with the built client, the real API, and disposable SQL Server. See the [development log](docs/development-log.md#2026-12-08--local-owner-authentication).
+Owner authentication verification on 2026-12-08 passed 185 backend tests and 41 Angular tests. The local Chrome test passed with the built client, the real API, and disposable SQL Server. See the [development log](docs/development-log.md#2026-12-08--local-owner-authentication).
 
 ### Frontend
 

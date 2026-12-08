@@ -97,7 +97,7 @@ Client  --HTTP--> Api
 This ADR does **not** automatically approve the following choices:
 
 - **Persistence:** SQL Server and EF Core are established in [ADR-004](004-persistence-and-integration-testing.md). Production database hosting and configuration remain open.
-- **Hosting:** frontend on GitHub Pages; backend on Azure (Container Apps is a candidate), subject to cost and free-tier availability checks.
+- **Hosting:** GitHub Pages serves the Angular client and MonsterASP.NET hosts the API, using their default HTTPS hostnames. Deployment verification is pending.
 - **Cloud database:** SQL Server, with hosted setup pending.
 - **Authentication and hosting:** ADR-007 records the local owner account, browser-only demo direction, and GitHub Pages and MonsterASP.NET targets.
 - **Data import:** the export format and export capabilities of the prototype must be verified.

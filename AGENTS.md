@@ -84,4 +84,4 @@ For implementation tasks, finish with a concise summary of changes, decisions or
 
 ## Current milestone
 
-Use the [development context](docs/development-context.md) and [roadmap](docs/roadmap.md) for the current milestone. Consult ADR-005/006, inspect the current implementation, and agree with the developer on the scope and API contract before building the next increment.
+Use the [development context](docs/development-context.md) and [roadmap](docs/roadmap.md) for the current milestone. Consult ADR-005, ADR-006 and ADR-007, inspect the current implementation, and agree with the developer on the scope and API contract before building the next increment.

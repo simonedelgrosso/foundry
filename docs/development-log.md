@@ -598,6 +598,7 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 ### Follow-up
 
 - Added a configurable username to owner setup and sign-in. Renaming updates the same Identity account and revokes existing sessions when setting its password. The follow-up passed 185 backend and 41 Angular tests and the Angular production build. SQL Server tests verified login with the chosen username, rejection of the former name, and owner record preservation. EF reported no pending model changes.
+- The final sign-in layout passed all 41 Angular tests and the production build. Chrome measured a 24 px title-to-form gap with no horizontal overflow at 1280 px in light mode and 360 px in dark mode.
 - Review and verify deployment on GitHub Pages and MonsterASP.NET before importing real data. Develop the interactive browser-only demo as a separate increment.
 
 ---

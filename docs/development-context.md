@@ -20,7 +20,7 @@ Goals:
 - Produce a maintainable portfolio project.
 - Support a private local owner account and an interactive public demo with fictional data that resets on page refresh. Public registration is outside the scope.
 
-The current vertical slice supports project creation, retrieval, active editing, archiving, restoration and permanent deletion of archived projects.
+The owner-access branch protects the project lifecycle and project-scoped task and bug management with a local owner session.
 
 ## 2. Technology and architecture
 
@@ -220,7 +220,7 @@ Task<bool> TryDeleteArchivedAsync(int id, CancellationToken cancellationToken = 
 ### Established design (ADR-004, approved 2026-11-28)
 
 - EF Core with the SQL Server provider; persistence-specific configuration stays outside Domain and Application.
-- `FoundryDbContext` exposes `DbSet<Project> Projects` and applies `ProjectConfiguration` in `OnModelCreating`.
+- `FoundryDbContext` derives from `IdentityDbContext<IdentityUser>` and maps projects, work items, Identity records, and owner sessions.
 - `ProjectConfiguration` uses the Fluent API: identity primary key, required Name (maximum 255), required Description (no additional maximum), required Category and IsArchived. Category is stored as an integer.
 - `ProjectRepository` implements `IProjectRepository`; constructor guards a null context.
 - `AddAsync` adds the entity and awaits `SaveChangesAsync(cancellationToken)` before returning. SQL Server generates the ID.
@@ -256,7 +256,7 @@ Add-Migration InitialCreate -Project Foundry.Infrastructure -StartupProject Foun
 Update-Database -Project Foundry.Infrastructure -StartupProject Foundry.Api -Args '--environment Development'
 ```
 
-The initial migration already exists; the first command is historical, not an instruction to recreate it. Production hosting, secrets and migration deployment remain open.
+The first command above documents the original migration. The owner-access branch also includes `20261208181903_AddOwnerAuthentication`. Apply outstanding migrations explicitly before provisioning the owner. Hosted configuration and deployment verification are pending.
 
 ### Persistence integration testing
 
@@ -383,7 +383,7 @@ The accepted client decisions are recorded in [ADR-006](decisions/006-angular-cl
 
 The root Angular route renders the standalone Projects page. The feature owns typed API contracts, an `HttpClient` service, list state and the shared project dialog. A `switchMap` pipeline cancels superseded GETs. A successful POST refreshes the current filter and switches `Archived` to `Active` so the new project can be seen. Creation confirmation and list errors have separate UI states.
 
-Each project card is a single link to `/projects/:id` and previews up to three lines of the project description. The detail page displays the complete description and uses the same status badge as the list. It reads the route ID and validates it before calling `ProjectsApi`. It renders loading, invalid ID, missing project and general error states. A general error can be retried for the current ID and a route ID change cancels a pending request. The **← Projects** link opens the root list with its default `All` filter.
+Each project card links to the hash route `#/projects/:id` and previews up to three lines of the project description. The detail page displays the complete description and uses the same status badge as the list. It reads the route ID and validates it before calling `ProjectsApi`. It renders loading, invalid ID, missing project and general error states. A general error can be retried for the current ID and a route ID change cancels a pending request. The **← Projects** link opens the root list with its default `All` filter.
 
 Active project details offer **Edit project**. The dialog shares the creation form and preloads the three editable fields. A successful save replaces the detail with the PUT response. Cancel discards the draft. If a save reports that the project is missing or archived, closing the dialog refreshes the detail.
 

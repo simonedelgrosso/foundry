@@ -98,7 +98,7 @@ Known documentation limitations include the allowed project and work item filter
 
 Use `Microsoft.AspNetCore.Mvc.Testing`, `WebApplicationFactory<Program>` and a public partial `Program` declaration. Reuse the SQL Server fixture described in ADR-004, exposing a database-specific connection string. Override `ConnectionStrings:FoundryDatabase` through test configuration. Each controller test uses a unique migrated database and its own host/client; dispose host/client before deleting the database. Verify actual persistence through independent contexts. Seed GET scenarios directly through EF Core rather than through POST. Do not depend on result ordering.
 
-Test centralized exception handling separately using a Production test host and Moq fault injection: replace only `IProjectRepository` through `WithWebHostBuilder` and `ConfigureTestServices`. Send valid requests, verify repository invocation and the actual HTTP error contract, including non-disclosure of internal error details. These tests do not require SQL Server.
+Test centralized exception handling separately using a Production test host and Moq fault injection: register the test owner authentication scheme and replace `IProjectRepository` through `WithWebHostBuilder` and `ConfigureTestServices`. Send valid requests, verify repository invocation and the actual HTTP error contract, including non-disclosure of internal error details. These tests do not require SQL Server.
 
 The read-only detail integration tests verify responses for both archive states, invalid and missing IDs, and following the creation response's `Location` to retrieve the persisted project.
 
