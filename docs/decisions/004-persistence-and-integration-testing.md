@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-28
-- **Last updated:** 2026-12-08
+- **Last updated:** 2026-12-09
 
 ## Context
 
@@ -82,6 +82,8 @@ Database schema evolution will be managed through Entity Framework Core migratio
 Migration files and model snapshots will be stored in the Infrastructure project and tracked in version control.
 
 Migrations will be applied explicitly during local development.
+
+The tracked migrations create the project schema, add work items, and add the ASP.NET Core Identity and owner session tables. Apply outstanding migrations before provisioning the owner. See [ADR-007](007-owner-authentication.md) for the session persistence design.
 
 Automatic migration execution during API startup will not be introduced at this stage.
 

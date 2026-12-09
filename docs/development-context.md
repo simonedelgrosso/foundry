@@ -2,9 +2,9 @@
 
 **Checkpoint:** 2026-12-09
 
-**Milestone:** The project lifecycle, project-scoped task and bug management, and owner authentication are available on `main`. The interactive demo is implemented on `feature/interactive-demo`.
+**Milestone:** The project lifecycle, project-scoped task and bug management, owner authentication, and the interactive browser demo are available on `main`. The demo was merged in [PR #12](https://github.com/simonedelgrosso/foundry/pull/12).
 
-**Next step:** Review the demo increment. Verify the owner workspace on GitHub Pages and MonsterASP.NET, and publish the demo as part of the hosted rollout.
+**Next step:** Deploy the client to GitHub Pages and the API to MonsterASP.NET, verify hosted owner access, and publish the demo before linking it from the portfolio.
 
 ## Purpose of this document
 
@@ -20,7 +20,7 @@ Goals:
 - Produce a maintainable portfolio project.
 - Support a private local owner account and an interactive public demo with fictional data that resets on page refresh. Public registration is outside the scope.
 
-The owner-access branch protects the project lifecycle and project-scoped task and bug management with a local owner session.
+The API requires a valid owner session for project and work item reads and writes. The demo has its own fictional dataset in browser memory.
 
 ## 2. Technology and architecture
 
@@ -128,38 +128,39 @@ Domain rules:
 - Repository reads return domain entities; use cases map them to DTOs.
 - Async I/O and cancellation token propagation.
 - Exceptions propagate unless a use case needs to handle them; HTTP translation belongs in Api.
-- Materialized collection results use `IReadOnlyList<T>`; no results means an empty collection, not null.
+- Materialized collections use `IReadOnlyList<T>`. A work item list returns an empty collection for an existing project with no matching items and null for a missing project.
 
 ### Current feature structure
 
 ```text
 Foundry.Application/
-├── Abstractions/Persistence/IProjectRepository.cs
-└── Projects/
-    ├── CreateProject/
-    │   ├── CreateProjectRequest.cs
-    │   ├── CreateProjectResponse.cs
-    │   └── CreateProjectUseCase.cs
-    ├── GetProjects/GetProjectsUseCase.cs
-    ├── GetProjectById/GetProjectByIdUseCase.cs
-    ├── UpdateProject/
-    │   ├── UpdateProjectRequest.cs
-    │   ├── UpdateProjectResult.cs
-    │   └── UpdateProjectUseCase.cs
-    ├── ArchiveState/
-    │   ├── ArchiveProjectUseCase.cs
-    │   ├── ArchiveStateResult.cs
-    │   └── RestoreProjectUseCase.cs
-    ├── DeleteProject/
-    │   ├── DeleteProjectResult.cs
-    │   └── DeleteProjectUseCase.cs
-    ├── Dtos/ProjectDto.cs
-    └── Filters/ProjectStatusFilter.cs
+├── Abstractions/Persistence/
+│   ├── IProjectRepository.cs
+│   └── IWorkItemRepository.cs
+├── Exceptions/
+├── Projects/
+│   ├── ArchiveState/
+│   ├── CreateProject/
+│   ├── DeleteProject/
+│   ├── Dtos/
+│   ├── Filters/
+│   ├── GetProjectById/
+│   ├── GetProjects/
+│   └── UpdateProject/
+└── WorkItems/
+    ├── CreateWorkItemUseCase.cs
+    ├── DeleteWorkItemUseCase.cs
+    ├── GetWorkItemUseCase.cs
+    ├── GetWorkItemsUseCase.cs
+    ├── UpdateWorkItemUseCase.cs
+    ├── WorkItemDto.cs
+    ├── WorkItemRequests.cs
+    └── WorkItemWriteStatus.cs
 ```
 
 ### Persistence contract
 
-The current repository interface exposes the following operations.
+`IProjectRepository` exposes the following operations.
 
 ```csharp
 Task AddAsync(Project project, CancellationToken cancellationToken = default);
@@ -173,6 +174,8 @@ Task<bool> TryDeleteArchivedAsync(int id, CancellationToken cancellationToken = 
 ```
 
 `AddAsync` means actual successful persistence, not just attaching an entity to the EF Core change tracker. Upon successful completion, the generated identifier is available on the supplied instance. The repository does not construct the domain entity.
+
+`IWorkItemRepository` scopes reads and writes by project. The five work item use cases validate inputs, coordinate persistence, and report missing records or archived-project conflicts to the API.
 
 ### CreateProjectUseCase
 
@@ -230,15 +233,22 @@ Task<bool> TryDeleteArchivedAsync(int id, CancellationToken cancellationToken = 
 - `TryDeleteArchivedAsync` uses one `ExecuteDeleteAsync` call restricted to the matching ID with `IsArchived` set. SQL Server cascades the delete to related work items.
 - `WorkItemRepository` scopes reads and writes by project. It reads the parent state in a SQL Server repeatable-read transaction and holds the shared parent lock through each work item write. Archiving, restoration, and project deletion need an exclusive lock on the same row.
 - No sorting guarantee, pagination, generic repository or explicit Unit of Work.
-- Api is the composition root: `AddDbContext` with `UseSqlServer`, scoped repository and use cases. Controllers must depend on Application rather than access the database directly.
+- Api is the composition root for `AddDbContext`, the SQL Server provider, scoped repositories, and use cases. Project and work item controllers delegate to Application use cases. The owner authentication service uses ASP.NET Core Identity and Infrastructure's `OwnerSessionStore`, as recorded in [ADR-001](decisions/001-solution-structure.md#dependency-direction) and [ADR-007](decisions/007-owner-authentication.md).
 
 ```text
 Foundry.Infrastructure/
+├── Identity/
+│   ├── OwnerSession.cs
+│   └── OwnerSessionStore.cs
 └── Persistence/
     ├── FoundryDbContext.cs
-    ├── Configurations/ProjectConfiguration.cs
-    ├── Repositories/ProjectRepository.cs
-    └── Migrations/
+    ├── Configurations/
+    │   ├── ProjectConfiguration.cs
+    │   └── WorkItemConfiguration.cs
+    ├── Migrations/
+    └── Repositories/
+        ├── ProjectRepository.cs
+        └── WorkItemRepository.cs
 ```
 
 ### Local database and migrations
@@ -252,11 +262,10 @@ Foundry.Infrastructure/
 - Developer prefers Visual Studio Package Manager Console. From the solution, use:
 
 ```powershell
-Add-Migration InitialCreate -Project Foundry.Infrastructure -StartupProject Foundry.Api -OutputDir Persistence/Migrations -Args '--environment Development'
 Update-Database -Project Foundry.Infrastructure -StartupProject Foundry.Api -Args '--environment Development'
 ```
 
-The first command above documents the original migration. The owner-access branch also includes `20261208181903_AddOwnerAuthentication`. Apply outstanding migrations explicitly before provisioning the owner. Hosted configuration and deployment verification are pending.
+Migration `20261208181903_AddOwnerAuthentication` adds the Identity and owner session tables. Apply outstanding migrations explicitly before provisioning the owner. Hosted configuration and deployment verification are pending.
 
 ### Persistence integration testing
 
@@ -278,6 +287,7 @@ The first command above documents the original migration. The owner-access branc
 - POST `/api/projects/{id}/archive` and POST `/api/projects/{id}/restore` take no body. A successful transition returns 204. Invalid IDs return 400, missing projects return 404, and invalid transitions return 409.
 - DELETE `/api/projects/{id}` takes no body. An archived project is permanently deleted with 204. Invalid IDs return 400, missing projects return 404 and active projects return 409.
 - `WorkItemsController` delegates the five project-scoped operations to dedicated Application use cases. See [ADR-005](decisions/005-rest-api-design-and-error-handling.md#project-work-items) for requests, filters, and error responses.
+- The fallback authorization policy protects private project and work item endpoints with owner bearer sessions. `POST /api/auth/login` is anonymous and rate limited. `POST /api/auth/logout` requires a valid session and revokes it. See [ADR-007](decisions/007-owner-authentication.md).
 - API DTOs separate from Application DTOs. `CreateProjectRequestDto` uses nullable properties with required annotations; shared `ProjectDto` contains Id, Name, Description, Category, IsArchived. JSON camelCase; textual enum names; numeric JSON enum values rejected.
 - Configure both MVC JSON and HTTP JSON options with `JsonStringEnumConverter(allowIntegerValues: false)`; latter corrected the OpenAPI enum schema.
 - `GlobalExceptionHandler` translates only `DomainValidationException` and `ApplicationValidationException` to 400 ValidationProblemDetails (`Validation failed`, parameter name or empty key). MVC input validation and invalid query filters also return validation details. Generic exceptions fall back to 500 ProblemDetails; no sensitive internal details in Production.
@@ -291,6 +301,15 @@ The first command above documents the original migration. The owner-access branc
 - `ExceptionHandlingTests` replaces the repository with Moq via ConfigureTestServices and WithWebHostBuilder in Production. Valid POST triggers controlled exceptions; asserts error response and repository invocation. No database required.
 
 ## 7. Tests and verification
+
+### Interactive demo verification
+
+- The production client build with the `/foundry/` base href succeeded. All 44 Angular tests and 185 backend tests passed, including 104 SQL Server integration tests.
+- Headless Chromium exercised the demo at 360 px with the API stopped. It recorded zero API requests during the flow and confirmed that reloading restored the initial data. See the [development log](development-log.md#2026-12-09--interactive-browser-demo).
+
+### Owner authentication verification
+
+- The final authentication increment passed 185 backend tests and 41 Angular tests, and the production client build succeeded. Local Chrome verification used the built client, the real API, and disposable SQL Server. See the [development log](development-log.md#2026-12-08--local-owner-authentication).
 
 ### Work item verification
 
@@ -370,12 +389,12 @@ reportgenerator "-reports:tests/**/coverage.cobertura.xml" "-targetdir:CoverageR
 - GitHub Flow: short-lived feature branches from `main`; no direct pushes to `main`.
 - Use pull requests and merge commits to preserve meaningful history.
 - Conventional Commits for ordinary commits and PR titles, e.g. `feat(application): implement project creation and retrieval use cases`.
-- PR template sections: Summary, Changes, Design Decisions, Testing, Out of Scope.
+- The [PR template](../.github/pull-request-template.md) includes Summary, Changes, Design decisions, Testing, Out of scope / Known limitations, and References.
 - Merge message style: `Merge PR #<number>: <short description>`; extended description summarizes the change and references relevant ADRs.
 - All repository documentation, source code identifiers, comments, commits and PRs are in English.
 - Update `docs/development-log.md`, `docs/roadmap.md` and relevant ADRs at meaningful increments. Do not create an ADR for every small implementation detail.
 
-Main includes the initial project vertical slice (PR #5), project details (PR #6), active editing (PR #7), archiving and restoration (PR #8), permanent deletion (PR #9), and project-scoped work item management. Repository-wide agent instructions are maintained in `AGENTS.md`.
+Main includes the initial project vertical slice (PR #5), project details (PR #6), active editing (PR #7), archiving and restoration (PR #8), permanent deletion (PR #9), project-scoped work items (PR #10), owner authentication (PR #11), and the interactive demo (PR #12). Repository-wide agent instructions are maintained in `AGENTS.md`.
 
 ## 9. Angular project vertical slice
 

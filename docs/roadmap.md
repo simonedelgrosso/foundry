@@ -1,6 +1,6 @@
 # Foundry — Roadmap
 
-> **Status:** In progress · **Last updated:** 2026-12-08
+> **Status:** In progress · **Last updated:** 2026-12-09
 >
 > This roadmap defines priorities, **not fixed deadlines**. Features may be revisited after initial hands-on use.
 
@@ -10,7 +10,7 @@ Foundry is a personal workspace for collecting ideas and tracking software proje
 
 ### Problem to solve
 
-The current prototype stores data in the browser and does not synchronize changes across devices. Foundry must provide **centralized persistence**, secure personal access, and a public demo that neither exposes nor modifies real data.
+The earlier prototype stores data in the browser and does not synchronize changes across devices. Foundry provides centralized persistence and owner authentication for the private workspace. Its interactive demo uses a separate fictional dataset in browser memory.
 
 ### Initial non-goals
 
@@ -76,8 +76,8 @@ The current prototype stores data in the browser and does not synchronize change
 - [x] Expose archive and restore endpoints with transition conflicts.
 - [x] Expose permanent deletion for archived projects.
 - [x] Create, list, read, update, and delete tasks and bugs by project.
-- [x] Input validation, HTTP status codes, centralized error handling, and preliminary OpenAPI verification for creation and retrieval.
-- [ ] Extend validation and OpenAPI documentation to remaining endpoints; refine schema precision before generated-client adoption.
+- [x] Validate inputs and translate errors into HTTP status codes and Problem Details for project and work item operations.
+- [ ] Refine the OpenAPI schemas for filters, request bodies, and error responses before adopting generated clients. See [ADR-005](decisions/005-rest-api-design-and-error-handling.md#composition-and-openapi).
 
 ### Frontend
 
@@ -110,7 +110,7 @@ The project lifecycle and work item flows are available on `main`.
 
 - [x] Implement owner-only authentication and protect private reads and writes in the API. See [ADR-007](decisions/007-owner-authentication.md).
 - [x] Implement the interactive demo using a fictional dataset in browser memory, reset on each page refresh.
-- [x] Verify that demo workflows send no requests to the private API and changes disappear on refresh.
+- [x] Verify that demo workflows work with the API stopped, send no API requests, and reset changes on refresh. See the [development log](development-log.md#2026-12-09--interactive-browser-demo).
 
 ### Verification
 
@@ -118,8 +118,9 @@ The project lifecycle and work item flows are available on `main`.
 - [x] Unit tests for project creation and retrieval use cases.
 - [x] Establish SQL Server integration testing infrastructure using Testcontainers.
 - [x] Verify initial project persistence and retrieval through integration tests.
-- [ ] Unit tests for remaining domain rules and use cases.
-- [ ] Integration tests for remaining persistence operations.
+- [x] Cover project editing and lifecycle rules in domain and use case tests. Cover work item defaults and validation in domain tests.
+- [ ] Review unit test coverage for work item use cases. Their end-to-end behavior is covered by HTTP integration tests.
+- [x] Verify work item persistence, project scoping, archive restrictions, and cascade deletion through SQL Server-backed HTTP tests.
 - [x] Integration tests for project creation, retrieval and centralized exception handling.
 - [x] Add project detail tests for lookup, HTTP errors and creation's `Location` header, plus Angular routing and state tests.
 - [x] Verify read-only project details and return navigation locally through Angular, the API and isolated SQL Server. See the [development log](development-log.md#2026-11-29--read-only-project-details).
@@ -127,7 +128,7 @@ The project lifecycle and work item flows are available on `main`.
 - [x] Verify archive and restore persistence, filter membership, concurrent duplicates and field preservation. See the [development log](development-log.md#2026-12-01--project-archiving-and-restoration).
 - [x] Verify permanent deletion, filter membership, concurrent requests and rejected deletion after restoration. See the [development log](development-log.md#2026-12-06--permanent-project-deletion).
 - [x] Aggregate backend coverage with generated OpenAPI code excluded.
-- [ ] Integration tests for remaining API endpoints.
+- [x] Verify owner sign-in, session expiry and revocation, protected reads and writes, and the CORS origin in HTTP integration tests.
 - [x] Verify work item creation, status changes, reload, and deletion in the browser against the API and SQL Server. See the [development log](development-log.md#2026-12-08--project-work-items).
 
 **Completion criterion:** Owner data persists across application restarts, private reads and writes require an owner session, and demo changes affect only the temporary fictional dataset.
@@ -152,6 +153,7 @@ The project lifecycle and work item flows are available on `main`.
 - [ ] Deploy the API to MonsterASP.NET using its default HTTPS hostname and configure a hosted SQL Server database.
 - [ ] Deploy the client to GitHub Pages with working SPA routing.
 - [ ] Configure HTTPS, CORS, secrets, and connection strings securely.
+- [ ] Verify owner sign-in, session revocation, and private project and work item flows on the deployed client and API.
 - [ ] Add GitHub Actions workflows for build, tests, and deployment.
 - [ ] Publish the interactive public demo with fictional data and a reset on page refresh.
 - [ ] Publish a complete README, screenshots, and a project page in the portfolio.
@@ -178,7 +180,7 @@ The project lifecycle and work item flows are available on `main`.
 | Frontend | Angular on GitHub Pages | Published hash routes and repository base path |
 | Database | SQL Server + EF Core (ADR-004) | Production database hosting, costs, and migration deployment |
 | Persistence testing | xUnit + SQL Server Testcontainers (ADR-004) | CI compatibility and execution time as the test suite grows |
-| HTTP API | Controllers, explicit DTOs, textual enums, Problem Details (ADR-005) | Remaining endpoints and OpenAPI refinements |
+| HTTP API | Controllers, explicit DTOs, textual enums, Problem Details (ADR-005) | OpenAPI schema refinements before generated-client adoption |
 | Task and bug modeling | Shared WorkItem entity (ADR-002) | Additional prototype fields deferred |
 | API hosting | MonsterASP.NET | HTTPS, configuration, and deployed authentication |
 | Access | Local owner account + interactive demo (ADR-007) | Verify hosted owner access and publish the browser-only demo |

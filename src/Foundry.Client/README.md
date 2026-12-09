@@ -59,7 +59,9 @@ npm test -- --watch=false
 
 ## Running end-to-end tests
 
-Browser smoke tests exercise the Angular client and the local API against isolated SQL Server databases. See the [project editing](../../docs/development-log.md#2026-11-30--active-project-editing), [permanent project deletion](../../docs/development-log.md#2026-12-06--permanent-project-deletion), and [work item](../../docs/development-log.md#2026-12-08--project-work-items) checks in the development log.
+Owner-workspace browser smoke tests exercise the Angular client and the local API against isolated SQL Server databases. See the [project editing](../../docs/development-log.md#2026-11-30--active-project-editing), [permanent deletion](../../docs/development-log.md#2026-12-06--permanent-project-deletion), [work item](../../docs/development-log.md#2026-12-08--project-work-items), and [owner authentication](../../docs/development-log.md#2026-12-08--local-owner-authentication) checks in the development log.
+
+The [demo smoke test](../../docs/development-log.md#2026-12-09--interactive-browser-demo) ran the production client with the API stopped and confirmed that demo changes reset after a refresh.
 
 ## Additional Resources
 

@@ -49,7 +49,7 @@ Feature code owns responsive layout and accessible error feedback. Vitest, Angul
 
 The client must follow changes to the HTTP contract when maintaining its TypeScript types. Portfolio design changes may require corresponding token updates in Foundry.
 
-The public demo shares the project and work item screens under the `/demo` route. Angular providers on that route supply in-memory project and work item operations to the shared components. Both demo routes share one fictional dataset, and a page refresh resets it. Demo navigation stays under `/demo`. The owner routes continue to use HTTP and require server-side owner authorization.
+The demo shares the project and work item screens on the anonymous routes `/#/demo` and `/#/demo/projects/:id`. Angular providers on the parent route supply in-memory project and work item operations to the shared components. Both demo routes share one fictional dataset, and a page refresh resets it. Demo navigation stays under `/demo` and makes no API requests. The owner routes continue to use HTTP and require server-side owner authorization.
 
 ## Related decisions and verification
 
@@ -57,3 +57,4 @@ The public demo shares the project and work item screens under the `/demo` route
 - [ADR-005 — REST API Design and Error Handling](005-rest-api-design-and-error-handling.md)
 - [Development Log — Angular project creation and listing](../development-log.md#2026-11-29--angular-project-creation-and-listing)
 - [Development Log — Active project editing](../development-log.md#2026-11-30--active-project-editing)
+- [Development Log — Interactive browser demo](../development-log.md#2026-12-09--interactive-browser-demo)

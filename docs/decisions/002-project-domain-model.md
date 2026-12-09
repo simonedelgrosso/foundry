@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-24
-- **Last updated:** 2026-12-08
+- **Last updated:** 2026-12-09
 - **Scope:** Foundry.Domain, project-related application use cases
 
 ## Context
@@ -58,9 +58,9 @@ A project owns zero or more `WorkItem` records. A work item has a required title
 ### Responsibilities and boundaries
 
 - `Foundry.Domain` defines the `Project` model, its invariants, and lifecycle behavior.
-- `Foundry.Application` coordinates use cases such as project creation, retrieval, update, archiving, restoration, and deletion, and enforces authorization and project-level restrictions when operating on related activities.
-- `Foundry.Infrastructure` handles persistence and the deletion of related records according to the chosen database mapping and application behavior.
-- `Foundry.Api` exposes HTTP endpoints and maps requests and responses; the client must not be relied upon to enforce domain rules.
+- `Foundry.Application` coordinates project and work item use cases and reports project-level restrictions through operation results.
+- `Foundry.Infrastructure` enforces archive-state conditions at write time and handles cascade deletion through the database mapping. See [ADR-004](004-persistence-and-integration-testing.md#work-item-persistence).
+- `Foundry.Api` enforces owner authorization and maps requests and responses at the HTTP boundary. See [ADR-007](007-owner-authentication.md).
 
 Permanent deletion is not modeled as a `Project.Delete()` method solely to remove a database record. It is an application/persistence operation involving associated data.
 

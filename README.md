@@ -6,7 +6,7 @@ Foundry is a personal workspace for collecting ideas, organizing software projec
 
 It builds on *Officina Progetti*, an earlier prototype that stores data in the browser. The goal is a private full-stack workspace with centralized persistence across devices and an interactive public demo for the portfolio.
 
-> **Status: In development.** Project, task, and bug management are available on `main`. The owner-access increment adds a local password and protects the API. The interactive demo is available locally. Hosted deployment is pending.
+> **Status: In development.** Project, task, and bug management, owner authentication, and the interactive browser demo are available on `main`. Hosted deployment is pending.
 
 ## Goals
 
@@ -99,7 +99,7 @@ Project details also show **Work items**. Active projects support creating, edit
 
 The work item endpoints are under `/api/projects/{projectId}/work-items`. See [ADR-005](docs/decisions/005-rest-api-design-and-error-handling.md#project-work-items) for the API contract.
 
-## Planned MVP
+## MVP scope
 
 The first release aims to replace the prototype's essential functionality:
 
@@ -184,6 +184,8 @@ Work item verification on 2026-12-08 passed 175 backend tests (81 unit and 94 in
 
 Owner authentication verification on 2026-12-08 passed 185 backend tests and 41 Angular tests. The local Chrome test passed with the built client, the real API, and disposable SQL Server. See the [development log](docs/development-log.md#2026-12-08--local-owner-authentication).
 
+Interactive demo verification on 2026-12-09 passed 185 backend tests, including 104 SQL Server integration tests, and 44 Angular tests. The production client build succeeded. Headless Chromium verified the demo with the API stopped, recorded zero API requests during the flow, and confirmed that reloading restored the initial data. See the [development log](docs/development-log.md#2026-12-09--interactive-browser-demo).
+
 ### Frontend
 
 In a separate terminal:
@@ -205,13 +207,16 @@ npm run build
 npm test -- --watch=false
 ```
 
+### Interactive demo
+
+Start the Angular client and choose **Try the demo** on the sign-in page or open `/#/demo` directly. The demo runs without the API or SQL Server. Changes to fictional projects, tasks, and bugs persist in memory across demo screens until a page refresh restores the initial data.
+
 ## Configuration and security
 
 - Do not commit credentials, tokens, or sensitive connection strings.
 - Use untracked local configuration or .NET User Secrets for local development.
 - Use the selected cloud provider's configuration and secrets facilities for deployment.
 - Enforce authentication and authorization **at the API level**; hiding buttons in the frontend is not a security measure.
-- Choose **Try the demo** on the sign-in page or open `/#/demo` directly. The demo uses fictional data and runs with the Angular client alone. Projects, tasks, and bugs can be changed in memory. Reloading restores the initial data.
 
 For deployment, set `Client__Origin` in the API to the exact GitHub Pages origin, such as `https://<owner>.github.io`, without the repository path. Configure the Angular production API origin as described in the [client README](src/Foundry.Client/README.md#production-build). Use HTTPS for both hosted URLs. Apply migrations with the database administrator before publishing.
 

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-21
-- **Last updated:** 2026-12-08
+- **Last updated:** 2026-12-09
 - **Scope:** Foundry — code architecture
 
 ## Context
@@ -57,7 +57,7 @@ Api            -> Application, Infrastructure
 Client  --HTTP--> Api
 ```
 
-`Api` references `Infrastructure` **only for dependency composition** and application startup. Business logic must remain independent of persistence technology and HTTP transport.
+The original scope of the `Api` reference to `Infrastructure` was dependency composition and application startup. Project and work item controllers delegate to Application use cases. The owner authentication implementation described in [ADR-007](007-owner-authentication.md) extends the use of this reference at runtime. `OwnerAuthentication` uses Infrastructure's `OwnerSessionStore` during sign-in, session validation, and sign-out. Domain and Application remain independent of persistence technology and HTTP transport.
 
 ### Initial conventions
 
@@ -97,9 +97,9 @@ Client  --HTTP--> Api
 This ADR does **not** automatically approve the following choices:
 
 - **Persistence:** SQL Server and EF Core are established in [ADR-004](004-persistence-and-integration-testing.md). Production database hosting and configuration remain open.
-- **Hosting:** GitHub Pages serves the Angular client and MonsterASP.NET hosts the API, using their default HTTPS hostnames. Deployment verification is pending.
+- **Hosting:** GitHub Pages is the target for the Angular client and MonsterASP.NET is the target for the API, using their default HTTPS hostnames. Deployment verification is pending.
 - **Cloud database:** SQL Server, with hosted setup pending.
-- **Authentication and hosting:** ADR-007 records the local owner account, browser-only demo direction, and GitHub Pages and MonsterASP.NET targets.
+- **Authentication and hosting:** [ADR-007](007-owner-authentication.md) records the local owner account and hosting targets. [ADR-006](006-angular-client-architecture-and-theming.md) describes the browser-only demo.
 - **Data import:** the export format and export capabilities of the prototype must be verified.
 
 Record these choices in separate ADRs once confirmed.

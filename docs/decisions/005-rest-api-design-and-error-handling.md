@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
-- **Last updated:** 2026-12-08
+- **Last updated:** 2026-12-09
 - **Scope:** Foundry.Api and HTTP integration testing
 
 ## Context
@@ -13,7 +13,7 @@ The initial Project creation and retrieval use cases and SQL Server persistence 
 
 ### HTTP endpoints and contracts
 
-Use ASP.NET Core controllers with `[ApiController]` and the route `api/projects`. Inject dedicated Application use cases, propagate cancellation tokens, and map HTTP DTOs manually. Controllers do not access repositories or DbContext directly.
+Expose project and work item operations through ASP.NET Core controllers with `[ApiController]` under `/api/projects`. Inject dedicated Application use cases, propagate cancellation tokens, and map HTTP DTOs manually.
 
 | Method and route | Input | Success |
 | --- | --- | --- |
@@ -126,7 +126,7 @@ For the initial API increment, the developer reported 98 passing tests (49 unit,
 
 The initial API increment was verified locally and merged into `main` on 2026-11-29. The development log records verification for [permanent project deletion](../development-log.md#2026-12-06--permanent-project-deletion) and [project work items](../development-log.md#2026-12-08--project-work-items).
 
-[ADR-007](007-owner-authentication.md) adds bearer-protected reads and writes. Protected requests without a valid session return 401 and the `WWW-Authenticate: Bearer` header. `POST /api/auth/login` accepts `username` and `password` as JSON and returns an access token on success, 400 on invalid input, 401 on a rejected login, or 429 on rate limiting. `POST /api/auth/logout` revokes the active session and returns 204. The API sends `Cache-Control: no-store` for these responses and the protected API routes.
+[ADR-007](007-owner-authentication.md) adds bearer-protected reads and writes. Protected requests without a valid session return 401 and the `WWW-Authenticate: Bearer` header. `POST /api/auth/login` is anonymous and requires nonblank `username` and `password` JSON fields, limited to 256 and 128 characters respectively. It returns 200 with `accessToken` on success, 400 on invalid input, 401 on a rejected login, or 429 on rate limiting. `POST /api/auth/logout` requires a valid session, revokes it, and returns 204. The API sends `Cache-Control: no-store` for these responses and the protected API routes.
 
 ## Related decisions
 

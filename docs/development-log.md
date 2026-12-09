@@ -6,9 +6,9 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 
 ## Current status
 
-- **Phase:** Project lifecycle and task and bug management available on `main`
-- **Latest increment:** [Project work items](#2026-12-08--project-work-items), verified locally
-- **Next goal:** Agree on the next MVP increment. Owner-only access and demo isolation remain open.
+- **Phase:** Project lifecycle, task and bug management, owner authentication, and the interactive demo are available on `main`.
+- **Latest increment:** [Interactive browser demo](#2026-12-09--interactive-browser-demo), verified locally and merged in PR #12.
+- **Next goal:** Deploy the client and API, verify hosted owner access, and publish the demo before linking it from the portfolio.
 - **Reference:** [Roadmap](roadmap.md)
 
 ---
@@ -617,7 +617,8 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 ### Follow-up
 
-- Review `feature/interactive-demo`. Verify hosted owner access and publish the demo before linking it from the portfolio.
+- Merged into `main` in [PR #12](https://github.com/simonedelgrosso/foundry/pull/12).
+- Verify hosted owner access and publish the demo before linking it from the portfolio.
 
 ---
 
