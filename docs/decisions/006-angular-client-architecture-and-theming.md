@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
-- **Last updated:** 2026-12-08
+- **Last updated:** 2026-12-09
 - **Scope:** Foundry.Client
 
 ## Context
@@ -49,7 +49,7 @@ Feature code owns responsive layout and accessible error feedback. Vitest, Angul
 
 The client must follow changes to the HTTP contract when maintaining its TypeScript types. Portfolio design changes may require corresponding token updates in Foundry.
 
-The planned public demo will share the client presentation and simulate reads and writes using fictional data in memory. A page refresh resets its state. The private workspace requires server-side owner authorization.
+The public demo shares the project and work item screens under the `/demo` route. Angular providers on that route supply in-memory project and work item operations to the shared components. Both demo routes share one fictional dataset, and a page refresh resets it. Demo navigation stays under `/demo`. The owner routes continue to use HTTP and require server-side owner authorization.
 
 ## Related decisions and verification
 

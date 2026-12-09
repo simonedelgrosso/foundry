@@ -5,6 +5,7 @@ import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { ProjectDialog } from './project-dialog';
 import { ProjectDto, ProjectStatusFilter, projectStatusFilters } from './project-contracts';
 import { ProjectsApi } from './projects-api';
+import { PROJECTS_HOME } from './projects-home';
 
 type ListState =
   { kind: 'loading' } | { kind: 'loaded'; projects: ProjectDto[] } | { kind: 'error' };
@@ -23,6 +24,7 @@ export class ProjectsPage {
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('pageHeading');
   private readonly requests = new Subject<ProjectStatusFilter>();
 
+  protected readonly projectsHome = inject(PROJECTS_HOME);
   protected readonly filters = projectStatusFilters;
   protected readonly status = signal<ProjectStatusFilter>('All');
   protected readonly createdProject = signal<ProjectDto | null>(null);

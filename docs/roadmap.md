@@ -109,8 +109,8 @@ The project lifecycle and work item flows are available on `main`.
 ### Security and access
 
 - [x] Implement owner-only authentication and protect private reads and writes in the API. See [ADR-007](decisions/007-owner-authentication.md).
-- [ ] Implement the interactive demo using a fictional dataset in browser memory, reset on each page refresh.
-- [ ] Verify that demo workflows send no requests to the private API and changes disappear on refresh.
+- [x] Implement the interactive demo using a fictional dataset in browser memory, reset on each page refresh.
+- [x] Verify that demo workflows send no requests to the private API and changes disappear on refresh.
 
 ### Verification
 
@@ -181,7 +181,7 @@ The project lifecycle and work item flows are available on `main`.
 | HTTP API | Controllers, explicit DTOs, textual enums, Problem Details (ADR-005) | Remaining endpoints and OpenAPI refinements |
 | Task and bug modeling | Shared WorkItem entity (ADR-002) | Additional prototype fields deferred |
 | API hosting | MonsterASP.NET | HTTPS, configuration, and deployed authentication |
-| Access | Local owner account + interactive demo (ADR-007) | Verify hosted owner access and implement the browser-only demo |
+| Access | Local owner account + interactive demo (ADR-007) | Verify hosted owner access and publish the browser-only demo |
 | Migration | JSON import | Prototype data export support and format |
 
 ## Prioritization rule

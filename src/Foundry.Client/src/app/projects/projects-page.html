@@ -59,7 +59,7 @@
       <li>
         <a
           class="project-card"
-          [routerLink]="['/projects', project.id]"
+          [routerLink]="[projectsHome, 'projects', project.id]"
           [attr.aria-labelledby]="'project-title-' + project.id"
         >
           <div class="project-card-heading">

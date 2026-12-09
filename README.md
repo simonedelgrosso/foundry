@@ -6,7 +6,7 @@ Foundry is a personal workspace for collecting ideas, organizing software projec
 
 It builds on *Officina Progetti*, an earlier prototype that stores data in the browser. The goal is a private full-stack workspace with centralized persistence across devices and an interactive public demo for the portfolio.
 
-> **Status: In development.** Project, task, and bug management are available on `main`. The owner-access increment adds a local password and protects the API. The interactive demo and deployment are pending.
+> **Status: In development.** Project, task, and bug management are available on `main`. The owner-access increment adds a local password and protects the API. The interactive demo is available locally. Hosted deployment is pending.
 
 ## Goals
 
@@ -211,7 +211,7 @@ npm test -- --watch=false
 - Use untracked local configuration or .NET User Secrets for local development.
 - Use the selected cloud provider's configuration and secrets facilities for deployment.
 - Enforce authentication and authorization **at the API level**; hiding buttons in the frontend is not a security measure.
-- The planned demo uses only fictional data and simulates writes in browser memory. Reloading resets it.
+- Choose **Try the demo** on the sign-in page or open `/#/demo` directly. The demo uses fictional data and runs with the Angular client alone. Projects, tasks, and bugs can be changed in memory. Reloading restores the initial data.
 
 For deployment, set `Client__Origin` in the API to the exact GitHub Pages origin, such as `https://<owner>.github.io`, without the repository path. Configure the Angular production API origin as described in the [client README](src/Foundry.Client/README.md#production-build). Use HTTPS for both hosted URLs. Apply migrations with the database administrator before publishing.
 
@@ -237,7 +237,7 @@ For hosted owner provisioning or recovery, use a trusted workstation and the adm
 
 Foundry is an **early-stage personal project**, intended for private use and as a portfolio showcase. It is not a SaaS product and does not offer registration to external users.
 
-The [Roadmap](docs/roadmap.md) tracks the remaining MVP work, including the interactive public demo and deployment verification.
+The [Roadmap](docs/roadmap.md) tracks the remaining MVP work, including publication of the demo and hosted owner verification.
 
 ## License
 

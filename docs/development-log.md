@@ -603,6 +603,24 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 ---
 
+## 2026-12-09 — Interactive browser demo
+
+- Added `/#/demo` and `/#/demo/projects/:id`, a sign-in page link, and a reset notice.
+- Reused the project and work item screens with route-scoped services backed by fictional records in browser memory. The demo supports project and work item changes, filters, and archived-project restrictions.
+- Verified owner and demo navigation, service isolation, project scoping, and removal of associated demo work items on project deletion.
+
+### Verification
+
+- `npm run build -- --base-href /foundry/` succeeded. `npm test -- --watch=false` passed all 44 Angular tests. The demo tests cover anonymous bookmarks, isolation from a signed-in owner session, and project and work item behavior.
+- `dotnet test Foundry.slnx --disable-build-servers` passed all 185 backend tests, including 104 integration tests.
+- Headless Chromium exercised the production build at 360 px with the API stopped. It verified project and work item changes, filtering, archive restrictions, restoration, permanent deletion, and data reset after reload. The browser recorded zero API requests during the flow.
+
+### Follow-up
+
+- Review `feature/interactive-demo`. Verify hosted owner access and publish the demo before linking it from the portfolio.
+
+---
+
 ## Template for future sessions
 
 *Copy this section under a new date. Avoid recording changes that are already obvious from commits.*

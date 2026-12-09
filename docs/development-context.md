@@ -1,10 +1,10 @@
 # Foundry — Development Context
 
-**Checkpoint:** 2026-12-08
+**Checkpoint:** 2026-12-09
 
-**Milestone:** The project lifecycle and project-scoped task and bug management are available on `main`. The owner-access increment implements local authentication and server-side authorization.
+**Milestone:** The project lifecycle, project-scoped task and bug management, and owner authentication are available on `main`. The interactive demo is implemented on `feature/interactive-demo`.
 
-**Next step:** Design and implement the interactive browser-only demo and verify the owner workspace on the selected hosting.
+**Next step:** Review the demo increment. Verify the owner workspace on GitHub Pages and MonsterASP.NET, and publish the demo as part of the hosted rollout.
 
 ## Purpose of this document
 
@@ -398,7 +398,7 @@ The project detail renders `ProjectWorkItems`, with server-side status and prior
 
 The owner workspace starts at an Angular sign-in page and protects project routes. The API validates its SQL-backed owner session on every protected request. The interactive `owner set-password` command lets the owner choose or change the username, provisions or recovers the same account, and invalidates earlier sessions after a reset. See [ADR-007](decisions/007-owner-authentication.md) and the [local setup](../README.md#local-development).
 
-The portfolio will link to an interactive demo that reuses the client UI. Its data and mutations will stay in browser memory. A page refresh will restore the fictional dataset. Demo network isolation remains to be verified after implementation.
+The interactive demo reuses the list, project details, dialogs, and work item screens under `/#/demo`. Route-scoped providers supply the same client operations from a fictional dataset in browser memory. The list and detail share changes during navigation. A page refresh restores the initial records. Demo access is available from the sign-in page. The portfolio link follows publication.
 
 ## 10. Collaboration and learning preferences
 

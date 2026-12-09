@@ -15,6 +15,10 @@ Open `http://localhost:4200/`. The client reloads when source files change. Its 
 
 Choose the owner username and password with the [repository setup guide](../../README.md#local-development) before signing in. The session is kept in memory and a page refresh requires another sign-in.
 
+## Interactive demo
+
+Run `npm ci` and `npm start`, then open `http://localhost:4200/#/demo`. You can also choose **Try the demo** on the sign-in page. The demo runs without the API or SQL Server. Changes are shared across demo screens for the life of the page and reset on refresh. On a GitHub Pages project site, the demo entry is `/foundry/#/demo`.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
