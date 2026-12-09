@@ -2,12 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { OwnerSession } from './owner-session';
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   template: `
     <section class="login">
       <h1 class="page-title">Sign in</h1>
@@ -31,6 +31,7 @@ import { OwnerSession } from './owner-session';
         <button class="button button-primary" type="submit"
           [disabled]="pending() || username.invalid || password.invalid">Sign in</button>
       </form>
+      <p class="demo-link"><a class="text-link" routerLink="/demo">Try the demo</a></p>
     </section>
   `,
   styles: `
@@ -49,6 +50,8 @@ import { OwnerSession } from './owner-session';
       gap: 1rem;
       margin-block-start: 1.5rem;
     }
+
+    .demo-link { margin: 1rem 0 0; }
 
     .form-field {
       display: grid;

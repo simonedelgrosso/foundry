@@ -17,6 +17,7 @@ import {
 } from 'rxjs';
 import { ProjectDto } from './project-contracts';
 import { ProjectsApi } from './projects-api';
+import { PROJECTS_HOME } from './projects-home';
 import { ProjectDialog } from './project-dialog';
 import { ProjectWorkItems } from './work-items/project-work-items';
 
@@ -51,6 +52,7 @@ export class ProjectDetailsPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly detailUpdates = new Subject<ProjectDto | undefined>();
 
+  protected readonly projectsHome = inject(PROJECTS_HOME);
   protected readonly arrowLeft = faArrowLeft;
   protected readonly changingArchiveState = signal(false);
   protected readonly deletingProject = signal(false);
@@ -195,7 +197,7 @@ export class ProjectDetailsPage {
       )
       .subscribe({
         next: () => {
-          void this.router.navigateByUrl('/', { replaceUrl: true, info: 'project-deleted' });
+          void this.router.navigateByUrl(this.projectsHome, { replaceUrl: true, info: 'project-deleted' });
         },
         error: (error: HttpErrorResponse) => {
           this.deletingProject.set(false);
