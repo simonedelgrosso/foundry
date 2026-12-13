@@ -8,7 +8,7 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 
 - **Phase:** GitHub Pages preparation for the standalone demo.
 - **Latest increment:** [GitHub Pages demo preparation](#2026-12-13--github-pages-demo-preparation), verified locally.
-- **Next goal:** Validate the build on GitHub Actions and publish the standalone demo before linking it from the portfolio. Hosted owner access follows the API deployment.
+- **Next goal:** Enable Pages and verify the first automatic deployment from `main` before linking the standalone demo from the portfolio. Hosted owner access follows the API deployment.
 - **Reference:** [Roadmap](roadmap.md)
 
 ---
@@ -632,11 +632,13 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 - On Node 26.0.0, `npm test -- --watch=false` passed all 45 Angular tests, and `npm run build -- --base-href /foundry/` succeeded.
 - Chromium loaded the production bundle under `/foundry/`. It created and opened a fictional project, loaded a seeded project through its direct hash URL, and showed the original three projects after reload. The local static server recorded zero API requests. On `foundry.localhost` with an empty API origin, the landing page offered the demo without an owner sign-in form.
-- The workflow YAML parsed locally, and its API configuration step accepted a valid HTTPS origin and rejected a cleartext origin. The hosted runner and artifact upload remain unverified. Backend tests were outside this frontend-only verification.
+- The workflow YAML parsed locally, and its API configuration step accepted a valid HTTPS origin and rejected a cleartext origin. Backend tests were outside this frontend-only verification.
+- The initial [PR workflow run](https://github.com/simonedelgrosso/foundry/actions/runs/49124112738) built the client and uploaded the `github-pages` artifact. The API configuration step was skipped, so the artifact was the standalone demo.
 
 ### Follow-up
 
-- Verify the build and artifact on GitHub Actions. Enable and verify Pages publication in a separate step, then add the demo link to the portfolio.
+- Configured the publication workflow to run on pushes to `main`. The deployment job waits for the build and publishes the resulting artifact through the `github-pages` environment.
+- Enable Pages, verify the first deployment from `main`, then add the demo link to the portfolio.
 
 ---
 

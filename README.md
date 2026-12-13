@@ -213,9 +213,9 @@ npm test -- --watch=false
 
 Start the Angular client and choose **Try the demo** on the sign-in page or open `/#/demo` directly. The demo runs without the API or SQL Server. Changes to fictional projects, tasks, and bugs persist in memory across demo screens until a page refresh restores the initial data.
 
-### GitHub Pages build
+### GitHub Pages deployment
 
-The [client workflow](.github/workflows/pages.yml) tests the client and packages the standalone demo for GitHub Pages. Validation on GitHub Actions and publication are pending. See the [client README](src/Foundry.Client/README.md#github-pages) for the artifact and expected public URL.
+On pushes to `main`, the [client workflow](.github/workflows/pages.yml) tests and builds the standalone demo, then publishes it to GitHub Pages. The build and artifact upload have passed on GitHub Actions. Enabling Pages and verifying the first deployment are pending. See the [client README](src/Foundry.Client/README.md#github-pages) for the publishing source and expected public URL.
 
 ## Configuration and security
 

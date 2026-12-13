@@ -49,11 +49,11 @@ The `foundry-api-origin` meta tag in `index.html` configures hosted owner access
 
 ## GitHub Pages
 
-The [Build GitHub Pages workflow](../../.github/workflows/pages.yml) runs for pull requests that change the client or workflow. Manual runs are available when the workflow exists on the default branch. It installs the locked dependencies, runs the Angular tests, and uploads `dist/foundry-client/browser` as the `github-pages` artifact. The workflow ends at artifact upload. To reproduce the Pages build locally, run `npm run build -- --base-href /foundry/`.
+The [Deploy GitHub Pages workflow](../../.github/workflows/pages.yml) runs on pushes to `main`, including pull request merges that update `main`. It installs the locked dependencies, runs the Angular tests, and uploads `dist/foundry-client/browser` as the `github-pages` artifact. The deployment job publishes the artifact after a successful build. To reproduce the Pages build locally, run `npm run build -- --base-href /foundry/`.
 
 Leave the public repository variable `FOUNDRY_API_ORIGIN` unset for the standalone demo. When the MonsterASP.NET API is ready, set the variable to the API's HTTPS origin to enable the owner sign-in form in subsequent builds. Angular hash routes allow both the demo and individual project bookmarks to load through `/foundry/index.html`.
 
-Publication requires a deployment job that consumes the Pages artifact and the **GitHub Actions** publishing source under **Settings → Pages**.
+Before the first publishing run, select **GitHub Actions** under **Settings → Pages → Source**. GitHub Pages requires a plan that supports the repository's visibility. The site should first be verified after a successful deployment from `main`.
 
 Once published, use `https://simonedelgrosso.github.io/foundry/#/demo` as the link target from the existing portfolio pages at `/en/projects/foundry/` and `/it/projects/foundry/`.
 

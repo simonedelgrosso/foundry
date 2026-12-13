@@ -2,9 +2,9 @@
 
 **Checkpoint:** 2026-12-09
 
-**Milestone:** The project lifecycle, project-scoped task and bug management, owner authentication, and the interactive browser demo are implemented. The original demo was merged in [PR #12](https://github.com/simonedelgrosso/foundry/pull/12). The [GitHub Pages build workflow](../.github/workflows/pages.yml) is prepared, and the standalone demo has been verified locally under `/foundry/`.
+**Milestone:** The project lifecycle, project-scoped task and bug management, owner authentication, and the interactive browser demo are implemented. The original demo was merged in [PR #12](https://github.com/simonedelgrosso/foundry/pull/12). The standalone demo runs under `/foundry/`, and GitHub Actions verified the build and artifact upload. The [Pages workflow](../.github/workflows/pages.yml) is prepared for automatic deployment on pushes to `main`.
 
-**Next step:** Validate the build and artifact on GitHub Actions. Publish the standalone demo in a separate deployment step, then add its link to the existing English and Italian portfolio pages at `/{lang}/projects/foundry/`. Deploy the MonsterASP.NET API and verify hosted owner access in a later increment.
+**Next step:** Enable GitHub Pages once the repository is eligible, select GitHub Actions as the publishing source, and verify the first deployment from `main`. Add the published demo link to the English and Italian portfolio pages at `/{lang}/projects/foundry/`. Deploy the MonsterASP.NET API and verify hosted owner access in a later increment.
 
 ## Purpose of this document
 
@@ -305,7 +305,7 @@ Migration `20261208181903_AddOwnerAuthentication` adds the Identity and owner se
 ### GitHub Pages preparation
 
 - The client passed all 45 Angular tests, and the production bundle built with the `/foundry/` base href.
-- Local Chromium opened the demo and an individual demo bookmark, created a fictional project, and restored the original data on reload. The local server received no API requests. The bundle offered the demo without an owner sign-in form on a hostname that requires an explicit API origin. The GitHub Actions run and Pages publication are pending. See the [development log](development-log.md#2026-12-13--github-pages-demo-preparation).
+- Local Chromium opened the demo and an individual demo bookmark, created a fictional project, and restored the original data on reload. The local server received no API requests. The bundle offered the demo without an owner sign-in form on a hostname that requires an explicit API origin. GitHub Actions completed the build and uploaded the artifact on the initial PR workflow. The deployment from `main` remains unverified. See the [development log](development-log.md#2026-12-13--github-pages-demo-preparation).
 
 ### Interactive demo verification
 

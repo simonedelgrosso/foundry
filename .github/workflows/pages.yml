@@ -1,14 +1,16 @@
-name: Build GitHub Pages
+name: Deploy GitHub Pages
 
 on:
-  pull_request:
-    paths:
-      - .github/workflows/pages.yml
-      - src/Foundry.Client/**
-  workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -56,3 +58,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: src/Foundry.Client/dist/foundry-client/browser
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

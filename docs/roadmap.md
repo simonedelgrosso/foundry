@@ -153,8 +153,9 @@ The project lifecycle and work item flows are available on `main`.
 - [x] Prepare a GitHub Actions workflow to test the Angular client and package the standalone demo.
 - [x] Verify the standalone demo locally under `/foundry/`, including direct hash links and data reset on reload.
 - [x] Add English and Italian Foundry portfolio pages with screenshots at `/{lang}/projects/foundry/`.
-- [ ] Verify the build and artifact on GitHub Actions.
-- [ ] Enable GitHub Pages publication and verify the hosted demo.
+- [x] Verify the build and artifact on GitHub Actions.
+- [x] Configure the deployment workflow to publish only on pushes to `main`.
+- [ ] Enable GitHub Pages and verify the first automatic deployment and the hosted demo.
 - [ ] Link both portfolio pages to the published demo.
 - [ ] Deploy the API to MonsterASP.NET using its default HTTPS hostname and configure a hosted SQL Server database.
 - [ ] Configure hosted owner access, including HTTPS, CORS, secrets, and database connection strings.
