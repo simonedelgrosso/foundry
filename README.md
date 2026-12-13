@@ -6,7 +6,7 @@ Foundry is a personal workspace for collecting ideas, organizing software projec
 
 It builds on *Officina Progetti*, an earlier prototype that stores data in the browser. The goal is a private full-stack workspace with centralized persistence across devices and an interactive public demo for the portfolio.
 
-> **Status: In development.** Project, task, and bug management, owner authentication, and the interactive browser demo are available on `main`. Hosted deployment is pending.
+> **Status: In development.** Project, task, and bug management, owner authentication, and the interactive browser demo are implemented. The GitHub Pages build is prepared. Demo publication and hosted owner access are pending.
 
 ## Goals
 
@@ -186,6 +186,8 @@ Owner authentication verification on 2026-12-08 passed 185 backend tests and 41 
 
 Interactive demo verification on 2026-12-09 passed 185 backend tests, including 104 SQL Server integration tests, and 44 Angular tests. The production client build succeeded. Headless Chromium verified the demo with the API stopped, recorded zero API requests during the flow, and confirmed that reloading restored the initial data. See the [development log](docs/development-log.md#2026-12-09--interactive-browser-demo).
 
+GitHub Pages preparation on 2026-12-13 passed 45 Angular tests and the production build with the `/foundry/` base href. Chromium verified direct demo links, data reset on reload, and the landing page without a configured API. See the [development log](docs/development-log.md#2026-12-13--github-pages-demo-preparation).
+
 ### Frontend
 
 In a separate terminal:
@@ -211,6 +213,10 @@ npm test -- --watch=false
 
 Start the Angular client and choose **Try the demo** on the sign-in page or open `/#/demo` directly. The demo runs without the API or SQL Server. Changes to fictional projects, tasks, and bugs persist in memory across demo screens until a page refresh restores the initial data.
 
+### GitHub Pages build
+
+The [client workflow](.github/workflows/pages.yml) tests the client and packages the standalone demo for GitHub Pages. Validation on GitHub Actions and publication are pending. See the [client README](src/Foundry.Client/README.md#github-pages) for the artifact and expected public URL.
+
 ## Configuration and security
 
 - Do not commit credentials, tokens, or sensitive connection strings.
@@ -218,7 +224,7 @@ Start the Angular client and choose **Try the demo** on the sign-in page or open
 - Use the selected cloud provider's configuration and secrets facilities for deployment.
 - Enforce authentication and authorization **at the API level**; hiding buttons in the frontend is not a security measure.
 
-For deployment, set `Client__Origin` in the API to the exact GitHub Pages origin, such as `https://<owner>.github.io`, without the repository path. Configure the Angular production API origin as described in the [client README](src/Foundry.Client/README.md#production-build). Use HTTPS for both hosted URLs. Apply migrations with the database administrator before publishing.
+For hosted owner access, set `Client__Origin` in the API to the exact GitHub Pages origin, such as `https://<owner>.github.io`, without the repository path. Configure the Angular production API origin as described in the [client README](src/Foundry.Client/README.md#github-pages). Use HTTPS for both hosted URLs and apply migrations with the database administrator before enabling hosted owner access.
 
 For hosted owner provisioning or recovery, use a trusted workstation and the administrative connection to the deployed database. MonsterASP.NET supports [IP-restricted remote database access](https://help.monsterasp.net/databases/mssql/remote-access). Supply the administrative connection securely for the command invocation and disable temporary remote access after the operation.
 

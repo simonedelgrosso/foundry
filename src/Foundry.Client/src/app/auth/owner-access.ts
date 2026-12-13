@@ -4,7 +4,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { OwnerSession } from './owner-session';
 
-export const API_ORIGIN = new InjectionToken<string>('Foundry API origin', {
+export const API_ORIGIN = new InjectionToken<string | null>('Foundry API origin', {
   providedIn: 'root',
   factory: () => {
     const document = inject(DOCUMENT);
@@ -15,7 +15,7 @@ export const API_ORIGIN = new InjectionToken<string>('Foundry API origin', {
       if (['localhost', '127.0.0.1', '[::1]'].includes(document.location?.hostname ?? '')) {
         return '';
       }
-      throw new Error('The Foundry API origin is required outside local development.');
+      return null;
     }
 
     const url = new URL(origin);
@@ -38,7 +38,12 @@ export const ownerAccessInterceptor: HttpInterceptorFn = (request, next) => {
 
   const session = inject(OwnerSession);
   const router = inject(Router);
-  const url = inject(API_ORIGIN) + request.url;
+  const origin = inject(API_ORIGIN);
+  if (origin === null) {
+    throw new Error('The Foundry API origin is required outside local development.');
+  }
+
+  const url = origin + request.url;
   const token = request.url === '/api/auth/login' ? null : session.token();
   const headers = token ? request.headers.set('Authorization', `Bearer ${token}`) : request.headers;
 

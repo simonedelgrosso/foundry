@@ -148,16 +148,17 @@ The project lifecycle and work item flows are available on `main`.
 
 ## Phase 3 — Deployment and portfolio
 
-**Expected outcome:** A private application accessible online and a browsable public demo.
+**Expected outcome:** A standalone public demo on GitHub Pages, followed by hosted access to the private workspace.
 
+- [x] Prepare a GitHub Actions workflow to test the Angular client and package the standalone demo.
+- [x] Verify the standalone demo locally under `/foundry/`, including direct hash links and data reset on reload.
+- [x] Add English and Italian Foundry portfolio pages with screenshots at `/{lang}/projects/foundry/`.
+- [ ] Verify the build and artifact on GitHub Actions.
+- [ ] Enable GitHub Pages publication and verify the hosted demo.
+- [ ] Link both portfolio pages to the published demo.
 - [ ] Deploy the API to MonsterASP.NET using its default HTTPS hostname and configure a hosted SQL Server database.
-- [ ] Deploy the client to GitHub Pages with working SPA routing.
-- [ ] Configure HTTPS, CORS, secrets, and connection strings securely.
-- [ ] Verify owner sign-in, session revocation, and private project and work item flows on the deployed client and API.
-- [ ] Add GitHub Actions workflows for build, tests, and deployment.
-- [ ] Publish the interactive public demo with fictional data and a reset on page refresh.
-- [ ] Publish a complete README, screenshots, and a project page in the portfolio.
-- [ ] Link the portfolio project page to the interactive Foundry demo.
+- [ ] Configure hosted owner access, including HTTPS, CORS, secrets, and database connection strings.
+- [ ] Verify owner sign-in, session revocation, and private project and work item flows with the deployed client and API.
 
 **Completion criterion:** The owner can access their private workspace online. Visitors can try the demo without registering, and each refresh starts with the original fictional data. Builds and deployments are repeatable.
 

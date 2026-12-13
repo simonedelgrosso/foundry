@@ -45,9 +45,17 @@ This will compile your project and store the build artifacts in the `dist/` dire
 
 ## Production build
 
-Set the `foundry-api-origin` meta tag in the generated `index.html` to the MonsterASP.NET HTTPS origin, with no trailing slash or path. An empty value uses relative API URLs on loopback. Outside loopback, the client requires an explicit API origin before sending sign-in requests. This origin is public configuration.
+The `foundry-api-origin` meta tag in `index.html` configures hosted owner access. Use an HTTPS origin without a trailing slash or path. With an empty value, the client uses relative API URLs on `localhost`, `127.0.0.1`, and `[::1]`. Other hostnames offer the demo without an owner sign-in form.
 
-For a GitHub Pages project site, build with its repository path as the base href, for example `npm run build -- --base-href /foundry/`. Publish the generated browser output. URLs such as `/foundry/#/projects/42` use the static entry page and resume after sign-in.
+## GitHub Pages
+
+The [Build GitHub Pages workflow](../../.github/workflows/pages.yml) runs for pull requests that change the client or workflow. Manual runs are available when the workflow exists on the default branch. It installs the locked dependencies, runs the Angular tests, and uploads `dist/foundry-client/browser` as the `github-pages` artifact. The workflow ends at artifact upload. To reproduce the Pages build locally, run `npm run build -- --base-href /foundry/`.
+
+Leave the public repository variable `FOUNDRY_API_ORIGIN` unset for the standalone demo. When the MonsterASP.NET API is ready, set the variable to the API's HTTPS origin to enable the owner sign-in form in subsequent builds. Angular hash routes allow both the demo and individual project bookmarks to load through `/foundry/index.html`.
+
+Publication requires a deployment job that consumes the Pages artifact and the **GitHub Actions** publishing source under **Settings → Pages**.
+
+Once published, use `https://simonedelgrosso.github.io/foundry/#/demo` as the link target from the existing portfolio pages at `/en/projects/foundry/` and `/it/projects/foundry/`.
 
 ## Running unit tests
 

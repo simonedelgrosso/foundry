@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-08
-- **Last updated:** 2026-12-09
+- **Last updated:** 2026-12-13
 - **Scope:** Foundry.Api, Foundry.Infrastructure, Foundry.Client
 
 ## Context
@@ -15,7 +15,7 @@ Foundry has one private owner. The developer wants to learn how to provision and
 - Issue opaque, cryptographically random session tokens instead of relying on cross-site cookies. SQL Server stores each token's SHA-256 digest, owner ID, Identity security stamp, and expiration. Each authenticated request checks the session and current security stamp. Sessions expire one hour after login and have no refresh token.
 - Logout removes the current session on the server. Administrative password recovery rotates the security stamp and clears lockout in the same Identity update. Earlier sessions fail on their next request.
 - The API fallback authorization policy requires a valid owner session. Login and the Development-only OpenAPI endpoint explicitly allow anonymous access. Angular stores the token in memory and attaches it only to Foundry API requests that use the owner session. A page refresh requires sign-in again. Angular uses hash-based routes so GitHub Pages can load a project bookmark through the static entry page.
-- In production, Angular requires an explicit HTTPS API origin before sending credentials. The API rejects cleartext requests outside Development and permits browser calls from the configured GitHub Pages HTTPS origin through CORS. The server verifies the owner session on every protected request.
+- The hosted Angular client requires an explicit HTTPS API origin before sending credentials. With the origin unset, the hosted landing page offers the demo without an owner sign-in form. The API rejects cleartext requests outside Development and permits browser calls from the configured GitHub Pages HTTPS origin through CORS. The server verifies the owner session on every protected request.
 - The interactive demo shares the UI on anonymous routes and uses fictional data in memory. It simulates supported mutations without backend calls and restores the initial state on page refresh. See [ADR-006](006-angular-client-architecture-and-theming.md#consequences).
 
 ## Alternatives considered
@@ -26,4 +26,4 @@ An external identity provider would manage the owner's credentials and recovery.
 
 The application adds Identity tables and an owner session table to its database. The API's `OwnerAuthentication` service uses Identity for owner credentials and Infrastructure's `OwnerSessionStore` for session persistence and lookup. An administrator with database access is responsible for owner recovery.
 
-The [development log](../development-log.md#2026-12-08--local-owner-authentication) records local verification of owner authentication. The [interactive demo increment](../development-log.md#2026-12-09--interactive-browser-demo) verified that the demo works without the API and resets after a refresh. Hosted verification is pending.
+The [development log](../development-log.md#2026-12-08--local-owner-authentication) records local verification of owner authentication. The [GitHub Pages preparation](../development-log.md#2026-12-13--github-pages-demo-preparation) verified the standalone demo under the repository path and the landing page with an unset API origin. Hosted verification is pending.
