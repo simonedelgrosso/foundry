@@ -2,9 +2,9 @@
 
 **Checkpoint:** 2026-12-09
 
-**Milestone:** The project lifecycle, project-scoped task and bug management, owner authentication, and the interactive browser demo are available on `main`. The demo was merged in [PR #12](https://github.com/simonedelgrosso/foundry/pull/12).
+**Milestone:** The project lifecycle, project-scoped task and bug management, owner authentication, and the interactive browser demo are implemented. The original demo was merged in [PR #12](https://github.com/simonedelgrosso/foundry/pull/12). The standalone demo runs under `/foundry/`, and GitHub Actions verified the build and artifact upload. The [Pages workflow](../.github/workflows/pages.yml) is prepared for automatic deployment on pushes to `main`.
 
-**Next step:** Deploy the client to GitHub Pages and the API to MonsterASP.NET, verify hosted owner access, and publish the demo before linking it from the portfolio.
+**Next step:** Enable GitHub Pages once the repository is eligible, select GitHub Actions as the publishing source, and verify the first deployment from `main`. Add the published demo link to the English and Italian portfolio pages at `/{lang}/projects/foundry/`. Deploy the MonsterASP.NET API and verify hosted owner access in a later increment.
 
 ## Purpose of this document
 
@@ -302,6 +302,11 @@ Migration `20261208181903_AddOwnerAuthentication` adds the Identity and owner se
 
 ## 7. Tests and verification
 
+### GitHub Pages preparation
+
+- The client passed all 45 Angular tests, and the production bundle built with the `/foundry/` base href.
+- Local Chromium opened the demo and an individual demo bookmark, created a fictional project, and restored the original data on reload. The local server received no API requests. The bundle offered the demo without an owner sign-in form on a hostname that requires an explicit API origin. GitHub Actions completed the build and uploaded the artifact on the initial PR workflow. The deployment from `main` remains unverified. See the [development log](development-log.md#2026-12-13--github-pages-demo-preparation).
+
 ### Interactive demo verification
 
 - The production client build with the `/foundry/` base href succeeded. All 44 Angular tests and 185 backend tests passed, including 104 SQL Server integration tests.
@@ -394,7 +399,7 @@ reportgenerator "-reports:tests/**/coverage.cobertura.xml" "-targetdir:CoverageR
 - All repository documentation, source code identifiers, comments, commits and PRs are in English.
 - Update `docs/development-log.md`, `docs/roadmap.md` and relevant ADRs at meaningful increments. Do not create an ADR for every small implementation detail.
 
-Main includes the initial project vertical slice (PR #5), project details (PR #6), active editing (PR #7), archiving and restoration (PR #8), permanent deletion (PR #9), project-scoped work items (PR #10), owner authentication (PR #11), and the interactive demo (PR #12). Repository-wide agent instructions are maintained in `AGENTS.md`.
+Merged milestones include the initial project vertical slice (PR #5), project details (PR #6), active editing (PR #7), archiving and restoration (PR #8), permanent deletion (PR #9), project-scoped work items (PR #10), owner authentication (PR #11), and the original interactive demo (PR #12). Repository-wide agent instructions are maintained in `AGENTS.md`.
 
 ## 9. Angular project vertical slice
 
@@ -417,7 +422,7 @@ The project detail renders `ProjectWorkItems`, with server-side status and prior
 
 The owner workspace starts at an Angular sign-in page and protects project routes. The API validates its SQL-backed owner session on every protected request. The interactive `owner set-password` command lets the owner choose or change the username, provisions or recovers the same account, and invalidates earlier sessions after a reset. See [ADR-007](decisions/007-owner-authentication.md) and the [local setup](../README.md#local-development).
 
-The interactive demo reuses the list, project details, dialogs, and work item screens under `/#/demo`. Route-scoped providers supply the same client operations from a fictional dataset in browser memory. The list and detail share changes during navigation. A page refresh restores the initial records. Demo access is available from the sign-in page. The portfolio link follows publication.
+The interactive demo reuses the list, project details, dialogs, and work item screens under `/#/demo`. Route-scoped providers supply the same client operations from a fictional dataset in browser memory. The list and detail share changes during navigation. A page refresh restores the initial records. The landing page links to the demo and offers owner sign-in when the API is configured or the client is running on a supported loopback hostname. See the [client README](../src/Foundry.Client/README.md#github-pages) for build configuration.
 
 ## 10. Collaboration and learning preferences
 

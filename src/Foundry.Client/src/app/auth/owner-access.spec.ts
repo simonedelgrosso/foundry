@@ -4,6 +4,7 @@ import { Component, DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { firstValueFrom } from 'rxjs';
 import { vi } from 'vitest';
 import { LoginPage } from './login-page';
 import { API_ORIGIN, ownerAccessInterceptor, requireOwner } from './owner-access';
@@ -14,7 +15,6 @@ class ProjectPage {}
 
 describe('Owner access', () => {
   const api = 'https://foundry.example.test';
-  let requests: HttpTestingController;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -28,12 +28,12 @@ describe('Owner access', () => {
         { provide: API_ORIGIN, useValue: api },
       ],
     });
-    requests = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => requests.verify());
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
 
   it('signs in at the configured API and opens the requested project', async () => {
+    const requests = TestBed.inject(HttpTestingController);
     const harness = await RouterTestingHarness.create('/projects/42');
     const router = TestBed.inject(Router);
     expect(router.url).toContain('/login');
@@ -58,6 +58,7 @@ describe('Owner access', () => {
   });
 
   it('only adds credentials to the configured API and clears a rejected session', () => {
+    const requests = TestBed.inject(HttpTestingController);
     const session = TestBed.inject(OwnerSession);
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -78,10 +79,19 @@ describe('Owner access', () => {
     expect(session.signedIn()).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/login'], expect.objectContaining({ replaceUrl: true }));
   });
+
+  it('rejects sign-in before sending credentials when the API is unavailable', async () => {
+    TestBed.overrideProvider(API_ORIGIN, { useValue: null });
+    const requests = TestBed.inject(HttpTestingController);
+
+    await expect(firstValueFrom(TestBed.inject(OwnerSession).login('owner', 'test only')))
+      .rejects.toThrow('The Foundry API origin is required');
+    requests.expectNone(() => true);
+  });
 });
 
 describe('API origin outside local development', () => {
-  it('rejects a deployment that has no API origin configured', () => {
+  it('reports the API as unavailable when the deployment has no API origin', () => {
     TestBed.configureTestingModule({
       providers: [{
         provide: DOCUMENT,
@@ -89,6 +99,6 @@ describe('API origin outside local development', () => {
       }],
     });
 
-    expect(() => TestBed.inject(API_ORIGIN)).toThrow('The Foundry API origin is required');
+    expect(TestBed.inject(API_ORIGIN)).toBeNull();
   });
 });

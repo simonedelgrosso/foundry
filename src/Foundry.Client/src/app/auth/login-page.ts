@@ -4,33 +4,38 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { API_ORIGIN } from './owner-access';
 import { OwnerSession } from './owner-session';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink],
   template: `
     <section class="login">
-      <h1 class="page-title">Sign in</h1>
-      @if (expired) {
-        <p role="status">Your session ended. Sign in again to continue.</p>
-      }
-      <form (submit)="signIn($event)">
-        <div class="form-field">
-          <label for="owner-username">Username</label>
-          <input id="owner-username" type="text" autocomplete="username" autocapitalize="none"
-            spellcheck="false" [formControl]="username" required maxlength="256" />
-        </div>
-        <div class="form-field">
-          <label for="owner-password">Password</label>
-          <input id="owner-password" type="password" autocomplete="current-password"
-            [formControl]="password" required maxlength="128" />
-        </div>
-        @if (error()) {
-          <p role="alert">{{ error() }}</p>
+      <h1 class="page-title">{{ signInAvailable ? 'Sign in' : 'Foundry' }}</h1>
+      @if (signInAvailable) {
+        @if (expired) {
+          <p role="status">Your session ended. Sign in again to continue.</p>
         }
-        <button class="button button-primary" type="submit"
-          [disabled]="pending() || username.invalid || password.invalid">Sign in</button>
-      </form>
+        <form (submit)="signIn($event)">
+          <div class="form-field">
+            <label for="owner-username">Username</label>
+            <input id="owner-username" type="text" autocomplete="username" autocapitalize="none"
+              spellcheck="false" [formControl]="username" required maxlength="256" />
+          </div>
+          <div class="form-field">
+            <label for="owner-password">Password</label>
+            <input id="owner-password" type="password" autocomplete="current-password"
+              [formControl]="password" required maxlength="128" />
+          </div>
+          @if (error()) {
+            <p role="alert">{{ error() }}</p>
+          }
+          <button class="button button-primary" type="submit"
+            [disabled]="pending() || username.invalid || password.invalid">Sign in</button>
+        </form>
+      } @else {
+        <p role="status">Owner sign-in is unavailable on this site.</p>
+      }
       <p class="demo-link"><a class="text-link" routerLink="/demo">Try the demo</a></p>
     </section>
   `,
@@ -89,6 +94,7 @@ export class LoginPage {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly signInAvailable = inject(API_ORIGIN) !== null;
   protected readonly username = new FormControl('', {
     nonNullable: true,
     validators: [Validators.required, Validators.maxLength(256)],
@@ -103,7 +109,7 @@ export class LoginPage {
 
   protected signIn(event: Event): void {
     event.preventDefault();
-    if (this.pending() || this.username.invalid || this.password.invalid) {
+    if (!this.signInAvailable || this.pending() || this.username.invalid || this.password.invalid) {
       return;
     }
 

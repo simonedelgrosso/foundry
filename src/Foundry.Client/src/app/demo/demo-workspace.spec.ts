@@ -28,9 +28,7 @@ describe('Demo workspace', () => {
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
   it('opens a demo bookmark anonymously without resolving the private API origin', async () => {
-    const resolveOrigin = vi.fn(() => {
-      throw new Error('The private API is unavailable.');
-    });
+    const resolveOrigin = vi.fn(() => null);
     TestBed.overrideProvider(API_ORIGIN, { useFactory: resolveOrigin });
 
     const fixture = TestBed.createComponent(App);
@@ -44,12 +42,14 @@ describe('Demo workspace', () => {
     expect(page.querySelector('.demo-notice')?.textContent).toContain('Reload the page');
     expect(page.querySelector('.back-link')?.getAttribute('href')).toBe('/demo');
     expect(page.textContent).toContain('Plan the spring planting schedule');
+    expect(resolveOrigin).not.toHaveBeenCalled();
 
     await router.navigateByUrl('/projects/1');
     expect(router.url).toBe('/login?returnUrl=%2Fprojects%2F1');
     await fixture.whenStable();
+    expect(page.querySelector('form')).toBeNull();
+    expect(page.querySelector('[role="status"]')?.textContent).toContain('Owner sign-in is unavailable');
     expect(page.querySelector('a[href="/demo"]')?.textContent).toContain('Try the demo');
-    expect(resolveOrigin).not.toHaveBeenCalled();
   });
 
   it('keeps demo changes across demo navigation and away from an active owner session', async () => {

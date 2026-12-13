@@ -6,9 +6,9 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 
 ## Current status
 
-- **Phase:** Project lifecycle, task and bug management, owner authentication, and the interactive demo are available on `main`.
-- **Latest increment:** [Interactive browser demo](#2026-12-09--interactive-browser-demo), verified locally and merged in PR #12.
-- **Next goal:** Deploy the client and API, verify hosted owner access, and publish the demo before linking it from the portfolio.
+- **Phase:** GitHub Pages preparation for the standalone demo.
+- **Latest increment:** [GitHub Pages demo preparation](#2026-12-13--github-pages-demo-preparation), verified locally.
+- **Next goal:** Enable Pages and verify the first automatic deployment from `main` before linking the standalone demo from the portfolio. Hosted owner access follows the API deployment.
 - **Reference:** [Roadmap](roadmap.md)
 
 ---
@@ -619,6 +619,26 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 - Merged into `main` in [PR #12](https://github.com/simonedelgrosso/foundry/pull/12).
 - Verify hosted owner access and publish the demo before linking it from the portfolio.
+
+---
+
+## 2026-12-13 — GitHub Pages demo preparation
+
+- Prepared a build-only GitHub Actions workflow. It installs locked npm dependencies, runs the Angular tests, and packages the production browser output as a Pages artifact.
+- The Pages build supports a standalone demo without an owner sign-in form when the API origin is unset. The public `FOUNDRY_API_ORIGIN` repository variable can add the MonsterASP.NET HTTPS origin in a later build.
+- The localized Foundry page at `/{lang}/projects/foundry/` can link directly to `https://simonedelgrosso.github.io/foundry/#/demo` after publication.
+
+### Verification
+
+- On Node 26.0.0, `npm test -- --watch=false` passed all 45 Angular tests, and `npm run build -- --base-href /foundry/` succeeded.
+- Chromium loaded the production bundle under `/foundry/`. It created and opened a fictional project, loaded a seeded project through its direct hash URL, and showed the original three projects after reload. The local static server recorded zero API requests. On `foundry.localhost` with an empty API origin, the landing page offered the demo without an owner sign-in form.
+- The workflow YAML parsed locally, and its API configuration step accepted a valid HTTPS origin and rejected a cleartext origin. Backend tests were outside this frontend-only verification.
+- The initial [PR workflow run](https://github.com/simonedelgrosso/foundry/actions/runs/49124112738) built the client and uploaded the `github-pages` artifact. The API configuration step was skipped, so the artifact was the standalone demo.
+
+### Follow-up
+
+- Configured the publication workflow to run on pushes to `main`. The deployment job waits for the build and publishes the resulting artifact through the `github-pages` environment.
+- Enable Pages, verify the first deployment from `main`, then add the demo link to the portfolio.
 
 ---
 
