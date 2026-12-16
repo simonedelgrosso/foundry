@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
-- **Last updated:** 2026-12-09
+- **Last updated:** 2026-12-16
 - **Scope:** Foundry.Client
 
 ## Context
@@ -33,7 +33,9 @@ Feature services use relative `/api` URLs. The Angular CLI proxy sends them to t
 
 ### UI and portfolio theme
 
-Use native HTML controls, including a modal `<dialog>` for creation and editing and buttons with `aria-pressed` for status filters. The detail heading and panel share the width of the project list through the application container. Use SCSS for responsive layouts and keep a small set of semantic CSS tokens in Foundry for the portfolio's typography, surfaces and accent colors. The browser's color scheme preference selects the light or dark palette. Keep the tokens local so the client can build and run independently of the portfolio.
+Use native HTML controls, including a modal `<dialog>` for creation and editing and buttons with `aria-pressed` for status filters. The detail heading and panel share the width of the project list through the application container. Use SCSS for responsive layouts and keep a small set of semantic CSS tokens in Foundry for the portfolio's typography, surfaces and accent colors. Keep the tokens local so the client can build and run independently of the portfolio.
+
+The header's theme button switches between the light and dark palettes. In the absence of an explicit choice, Foundry follows the system color scheme and its changes. The portfolio and Foundry use the same `localStorage` key, `theme`, so pages served from the same origin load the same preference. A script in the document head applies the saved theme before rendering. If storage is blocked, the button still changes the theme for the current page.
 
 Use Font Awesome Free Solid SVG icons to match the portfolio. Import individual icons in the Angular components that render them. Icons next to descriptive text are decorative and hidden from assistive technology.
 

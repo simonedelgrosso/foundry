@@ -56,7 +56,10 @@ import { OwnerSession } from './owner-session';
       margin-block-start: 1.5rem;
     }
 
-    .demo-link { margin: 1rem 0 0; }
+    .demo-link { 
+      margin: 1rem 0 0;
+      text-align: center;
+    }
 
     .form-field {
       display: grid;
