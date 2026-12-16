@@ -213,6 +213,8 @@ npm test -- --watch=false
 
 Start the Angular client and choose **Try the demo** on the sign-in page or open `/#/demo` directly. The demo runs without the API or SQL Server. Changes to fictional projects, tasks, and bugs persist in memory across demo screens until a page refresh restores the initial data.
 
+Use the moon or sun button in the header to change the theme. Foundry follows the system preference until you choose a theme. The browser remembers your choice, and the portfolio uses it when both sites share an origin.
+
 ### GitHub Pages deployment
 
 On pushes to `main`, the [client workflow](.github/workflows/pages.yml) tests and builds the standalone demo, then publishes it to GitHub Pages. The build and artifact upload have passed on GitHub Actions. Enabling Pages and verifying the first deployment are pending. See the [client README](src/Foundry.Client/README.md#github-pages) for the publishing source and expected public URL.

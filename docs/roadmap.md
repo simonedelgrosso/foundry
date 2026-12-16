@@ -93,6 +93,7 @@ The project lifecycle and work item flows are available on `main`.
 - [x] Implement project status filtering.
 - [x] Handle loading, error, and empty states.
 - [x] Implement a responsive application layout with light and dark themes adapted from the portfolio.
+- [x] Add a light and dark theme toggle with a saved preference shared with the portfolio on the same origin.
 - [x] Add frontend automated tests.
 - [x] Verify end-to-end project creation and retrieval, including persistence after reload.
 

@@ -415,7 +415,7 @@ Active details offer **Archive project** with confirmation. Archived details off
 
 Archived details offer **Delete permanently** with a native confirmation dialog. Success returns to the `All` list and announces the deletion. A missing project or a conflict refreshes the detail.
 
-For local development, Angular proxies `/api/**` to the API HTTP profile at `http://localhost:5204`. The dialog uses native `<dialog>` and typed Reactive Forms. Its theme and the responsive list use a small subset of the portfolio's styles. The browser selects the light or dark palette from its color scheme preference.
+For local development, Angular proxies `/api/**` to the API HTTP profile at `http://localhost:5204`. The dialog uses native `<dialog>` and typed Reactive Forms. The client uses local light and dark palettes adapted from the portfolio. The header offers a theme toggle on sign-in, demo, and owner pages. Foundry follows the system preference until the user chooses a theme, and shares the saved choice with the portfolio when both are served from the same origin. See [ADR-006](decisions/006-angular-client-architecture-and-theming.md#ui-and-portfolio-theme).
 The list and detail use the same application container, which caps the content width at 70 rem.
 
 The project detail renders `ProjectWorkItems`, with server-side status and priority filtering, a shared form, an archived read-only view, and deletion confirmation. The form labels the shared description field **Steps to reproduce** for bugs.

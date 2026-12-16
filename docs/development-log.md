@@ -642,6 +642,16 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 ---
 
+## 2026-12-16 — Theme toggle
+
+- Added the theme button to the shared header for sign-in, demo, and owner pages. The button uses the portfolio's moon and sun icons and saves the explicit choice using the same browser storage key.
+- Matched the portfolio button's 36 px circle, colors, hover, and focus styles, with a 44 px tap target.
+- Applied the saved palette before Angular starts and kept system color scheme changes active until the user chooses a theme. See [ADR-006](decisions/006-angular-client-architecture-and-theming.md#ui-and-portfolio-theme).
+- Passed all 48 Angular tests with `npm test -- --watch=false` and built the production client with `npm run build -- --base-href /foundry/`.
+- Verified the sign-in and demo screens in headless Chrome at 360 px. The browser check covered both palettes, live system changes, the icons, keyboard focus and activation with Space, and the saved override after reload. The local server received zero API requests during the check.
+
+---
+
 ## Template for future sessions
 
 *Copy this section under a new date. Avoid recording changes that are already obvious from commits.*

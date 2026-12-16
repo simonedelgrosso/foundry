@@ -2,9 +2,10 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { PRIMARY_OUTLET, Router, RouterOutlet } from '@angular/router';
 import { finalize } from 'rxjs';
 import { OwnerSession } from './auth/owner-session';
+import { ThemeToggle } from './theme-toggle';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, ThemeToggle],
   selector: 'app-root',
   template: `
     <header class="app-header">
@@ -12,10 +13,13 @@ import { OwnerSession } from './auth/owner-session';
         <div class="app-brand">
           <span class="app-brand-prefix" aria-hidden="true">&gt;</span>Foundry
         </div>
-        @if (session.signedIn() && !inDemo()) {
-          <button type="button" class="button button-secondary"
-            [disabled]="signingOut()" (click)="signOut()">Sign out</button>
-        }
+        <div class="app-header-actions">
+          <app-theme-toggle />
+          @if (session.signedIn() && !inDemo()) {
+            <button type="button" class="button button-secondary"
+              [disabled]="signingOut()" (click)="signOut()">Sign out</button>
+          }
+        </div>
       </div>
     </header>
     <main class="app-container app-main" id="main">
@@ -27,6 +31,7 @@ import { OwnerSession } from './auth/owner-session';
   `,
   styles: `
     .app-header-content { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .app-header-actions { display: flex; align-items: center; gap: 0.5rem; }
   `,
 })
 export class App {

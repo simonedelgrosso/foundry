@@ -67,7 +67,10 @@ describe('Demo workspace', () => {
     await router.navigateByUrl('/demo');
     await fixture.whenStable();
     const page: HTMLElement = fixture.nativeElement;
-    expect(page.querySelector('header button')).toBeNull();
+    const headerButtons = () => Array.from(page.querySelectorAll('header button'));
+    const signOutButton = () => headerButtons().find(button => button.textContent?.trim() === 'Sign out');
+    expect(signOutButton()).toBeUndefined();
+    expect(page.querySelector('header button[aria-label="Dark mode"]')).not.toBeNull();
     expect(page.querySelector('a[href="/demo/projects/1"]')).not.toBeNull();
 
     const projects = fixture.debugElement.query(By.directive(DemoWorkspace)).injector.get(ProjectsApi);
@@ -87,7 +90,7 @@ describe('Demo workspace', () => {
     await router.navigateByUrl('/');
     http.expectOne(`${origin}/api/projects?status=All`).flush([]);
     await fixture.whenStable();
-    expect(page.querySelector('header button')?.textContent?.trim()).toBe('Sign out');
+    expect(signOutButton()).toBeDefined();
     expect(page.textContent).not.toContain(project.name);
   });
 
