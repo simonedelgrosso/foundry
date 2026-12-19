@@ -661,6 +661,15 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 ---
 
+## 2026-12-19 - Required field indicators
+
+- Added a shared asterisk style and a required-fields note to the project, work item, and owner sign-in forms in both themes.
+- Matched the indicators and native required attributes to the existing API contracts. Work item priority is optional on creation and required on editing; description and completion criteria remain optional. Filter controls are unchanged.
+- Added Angular assertions for the indicators and required attributes, including switching work item dialogs between creation and editing.
+- `npm run build -- --base-href /foundry/` succeeded, and `npm test -- --watch=false` passed all 51 Angular tests using Node 26.0.0. Browser visual verification was not repeated, and no backend tests were run for this frontend-only increment.
+
+---
+
 ## Template for future sessions
 
 *Copy this section under a new date. Avoid recording changes that are already obvious from commits.*

@@ -32,6 +32,16 @@ select {
   font: inherit;
 }
 
+.required-marker {
+  color: var(--color-error);
+}
+
+.required-fields-note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;

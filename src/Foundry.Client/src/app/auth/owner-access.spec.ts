@@ -32,6 +32,18 @@ describe('Owner access', () => {
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
+  it('marks both required sign-in fields and explains the indicator', async () => {
+    const harness = await RouterTestingHarness.create('/login');
+    const page = harness.routeNativeElement!;
+
+    expect(page.querySelector('.required-fields-note')?.textContent).toContain('Required fields');
+    for (const id of ['owner-username', 'owner-password']) {
+      expect(page.querySelector(`#${id}`)?.hasAttribute('required')).toBe(true);
+      expect(page.querySelector(`label[for="${id}"] .required-marker[aria-hidden="true"]`)?.textContent)
+        .toBe('*');
+    }
+  });
+
   it('signs in at the configured API and opens the requested project', async () => {
     const requests = TestBed.inject(HttpTestingController);
     const harness = await RouterTestingHarness.create('/projects/42');

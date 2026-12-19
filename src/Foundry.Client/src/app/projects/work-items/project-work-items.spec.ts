@@ -80,6 +80,35 @@ describe('Work items on the project detail', () => {
       .dispatchEvent(new Event('submit', { cancelable: true }));
   }
 
+  it('marks required work item fields according to create and edit contracts', async () => {
+    const { harness, page } = await openProject([item]);
+    const dialog = page.querySelector<HTMLDialogElement>('dialog[aria-labelledby="work-item-dialog-title"]')!;
+    const expectRequiredFields = (ids: string[]) => {
+      expect(dialog.querySelector('.required-fields-note')?.textContent).toContain('Required fields');
+      expect([...dialog.querySelectorAll('input[required], textarea[required], select[required]')]
+        .map((field) => field.id)).toEqual(ids);
+      expect([...dialog.querySelectorAll<HTMLLabelElement>('label')]
+        .filter((label) => label.querySelector('.required-marker[aria-hidden="true"]'))
+        .map((label) => label.htmlFor)).toEqual(ids);
+    };
+
+    page.querySelector<HTMLButtonElement>('.work-items-header button')!.click();
+    harness.detectChanges();
+    expectRequiredFields(['work-item-title', 'work-item-type']);
+    expect(dialog.querySelector<HTMLSelectElement>('#work-item-priority')?.value).toBe('Medium');
+    dialog.close();
+
+    page.querySelector<HTMLButtonElement>('button[aria-label="Edit Investigate filter"]')!.click();
+    harness.detectChanges();
+    expectRequiredFields(['work-item-title', 'work-item-type', 'work-item-status', 'work-item-priority']);
+    dialog.close();
+
+    page.querySelector<HTMLButtonElement>('.work-items-header button')!.click();
+    harness.detectChanges();
+    expectRequiredFields(['work-item-title', 'work-item-type']);
+    expect(page.querySelector('.work-item-filters .required-marker')).toBeNull();
+  });
+
   it('creates a bug with default priority and changes the label without clearing text', async () => {
     const { harness, page } = await openProject();
     page.querySelector<HTMLButtonElement>('.work-items-header button')!.click();

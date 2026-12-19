@@ -137,6 +137,18 @@ describe('Projects page', () => {
     expect(page.textContent).toContain(activeProject.name);
   });
 
+  it('marks all required project fields and explains the indicator', () => {
+    expectList('All').flush([]);
+    openDialog();
+
+    expect(dialog.querySelector('.required-fields-note')?.textContent).toContain('Required fields');
+    for (const id of ['project-name', 'project-description', 'project-category']) {
+      expect(dialog.querySelector(`#${id}`)?.hasAttribute('required')).toBe(true);
+      expect(dialog.querySelector(`label[for="${id}"] .required-marker[aria-hidden="true"]`)?.textContent)
+        .toBe('*');
+    }
+  });
+
   it('defaults to Other and rejects whitespace and names longer than 255 characters', () => {
     expectList('All').flush([]);
     openDialog();

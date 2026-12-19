@@ -17,13 +17,18 @@ import { OwnerSession } from './owner-session';
           <p role="status">Your session ended. Sign in again to continue.</p>
         }
         <form (submit)="signIn($event)">
+          <p class="required-fields-note"><span class="required-marker">*</span> Required fields</p>
           <div class="form-field">
-            <label for="owner-username">Username</label>
+            <label for="owner-username">
+              Username <span class="required-marker" aria-hidden="true">*</span>
+            </label>
             <input id="owner-username" type="text" autocomplete="username" autocapitalize="none"
               spellcheck="false" [formControl]="username" required maxlength="256" />
           </div>
           <div class="form-field">
-            <label for="owner-password">Password</label>
+            <label for="owner-password">
+              Password <span class="required-marker" aria-hidden="true">*</span>
+            </label>
             <input id="owner-password" type="password" autocomplete="current-password"
               [formControl]="password" required maxlength="128" />
           </div>
