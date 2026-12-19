@@ -74,7 +74,7 @@ import { OwnerSession } from './owner-session';
       min-width: 0;
       min-height: 2.75rem;
       padding: .5rem .625rem;
-      border: 1px solid var(--color-control-border);
+      border: 1px solid var(--color-border);
       border-radius: var(--radius-base);
       background: var(--color-surface);
       color: var(--color-text);

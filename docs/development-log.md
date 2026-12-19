@@ -652,6 +652,15 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 ---
 
+## 2026-12-19 - Form border consistency
+
+- Matched the default borders of project and work item dialog fields and owner sign-in inputs to the existing card border token in both themes. Removed the unused control border token and the redundant work item filter border override.
+- Preserved the existing focus outlines and invalid-field styling. The softer default borders reduce control boundary contrast against the surface.
+- `npm run build -- --base-href /foundry/` succeeded, and `npm test -- --watch=false` passed all 48 Angular tests using Node 26.0.0.
+- The headless Chrome smoke check could not run because its debugging endpoint was unavailable. Visual verification remains pending; backend tests were not run for this styling-only change.
+
+---
+
 ## Template for future sessions
 
 *Copy this section under a new date. Avoid recording changes that are already obvious from commits.*
