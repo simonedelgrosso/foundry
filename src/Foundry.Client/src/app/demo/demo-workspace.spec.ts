@@ -94,6 +94,33 @@ describe('Demo workspace', () => {
     expect(page.textContent).not.toContain(project.name);
   });
 
+  it('filters the demo project work items by type and resets without HTTP requests', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/demo/projects/1');
+    await fixture.whenStable();
+
+    const page: HTMLElement = fixture.nativeElement;
+    const typeFilter = page.querySelector<HTMLSelectElement>('#work-item-type-filter')!;
+    const titles = () =>
+      Array.from(page.querySelectorAll('.work-item h3'), (heading) => heading.textContent);
+    const task = 'Plan the spring planting schedule';
+    const bug = 'Watering reminders repeat after rescheduling';
+
+    expect(titles()).toEqual(expect.arrayContaining([task, bug]));
+    typeFilter.value = 'Bug';
+    typeFilter.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(titles()).toEqual([bug]);
+
+    page.querySelector<HTMLButtonElement>('button[aria-label="Reset filters"]')!.click();
+    fixture.detectChanges();
+    expect(typeFilter.value).toBe('');
+    expect(titles()).toEqual(expect.arrayContaining([task, bug]));
+    TestBed.inject(HttpTestingController).expectNone(() => true);
+  });
+
   it('applies work item filters, project scoping, archive rules and cascade deletion', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();

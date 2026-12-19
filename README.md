@@ -95,7 +95,7 @@ The backend includes domain invariants, application use cases, SQL Server persis
 
 The project detail uses the same content width as the list. On an active project's detail page, **Edit project** opens a prefilled form. **Save changes** returns to the updated detail. **Cancel** discards the draft. **Archive project** asks for confirmation. Archived projects remain readable and offer **Restore project**, which makes the project editable again. **Delete permanently** is available from the archived detail, requires confirmation, and returns to the `All` list after success.
 
-Project details also show **Work items**. Active projects support creating, editing, and deleting tasks and bugs. Both types share the statuses `Open`, `InProgress`, and `Done` and the priorities `High`, `Medium`, and `Low`. New items start at `Open` with `Medium` selected by default. Status and priority filters can be combined. Archived projects keep their work items readable until restoration or permanent deletion. Permanently deleting a project also removes its work items.
+Project details also show **Work items**. Active projects support creating, editing, and deleting tasks and bugs. Both types share the statuses `Open`, `InProgress`, and `Done` and the priorities `High`, `Medium`, and `Low`. New items start at `Open` with `Medium` selected by default. The private workspace and demo both support combining status, priority, and type filters. Archived projects keep their work items readable until restoration or permanent deletion. Permanently deleting a project also removes its work items.
 
 The work item endpoints are under `/api/projects/{projectId}/work-items`. See [ADR-005](docs/decisions/005-rest-api-design-and-error-handling.md#project-work-items) for the API contract.
 
@@ -105,7 +105,7 @@ The first release aims to replace the prototype's essential functionality:
 
 - Project management.
 - Task and bug management within projects.
-- Basic filtering by status and priority.
+- Work item filtering by type, status, and priority, with a single reset action.
 - Persistence in a relational database.
 - Private access for the owner.
 - An interactive public demo using fictional data in memory and making no API calls.

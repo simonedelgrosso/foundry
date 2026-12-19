@@ -670,6 +670,15 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 ---
 
+## 2026-12-19 - Work item type filter
+
+- Added the **Type** filter to the shared project detail for the private workspace and demo. **All types** is the default, with **Task** and **Bug** available. Type filtering runs on the loaded list and combines with the existing status and priority filters.
+- Added **Reset filters** after the **Type**, **Status**, and **Priority** menus, using the Font Awesome `filter-circle-xmark` icon. The button clears all selections and is enabled when any filter is active.
+- `npm test -- --watch=false` passed all 54 Angular tests, and `npm run build -- --base-href /foundry/` succeeded. The tests cover the demo and the private route with mocked HTTP, including a work item changing type under an active filter and restoring the full list after a reset.
+- In the local demo, verified that the filters and reset icon align on desktop, and that one click restores all default selections and shows both item types. The private route was verified through Angular tests. The backend suite was outside this frontend change.
+
+---
+
 ## Template for future sessions
 
 *Copy this section under a new date. Avoid recording changes that are already obvious from commits.*

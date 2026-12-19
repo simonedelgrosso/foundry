@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { faFilterCircleXmark } from '@fortawesome/free-solid-svg-icons';
 import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { ProjectDto } from '../project-contracts';
 import {
@@ -35,7 +37,7 @@ const loading: ListState = { kind: 'loading' };
 
 @Component({
   selector: 'app-project-work-items',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, FaIconComponent],
   templateUrl: './project-work-items.html',
   styleUrls: ['../project-dialog.scss', './project-work-items.scss'],
 })
@@ -59,9 +61,14 @@ export class ProjectWorkItems {
   protected readonly priorities = workItemPriorities;
   protected readonly statusLabels = workItemStatusLabels;
   protected readonly maxTitleLength = 255;
+  protected readonly resetIcon = faFilterCircleXmark;
 
   protected readonly statusFilter = signal<WorkItemStatus | ''>('');
   protected readonly priorityFilter = signal<WorkItemPriority | ''>('');
+  protected readonly typeFilter = signal<WorkItemType | ''>('');
+  protected readonly hasActiveFilters = computed(
+    () => !!(this.typeFilter() || this.statusFilter() || this.priorityFilter()),
+  );
   private readonly projectId = computed(() => this.project().id);
   private readonly filters = computed(() => ({
     projectId: this.projectId(),
@@ -69,7 +76,7 @@ export class ProjectWorkItems {
     priority: this.priorityFilter(),
   }));
 
-  protected readonly list = toSignal(
+  private readonly loadedList = toSignal(
     toObservable(this.filters).pipe(
       switchMap(({ projectId, status, priority }) =>
         this.reload.pipe(
@@ -88,6 +95,16 @@ export class ProjectWorkItems {
     ),
     { initialValue: loading },
   );
+
+  protected readonly list = computed(() => {
+    const state = this.loadedList();
+    const type = this.typeFilter();
+    if (state.kind !== 'loaded' || !type) {
+      return state;
+    }
+
+    return { ...state, items: state.items.filter((item) => item.type === type) };
+  });
 
   protected readonly selected = signal<WorkItemDto | null>(null);
   protected readonly saving = signal(false);
@@ -110,6 +127,12 @@ export class ProjectWorkItems {
     status: ['Open' as WorkItemStatus],
     priority: ['Medium' as WorkItemPriority],
   });
+
+  protected resetFilters(): void {
+    this.typeFilter.set('');
+    this.statusFilter.set('');
+    this.priorityFilter.set('');
+  }
 
   protected retry(): void {
     this.reload.next();
