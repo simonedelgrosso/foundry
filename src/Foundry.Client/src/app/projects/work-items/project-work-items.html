@@ -15,6 +15,19 @@
   </header>
 
   <div class="work-item-filters">
+    <label for="work-item-type-filter"
+      >Type
+      <select
+        id="work-item-type-filter"
+        [value]="typeFilter()"
+        (change)="typeFilter.set($any($event.target).value)"
+      >
+        <option value="">All types</option>
+        @for (type of types; track type) {
+          <option [value]="type">{{ type }}</option>
+        }
+      </select>
+    </label>
     <label for="work-item-status-filter"
       >Status
       <select
@@ -41,6 +54,16 @@
         }
       </select>
     </label>
+    <button
+      class="button button-secondary work-item-reset-filters"
+      type="button"
+      aria-label="Reset filters"
+      title="Reset filters"
+      [disabled]="!hasActiveFilters()"
+      (click)="resetFilters()"
+    >
+      <fa-icon [icon]="resetIcon" aria-hidden="true" />
+    </button>
   </div>
 
   @if (feedback(); as message) {
@@ -64,7 +87,7 @@
       @if (state.items.length === 0) {
         <p>
           {{
-            statusFilter() || priorityFilter()
+            hasActiveFilters()
               ? 'No work items match the filters.'
               : 'No work items yet.'
           }}

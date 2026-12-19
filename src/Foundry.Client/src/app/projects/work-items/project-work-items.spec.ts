@@ -144,10 +144,70 @@ describe('Work items on the project detail', () => {
     expect(page.querySelector('.work-item h3')?.textContent).toBe('Filter resets');
   });
 
-  it('edits and deletes with confirmation while retaining both filters', async () => {
+  it('filters by type within the status and priority results without an extra request', async () => {
+    const bug: WorkItemDto = { ...item, id: 22, title: 'Filter resets', type: 'Bug' };
+    const { harness, page } = await openProject([item, bug]);
+    const typeFilter = page.querySelector<HTMLSelectElement>('#work-item-type-filter')!;
+    const titles = () =>
+      Array.from(page.querySelectorAll('.work-item h3'), (heading) => heading.textContent);
+
+    expect(typeFilter.selectedOptions[0].textContent).toBe('All types');
+    expect(titles()).toEqual([item.title, bug.title]);
+
+    change('#work-item-status-filter', page, 'Open', 'change');
+    change('#work-item-priority-filter', page, 'High', 'change');
+    harness.detectChanges();
+    http.expectOne(`${collection}?status=Open&priority=High`).flush([item, bug]);
+
+    change('#work-item-type-filter', page, 'Bug', 'change');
+    harness.detectChanges();
+    expect(titles()).toEqual([bug.title]);
+
+    change('#work-item-type-filter', page, 'Task', 'change');
+    harness.detectChanges();
+    expect(titles()).toEqual([item.title]);
+
+    change('#work-item-type-filter', page, '', 'change');
+    harness.detectChanges();
+    expect(titles()).toEqual([item.title, bug.title]);
+    http.expectNone(() => true);
+  });
+
+  it('resets all filters and reloads the full list with one request', async () => {
+    const bug: WorkItemDto = { ...item, id: 22, title: 'Closed bug', type: 'Bug', status: 'Done' };
+    const { harness, page } = await openProject([item, bug]);
+    const reset = page.querySelector<HTMLButtonElement>('button[aria-label="Reset filters"]')!;
+    expect(reset.disabled).toBe(true);
+
+    change('#work-item-type-filter', page, 'Task', 'change');
+    change('#work-item-status-filter', page, 'Open', 'change');
+    change('#work-item-priority-filter', page, 'High', 'change');
+    harness.detectChanges();
+    http.expectOne(`${collection}?status=Open&priority=High`).flush([item]);
+    harness.detectChanges();
+    expect(reset.disabled).toBe(false);
+
+    reset.click();
+    harness.detectChanges();
+    http.expectOne({ method: 'GET', url: collection }).flush([item, bug]);
+    harness.detectChanges();
+
+    const filters = page.querySelectorAll<HTMLSelectElement>('.work-item-filters select');
+    expect(Array.from(filters, (filter) => filter.selectedOptions[0].textContent)).toEqual([
+      'All types',
+      'All statuses',
+      'All priorities',
+    ]);
+    expect(reset.disabled).toBe(true);
+    expect(Array.from(page.querySelectorAll('.work-item h3'), (heading) => heading.textContent))
+      .toEqual([item.title, bug.title]);
+  });
+
+  it('edits and deletes with confirmation while retaining the selected filters', async () => {
     const { harness, page } = await openProject([item]);
     change('#work-item-status-filter', page, 'Open', 'change');
     change('#work-item-priority-filter', page, 'High', 'change');
+    change('#work-item-type-filter', page, 'Task', 'change');
     harness.detectChanges();
     const filtered = `${collection}?status=Open&priority=High`;
     http.expectOne(filtered).flush([item]);
@@ -169,6 +229,12 @@ describe('Work items on the project detail', () => {
     const updated = { ...item, type: 'Bug' };
     update.flush(updated);
     http.expectOne({ method: 'GET', url: filtered }).flush([updated]);
+    harness.detectChanges();
+    expect(page.textContent).toContain('No work items match the filters.');
+    expect(page.querySelector('.work-item')).toBeNull();
+    expect(page.querySelector<HTMLSelectElement>('#work-item-type-filter')?.value).toBe('Task');
+
+    change('#work-item-type-filter', page, 'Bug', 'change');
     harness.detectChanges();
 
     const remove = page.querySelector<HTMLButtonElement>(
@@ -192,12 +258,13 @@ describe('Work items on the project detail', () => {
     expect(page.textContent).toContain('No work items match the filters.');
     expect(page.querySelector<HTMLSelectElement>('#work-item-status-filter')?.value).toBe('Open');
     expect(page.querySelector<HTMLSelectElement>('#work-item-priority-filter')?.value).toBe('High');
+    expect(page.querySelector<HTMLSelectElement>('#work-item-type-filter')?.value).toBe('Bug');
   });
 
   it('renders work items read-only after archiving', async () => {
     const { page } = await openProject([item], true);
     expect(page.querySelector('.work-item h3')?.textContent).toBe(item.title);
-    expect(page.querySelector('.work-items button')).toBeNull();
+    expect(page.querySelector('.work-items-header button, .work-item button')).toBeNull();
     expect(page.querySelector('#work-item-status-filter')).not.toBeNull();
   });
 });
