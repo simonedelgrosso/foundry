@@ -6,6 +6,7 @@
 >
   <form [formGroup]="form" (ngSubmit)="submit()">
     <h2 id="project-dialog-title">{{ editing() ? 'Edit project' : 'New project' }}</h2>
+    <p class="required-fields-note"><span class="required-marker">*</span> Required fields</p>
 
     @let errors = serverErrors();
     <div class="form-errors" role="alert">
@@ -20,7 +21,9 @@
       aria-label="Project details"
     >
       <div class="form-field">
-        <label for="project-name">Name</label>
+        <label for="project-name">
+          Name <span class="required-marker" aria-hidden="true">*</span>
+        </label>
         @let name = form.controls.name;
         @let nameInvalid = (name.touched && name.invalid) || !!errors.name?.length;
         <input
@@ -47,7 +50,9 @@
       </div>
 
       <div class="form-field">
-        <label for="project-description">Description</label>
+        <label for="project-description">
+          Description <span class="required-marker" aria-hidden="true">*</span>
+        </label>
         @let description = form.controls.description;
         @let descriptionInvalid =
           (description.touched && description.invalid) || !!errors.description?.length;
@@ -71,7 +76,9 @@
       </div>
 
       <div class="form-field">
-        <label for="project-category">Category</label>
+        <label for="project-category">
+          Category <span class="required-marker" aria-hidden="true">*</span>
+        </label>
         @let category = form.controls.category;
         @let categoryInvalid = (category.touched && category.invalid) || !!errors.category?.length;
         <select

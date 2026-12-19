@@ -400,6 +400,7 @@ describe('Project details', () => {
       await openEditDialog();
     expect(dialog.open).toBe(true);
     expect(dialog.querySelector('h2')?.textContent).toBe('Edit project');
+    expect(dialog.querySelectorAll('label .required-marker')).toHaveLength(3);
     expect([name.value, description.value, category.value]).toEqual([
       project.name,
       project.description,

@@ -129,10 +129,13 @@
 >
   <form [formGroup]="form" (ngSubmit)="save()">
     <h2 id="work-item-dialog-title">{{ selected() ? 'Edit work item' : 'New work item' }}</h2>
+    <p class="required-fields-note"><span class="required-marker">*</span> Required fields</p>
     <p class="form-errors" role="alert">{{ dialogError() }}</p>
     <fieldset class="form-fields" [disabled]="!canWrite()" aria-label="Work item details">
       <div class="form-field">
-        <label for="work-item-title">Title</label>
+        <label for="work-item-title">
+          Title <span class="required-marker" aria-hidden="true">*</span>
+        </label>
         @let invalidTitle = form.controls.title.touched && form.controls.title.invalid;
         <input
           id="work-item-title"
@@ -154,8 +157,10 @@
         }
       </div>
       <div class="form-field">
-        <label for="work-item-type">Type</label>
-        <select id="work-item-type" formControlName="type">
+        <label for="work-item-type">
+          Type <span class="required-marker" aria-hidden="true">*</span>
+        </label>
+        <select id="work-item-type" formControlName="type" required>
           @for (type of types; track type) {
             <option [value]="type">{{ type }}</option>
           }
@@ -178,8 +183,10 @@
       <div class="work-item-form-options">
         @if (selected()) {
           <div class="form-field">
-            <label for="work-item-status">Status</label>
-            <select id="work-item-status" formControlName="status">
+            <label for="work-item-status">
+              Status <span class="required-marker" aria-hidden="true">*</span>
+            </label>
+            <select id="work-item-status" formControlName="status" required>
               @for (status of statuses; track status) {
                 <option [value]="status">{{ statusLabels[status] }}</option>
               }
@@ -187,8 +194,13 @@
           </div>
         }
         <div class="form-field">
-          <label for="work-item-priority">Priority</label>
-          <select id="work-item-priority" formControlName="priority">
+          <label for="work-item-priority">
+            Priority
+            @if (selected()) {
+              <span class="required-marker" aria-hidden="true">*</span>
+            }
+          </label>
+          <select id="work-item-priority" formControlName="priority" [required]="selected() !== null">
             @for (priority of priorities; track priority) {
               <option [value]="priority">{{ priority }}</option>
             }
