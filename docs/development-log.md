@@ -679,6 +679,14 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 
 ---
 
+## 2026-12-20 - Work item result count
+
+- Added the matching count and project total to the right of **Reset filters** in the shared work item list. With a status or priority filter selected, the client reads the unfiltered collection alongside the filtered results. Successful writes refresh both values with the selected filters.
+- `npm run build -- --base-href /foundry/` succeeded and `npm test -- --watch=false` passed all 54 Angular tests. The private workspace was tested with mocked HTTP.
+- Verified the counter beside the reset in the local demo on desktop and at 375 pixels. Combining type and status showed zero matches with the total preserved. Reset restored the full count.
+
+---
+
 ## Template for future sessions
 
 *Copy this section under a new date. Avoid recording changes that are already obvious from commits.*

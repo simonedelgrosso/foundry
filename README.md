@@ -105,7 +105,7 @@ The first release aims to replace the prototype's essential functionality:
 
 - Project management.
 - Task and bug management within projects.
-- Work item filtering by type, status, and priority, with a single reset action.
+- Work item filtering by type, status, and priority, with a visible result count out of the project total and a single reset action.
 - Persistence in a relational database.
 - Private access for the owner.
 - An interactive public demo using fictional data in memory and making no API calls.

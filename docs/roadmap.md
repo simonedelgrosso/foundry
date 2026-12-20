@@ -106,6 +106,7 @@ The project lifecycle and work item flows are available on `main`.
 - [x] Implement project deletion with confirmation on archived details.
 - [x] Manage both tasks and bugs from the project detail.
 - [x] Filter work items by type, status, and priority, with a single reset action in the private workspace and demo.
+- [x] Show the number of matching work items out of the project total beside the filter reset.
 
 ### Security and access
 
