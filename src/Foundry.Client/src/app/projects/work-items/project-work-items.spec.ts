@@ -142,6 +142,7 @@ describe('Work items on the project detail', () => {
       .flush([{ ...item, ...request.request.body }]);
     harness.detectChanges();
     expect(page.querySelector('.work-item h3')?.textContent).toBe('Filter resets');
+    expect(page.querySelector('.work-item-count')?.textContent?.trim()).toBe('1 of 1 work item');
   });
 
   it('filters by type within the status and priority results without an extra request', async () => {
@@ -158,6 +159,7 @@ describe('Work items on the project detail', () => {
     change('#work-item-priority-filter', page, 'High', 'change');
     harness.detectChanges();
     http.expectOne(`${collection}?status=Open&priority=High`).flush([item, bug]);
+    http.expectOne(collection).flush([item, bug]);
 
     change('#work-item-type-filter', page, 'Bug', 'change');
     harness.detectChanges();
@@ -177,15 +179,23 @@ describe('Work items on the project detail', () => {
     const bug: WorkItemDto = { ...item, id: 22, title: 'Closed bug', type: 'Bug', status: 'Done' };
     const { harness, page } = await openProject([item, bug]);
     const reset = page.querySelector<HTMLButtonElement>('button[aria-label="Reset filters"]')!;
+    const count = () => page.querySelector('.work-item-count')?.textContent?.trim();
     expect(reset.disabled).toBe(true);
+    expect(count()).toBe('2 of 2 work items');
 
     change('#work-item-type-filter', page, 'Task', 'change');
     change('#work-item-status-filter', page, 'Open', 'change');
     change('#work-item-priority-filter', page, 'High', 'change');
     harness.detectChanges();
     http.expectOne(`${collection}?status=Open&priority=High`).flush([item]);
+    http.expectOne(collection).flush([item, bug]);
     harness.detectChanges();
     expect(reset.disabled).toBe(false);
+    expect(count()).toBe('1 of 2 work items');
+
+    change('#work-item-type-filter', page, 'Bug', 'change');
+    harness.detectChanges();
+    expect(count()).toBe('0 of 2 work items');
 
     reset.click();
     harness.detectChanges();
@@ -199,6 +209,7 @@ describe('Work items on the project detail', () => {
       'All priorities',
     ]);
     expect(reset.disabled).toBe(true);
+    expect(count()).toBe('2 of 2 work items');
     expect(Array.from(page.querySelectorAll('.work-item h3'), (heading) => heading.textContent))
       .toEqual([item.title, bug.title]);
   });
@@ -211,6 +222,7 @@ describe('Work items on the project detail', () => {
     harness.detectChanges();
     const filtered = `${collection}?status=Open&priority=High`;
     http.expectOne(filtered).flush([item]);
+    http.expectOne(collection).flush([item]);
     harness.detectChanges();
 
     page.querySelector<HTMLButtonElement>('button[aria-label="Edit Investigate filter"]')!.click();
@@ -229,8 +241,10 @@ describe('Work items on the project detail', () => {
     const updated = { ...item, type: 'Bug' };
     update.flush(updated);
     http.expectOne({ method: 'GET', url: filtered }).flush([updated]);
+    http.expectOne({ method: 'GET', url: collection }).flush([updated]);
     harness.detectChanges();
     expect(page.textContent).toContain('No work items match the filters.');
+    expect(page.querySelector('.work-item-count')?.textContent?.trim()).toBe('0 of 1 work item');
     expect(page.querySelector('.work-item')).toBeNull();
     expect(page.querySelector<HTMLSelectElement>('#work-item-type-filter')?.value).toBe('Task');
 
@@ -254,8 +268,10 @@ describe('Work items on the project detail', () => {
     dialog.querySelector<HTMLButtonElement>('button:last-child')!.click();
     http.expectOne({ method: 'DELETE', url: itemUrl }).flush(null);
     http.expectOne({ method: 'GET', url: filtered }).flush([]);
+    http.expectOne({ method: 'GET', url: collection }).flush([]);
     harness.detectChanges();
     expect(page.textContent).toContain('No work items match the filters.');
+    expect(page.querySelector('.work-item-count')?.textContent?.trim()).toBe('0 of 0 work items');
     expect(page.querySelector<HTMLSelectElement>('#work-item-status-filter')?.value).toBe('Open');
     expect(page.querySelector<HTMLSelectElement>('#work-item-priority-filter')?.value).toBe('High');
     expect(page.querySelector<HTMLSelectElement>('#work-item-type-filter')?.value).toBe('Bug');

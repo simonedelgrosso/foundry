@@ -106,18 +106,22 @@ describe('Demo workspace', () => {
       Array.from(page.querySelectorAll('.work-item h3'), (heading) => heading.textContent);
     const task = 'Plan the spring planting schedule';
     const bug = 'Watering reminders repeat after rescheduling';
+    const count = () => page.querySelector('.work-item-count')?.textContent?.trim();
 
     expect(titles()).toEqual(expect.arrayContaining([task, bug]));
+    expect(count()).toBe('2 of 2 work items');
     typeFilter.value = 'Bug';
     typeFilter.dispatchEvent(new Event('change', { bubbles: true }));
     fixture.detectChanges();
 
     expect(titles()).toEqual([bug]);
+    expect(count()).toBe('1 of 2 work items');
 
     page.querySelector<HTMLButtonElement>('button[aria-label="Reset filters"]')!.click();
     fixture.detectChanges();
     expect(typeFilter.value).toBe('');
     expect(titles()).toEqual(expect.arrayContaining([task, bug]));
+    expect(count()).toBe('2 of 2 work items');
     TestBed.inject(HttpTestingController).expectNone(() => true);
   });
 

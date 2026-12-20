@@ -46,13 +46,30 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.75rem;
-  max-width: 29.5rem;
+  max-width: 38rem;
   margin-top: 0.75rem;
 }
 
 .work-item-filters label {
   flex: 1 1 8rem;
   min-width: 0;
+}
+
+.work-item-filter-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-inline-start: auto;
+}
+
+.work-item-count {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.work-item-count:empty {
+  display: none;
 }
 
 .work-item-reset-filters {

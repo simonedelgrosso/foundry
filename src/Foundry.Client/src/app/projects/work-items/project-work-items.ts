@@ -14,7 +14,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faFilterCircleXmark } from '@fortawesome/free-solid-svg-icons';
-import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { Subject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { ProjectDto } from '../project-contracts';
 import {
   WorkItemDto,
@@ -30,7 +30,7 @@ import { WorkItemsApi } from './work-items-api';
 
 type ListState =
   | { kind: 'loading' }
-  | { kind: 'loaded'; items: WorkItemDto[] }
+  | { kind: 'loaded'; items: WorkItemDto[]; total: number }
   | { kind: 'error'; projectNotFound: boolean };
 
 const loading: ListState = { kind: 'loading' };
@@ -82,8 +82,8 @@ export class ProjectWorkItems {
         this.reload.pipe(
           startWith(undefined),
           switchMap(() =>
-            this.api.list(projectId, status, priority).pipe(
-              map((items): ListState => ({ kind: 'loaded', items })),
+            this.loadItems(projectId, status, priority).pipe(
+              map(({ items, total }): ListState => ({ kind: 'loaded', items, total })),
               catchError((error: HttpErrorResponse) =>
                 of<ListState>({ kind: 'error', projectNotFound: error.status === 404 }),
               ),
@@ -136,6 +136,18 @@ export class ProjectWorkItems {
 
   protected retry(): void {
     this.reload.next();
+  }
+
+  private loadItems(projectId: number, status: WorkItemStatus | '', priority: WorkItemPriority | '') {
+    const items = this.api.list(projectId, status, priority);
+    if (!status && !priority) {
+      return items.pipe(map((items) => ({ items, total: items.length })));
+    }
+
+    return forkJoin({
+      items,
+      total: this.api.list(projectId, '', '').pipe(map((items) => items.length)),
+    });
   }
 
   protected openEditor(trigger: HTMLButtonElement, item?: WorkItemDto): void {
