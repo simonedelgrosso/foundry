@@ -1,6 +1,6 @@
 # Foundry — Roadmap
 
-> **Status:** In progress · **Last updated:** 2026-12-09
+> **Status:** In progress · **Last updated:** 2026-12-22
 >
 > This roadmap defines priorities, **not fixed deadlines**. Features may be revisited after initial hands-on use.
 
@@ -157,8 +157,8 @@ The project lifecycle and work item flows are available on `main`.
 - [x] Add English and Italian Foundry portfolio pages with screenshots at `/{lang}/projects/foundry/`.
 - [x] Verify the build and artifact on GitHub Actions.
 - [x] Configure the deployment workflow to publish only on pushes to `main`.
-- [ ] Enable GitHub Pages and verify the first automatic deployment and the hosted demo.
-- [ ] Link both portfolio pages to the published demo.
+- [x] Enable GitHub Pages and verify the first automatic deployment and the hosted demo. Verified live on 2026-12-22.
+- [x] Link both portfolio pages to the published demo.
 - [ ] Deploy the API to MonsterASP.NET using its default HTTPS hostname and configure a hosted SQL Server database.
 - [ ] Configure hosted owner access, including HTTPS, CORS, secrets, and database connection strings.
 - [ ] Verify owner sign-in, session revocation, and private project and work item flows with the deployed client and API.
@@ -187,7 +187,7 @@ The project lifecycle and work item flows are available on `main`.
 | HTTP API | Controllers, explicit DTOs, textual enums, Problem Details (ADR-005) | OpenAPI schema refinements before generated-client adoption |
 | Task and bug modeling | Shared WorkItem entity (ADR-002) | Additional prototype fields deferred |
 | API hosting | MonsterASP.NET | HTTPS, configuration, and deployed authentication |
-| Access | Local owner account + interactive demo (ADR-007) | Verify hosted owner access and publish the browser-only demo |
+| Access | Local owner account + interactive demo (ADR-007) | Verify hosted owner access; browser-only demo published and verified on 2026-12-22 |
 | Migration | JSON import | Prototype data export support and format |
 
 ## Prioritization rule
