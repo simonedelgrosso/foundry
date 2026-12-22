@@ -1,10 +1,10 @@
 # Foundry — Development Context
 
-**Checkpoint:** 2026-12-09
+**Checkpoint:** 2026-12-22
 
-**Milestone:** The project lifecycle, project-scoped task and bug management, owner authentication, and the interactive browser demo are implemented. The original demo was merged in [PR #12](https://github.com/simonedelgrosso/foundry/pull/12). The standalone demo runs under `/foundry/`, and GitHub Actions verified the build and artifact upload. The [Pages workflow](../.github/workflows/pages.yml) is prepared for automatic deployment on pushes to `main`.
+**Milestone:** The project lifecycle, project-scoped task and bug management, owner authentication, and the interactive browser demo are implemented. The original demo was merged in [PR #12](https://github.com/simonedelgrosso/foundry/pull/12). The standalone demo is published on GitHub Pages under `/foundry/` and linked from the English and Italian portfolio pages; it was verified live on 2026-12-22 (loads, shows the three demo projects, no owner sign-in). The [Pages workflow](../.github/workflows/pages.yml) deploys automatically on pushes to `main`. Recent merges through PR #18 (2026-12-20) were UI polish: theme toggle, filter borders, required-field indicators, work item type filter and result count.
 
-**Next step:** Enable GitHub Pages once the repository is eligible, select GitHub Actions as the publishing source, and verify the first deployment from `main`. Add the published demo link to the English and Italian portfolio pages at `/{lang}/projects/foundry/`. Deploy the MonsterASP.NET API and verify hosted owner access in a later increment.
+**Next step:** Choose the next milestone: hosted owner access (deploy the MonsterASP.NET API with hosted SQL Server, configure CORS/secrets, verify hosted owner sign-in) or Phase 2 data migration (prototype export, versioned JSON import, trial migration, backup/restore).
 
 ## Purpose of this document
 

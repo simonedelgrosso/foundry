@@ -6,7 +6,7 @@ Foundry is a personal workspace for collecting ideas, organizing software projec
 
 It builds on *Officina Progetti*, an earlier prototype that stores data in the browser. The goal is a private full-stack workspace with centralized persistence across devices and an interactive public demo for the portfolio.
 
-> **Status: In development.** Project, task, and bug management, owner authentication, and the interactive browser demo are implemented. The GitHub Pages build is prepared. Demo publication and hosted owner access are pending.
+> **Status: In development.** Project, task, and bug management, owner authentication, and the interactive browser demo are implemented. The interactive demo is published on GitHub Pages and linked from the portfolio. Hosted owner access is pending.
 
 ## Goals
 
@@ -217,7 +217,7 @@ Use the moon or sun button in the header to change the theme. Foundry follows th
 
 ### GitHub Pages deployment
 
-On pushes to `main`, the [client workflow](.github/workflows/pages.yml) tests and builds the standalone demo, then publishes it to GitHub Pages. The build and artifact upload have passed on GitHub Actions. Enabling Pages and verifying the first deployment are pending. See the [client README](src/Foundry.Client/README.md#github-pages) for the publishing source and expected public URL.
+On pushes to `main`, the [client workflow](.github/workflows/pages.yml) tests and builds the standalone demo, then publishes it to GitHub Pages. The build and artifact upload have passed on GitHub Actions. Pages is enabled and the hosted demo was verified live on 2026-12-22; the portfolio pages link to it. See the [client README](src/Foundry.Client/README.md#github-pages) for the publishing source and expected public URL.
 
 ## Configuration and security
 
@@ -250,7 +250,7 @@ For hosted owner provisioning or recovery, use a trusted workstation and the adm
 
 Foundry is an **early-stage personal project**, intended for private use and as a portfolio showcase. It is not a SaaS product and does not offer registration to external users.
 
-The [Roadmap](docs/roadmap.md) tracks the remaining MVP work, including publication of the demo and hosted owner verification.
+The [Roadmap](docs/roadmap.md) tracks the remaining MVP work, including hosted owner verification.
 
 ## License
 
