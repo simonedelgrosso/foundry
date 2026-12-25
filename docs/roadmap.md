@@ -1,18 +1,158 @@
 # Foundry — Roadmap
 
-> **Status:** In progress · **Last updated:** 2026-12-09
+> **Status:** In progress · **Last updated:** 2026-12-25
 >
 > This roadmap defines priorities, **not fixed deadlines**. Features may be revisited after initial hands-on use.
 
 ## Vision
 
-Foundry is a personal workspace for collecting ideas and tracking software projects from planning through maintenance: tasks, bugs, progress, and technical decisions.
+Foundry is evolving into a development workspace for AI agents. The owner sets requirements and reviews results. Agents choose eligible work across projects and submit draft PRs through GitHub.
+
+### Current priority — M0 technical feasibility
+
+The [release plan](release-plan.md) defines v1.0 commitments. Begin with [M0.1](implementation-plan.md#m01--hosting-and-sql-feasibility). No feasibility result or release has been recorded.
+
+| Delivery | Milestones | Status |
+| --- | --- | --- |
+| Feasibility | M0 hosting, MCP, OAuth, binding and restart | Next |
+| Personal workspace | M1 domain and M2 ranking | Planned |
+| Coordination | M3 reads and M4 assignments | Planned |
+| Delivery | M5 supervised draft and M6 three real Foundry changes | Planned |
+| Qualification | M7 safeguards, M8 all tools, M9 release evidence | Planned |
+
+### Agent workspace decisions and delivery checklist
+
+The checkboxes distinguish approved design from delivered software. The existing phase numbers below preserve earlier milestones. Migration and hosted access remain pending.
+
+- [x] Agree on [permissions, project and work item fields, dependencies, eligibility and seven lifecycle states](agent-workspace.md).
+- [x] Approve [ranking v1.0](ranking-algorithm.md) after a standalone simulation.
+- [x] Agree on agent identity, concurrent sessions, exclusive claims and assignment history.
+- [x] Agree on four-hour agent leases, explicit renewal, lazy expiration and optional progress checkpoints.
+- [ ] Include recovery and checkpoint support in the first assignment implementation.
+- [x] Agree on draft PR submissions, manual change requests and a separate Revision Queue.
+- [ ] Implement submission history, revision claims and resubmission across agents.
+- [x] Agree on completion after merge for agent work, controlled reopening, restoration and status history.
+- [ ] Include complete status history from the first lifecycle increment and test dependent work across transitions.
+- [x] Agree on analysis-only proposals, optional rating suggestions, duplicate handling and complete review history.
+- [ ] Implement proposal creation and owner review with original content retention and idempotent retries.
+- [x] Select a single remote Streamable HTTP endpoint in Foundry.Api ([ADR-008](decisions/008-mcp-server-architecture-and-transport.md)).
+- [x] Select OAuth 2.1 Authorization Code with mandatory PKCE and separate agent authorization ([ADR-009](decisions/009-mcp-authentication-and-authorization.md)).
+- [x] Prefer integrated OpenIddict subject to the approved [feasibility spike](agent-workspace.md#822-authorization-server-feasibility-spike).
+- [ ] Run the spike with real MCP clients and free MonsterASP.NET hosting. Review compatibility, costs and maintenance before confirming adoption.
+- [x] Bind each OAuth authorization to one agent explicitly selected by the owner at consent.
+- [x] Define reference token lifetimes, mandatory refresh rotation and a fixed 180-day consent limit.
+- [x] Define four Contributor scopes, consent presets and per-connection project access with SelectedProjects as the default.
+- [ ] Implement owner-managed project selection with immediate enforcement and change history.
+- [x] Define immediate recovery, permanent grant revocation, reversible global suspension and access history.
+- [ ] Include Emergency Stop, scoped revocation, atomic assignment recovery and AgentAccessEvent history in the first agent access increment.
+- [x] Define owner and agent isolation policies and required automated coverage (8.2.7).
+- [ ] Implement and verify fail-closed policies, visibility filtering and isolation tests.
+- [x] Define owner-managed registration, computed agent status, archiving, restoration and restricted deletion (8.3.1).
+- [ ] Implement agent management and verify history preservation, revocation and deletion restrictions.
+- [x] Define explicit operational sessions, activity tracking, sequential assignments and closure rules (8.3.2).
+- [x] Define confidential session handles, authorization binding and non-recoverability (8.3.3).
+- [ ] Verify handle confidentiality, continuity and conversation isolation per client during the spike.
+- [x] Define 12-hour sliding session expiry, deadline precedence and voluntary recovery through a dedicated lookup (8.3.4).
+- [x] Approve the [21 MCP tools](mcp-tools.md), scopes and session requirements (8.4).
+- [x] Approve [common MCP contract conventions](mcp-tools.md#851-common-contract-conventions) (8.5.1).
+- [x] Define [pagination, filtering and search](mcp-tools.md#852-pagination-filtering-and-search) (8.5.2).
+- [x] Define [response detail and context efficiency](mcp-tools.md#853-response-detail-and-context-efficiency) (8.5.3).
+- [x] Define [MCP errors and recovery](mcp-errors.md) (8.5.4).
+- [x] Define [idempotency and retry policies](mcp-tools.md#855-idempotency-and-retry-policies) (8.5.5).
+- [x] Define [contract versioning and compatibility](mcp-tools.md#856-contract-versioning-and-compatibility), deprecation and Maintenance Mode (8.5.6).
+- [x] Define [Tool 01 — get_agent_identity](mcp/identity-and-session.md) (8.5.7.1).
+- [x] Define [Tool 02 — start_agent_session](mcp/identity-and-session.md#02-start_agent_session) (8.5.7.1).
+- [x] Define [Tool 03 — get_current_session](mcp/identity-and-session.md#03-get_current_session).
+- [x] Draft [Tool 04 — end_agent_session](mcp/identity-and-session.md#04-end_agent_session), [Tools 05–06 — project discovery](mcp/project-discovery.md) and [Tool 07 — list_work_items](mcp/work-item-discovery.md).
+- [x] Draft [Tools 08–09 — detail and history](mcp/work-item-discovery.md#08-get_work_item), [10–12 — work selection](mcp/work-selection.md) and [13–14 — claim and assignment lookup](mcp/assignment-management.md).
+- [x] Draft [Tools 15–18 — assignment operations](mcp/assignment-management.md#15-renew_assignment), [19–20 — submission and proposal](mcp/submission-and-proposal.md) and [21 — workspace overview](mcp/workspace-overview.md).
+- [x] Approve [all 21 tool designs](mcp-tools.md#857-individual-tool-contracts) after review R01–R08 (8.5.7).
+- [x] Define [four instruction sources and static, versioned server guidance](mcp-agent-instructions.md) (8.6.1–8.6.2).
+- [x] Define [adaptive session initialization](mcp-agent-instructions.md#863-session-initialization) and parallel session guidance (8.6.3).
+- [x] Define [contextual work selection](mcp-agent-instructions.md#864-work-selection-strategy), optional claim rationale and [claim-time ranking history](ranking-algorithm.md#claim-time-history) (8.6.4).
+- [ ] Implement owner-visible assignment history, verify atomic capture and measure ordinary claim latency under contention.
+- [x] Define the [development workflow](mcp-agent-instructions.md#865-development-workflow) and [operational impediments](agent-workspace.md#operational-impediments) (8.6.5).
+- [ ] Implement atomic release reporting, authorized detail and history, and private owner review and resolution.
+- [x] Define [lease and checkpoint guidance](mcp-agent-instructions.md#866-lease-and-checkpoint-management) and [code availability](agent-workspace.md#checkpoint-code-availability) (8.6.6).
+- [x] Define the [GitHub and pull request workflow](mcp-agent-instructions.md#867-github-and-pull-request-workflow) (8.6.7).
+- [x] Define [error handling and recovery](mcp-agent-instructions.md#868-error-handling-and-recovery) (8.6.8).
+- [x] Define [communication and owner interaction](mcp-agent-instructions.md#869-communication-and-owner-interaction) (8.6.9).
+- [x] Define [session completion and handoff](mcp-agent-instructions.md#8610-session-completion-and-handoff) (8.6.10).
+- [x] Define [enforcement principles](agent-workspace.md#871-enforcement-principles) including bounded cleanup capacity and owner oversight (8.7.1).
+- [x] Define [concurrent session limits](agent-workspace.md#872-concurrent-session-limits), owner termination confirmation and recovery at capacity (8.7.2).
+- [x] Define [assignment duration and renewals](agent-workspace.md#874-assignment-duration-and-renewal-limits) with owner extensions in the initial scope (8.7.4).
+- [ ] Implement owner extensions, deadline history and renewal monitoring with the agent assignment lifecycle.
+- [x] Define [claim controls](agent-workspace.md#875-work-item-hoarding-and-claim-abuse) including cooldowns, quotas, occupancy and individual selection filtering (8.7.5).
+- [x] Define [weighted MCP rate limiting](agent-workspace.md#876-mcp-rate-limiting), concurrency and reserved cleanup (8.7.6).
+- [ ] Verify hosting process topology, proxy handling, HTTP thresholds, real-client throttling and measured tool costs before relying on in-memory limits.
+- [x] Define [work item proposal limits](agent-workspace.md#877-work-item-proposal-limits), quality guidance and owner oversight (8.7.7).
+- [ ] Implement owner-managed proposal quotas, atomic admission and usage visibility with proposal review.
+- [x] Define [resource consumption limits](agent-workspace.md#878-resource-consumption-limits), including 50 direct prerequisites and adaptive pagination (8.7.8).
+- [ ] Verify legacy data compatibility, worst-case response sizes, graph performance, snapshot storage and timeouts on the target host.
+- [x] Define [anomaly detection and owner visibility](agent-workspace.md#879-anomaly-detection-and-owner-visibility) (8.7.9).
+- [ ] Include private owner APIs and Angular Agents Overview, Agent Details and Monitoring views in the first agent-enabled release. Implement deterministic alerts, usage aggregates, security records and bounded retention. Verify confidentiality, concurrency and telemetry failure handling.
+- [x] Define [enforcement actions and recovery](agent-workspace.md#8710-enforcement-actions-and-recovery) (8.7.10).
+- [ ] Implement both individual restriction modes, confirmed impact checks, recovery and immutable administrative history in the first agent-enabled release.
+- [x] Define [client compatibility levels, gates and evidence](mcp-client-compatibility.md#881-compatibility-strategy) (8.8.1).
+- [x] Approve the [target client matrix](mcp-client-compatibility.md#882-target-clients-and-capability-matrix), validation order, controlled test client and zero incremental cost objective (8.8.2).
+- [x] Define [transport](mcp-client-compatibility.md#transport-scenarios) and [OAuth](mcp-client-compatibility.md#oauth-scenarios) compatibility scenarios (8.8.3–8.8.4).
+- [x] Define confidential session binding candidates and [25 isolation scenarios](mcp-client-compatibility.md#session-binding-scenarios) (8.8.5).
+- [x] Define [tool compatibility](mcp-client-compatibility.md#886-tool-discovery-and-contract-compatibility) and [autonomous execution](mcp-client-compatibility.md#887-tool-confirmation-and-autonomous-execution) checks (8.8.6–8.8.7).
+- [x] Define [GitHub delivery](mcp-client-compatibility.md#888-repository-and-github-integration-compatibility) and [recovery](mcp-client-compatibility.md#889-reliability-recovery-and-long-running-execution) checks (8.8.8–8.8.9).
+- [x] Define [progressive validation](validation/README.md) and index the [150 MCP scenarios](validation/scenario-catalog.md) (8.8.10).
+- [ ] Verify at least one L3 configuration for initial development workspace release. Pursue L4 autonomy.
+- [x] Adopt portable, restart-safe split hosting under [ADR-010](decisions/010-hosting-strategy-and-infrastructure-constraints.md) (8.9.1).
+- [x] Define five environments, isolation, capacity thresholds and 30 [hosting validation](hosting-validation.md) scenarios (8.9.2–8.9.3).
+- [x] Define [network](agent-workspace.md#894-domains-https-and-network-configuration) and [retention](agent-workspace.md#895-database-hosting-capacity-and-retention) policies including Razor Pages consent and storage protection (8.9.4–8.9.5).
+- [x] Define [key management](agent-workspace.md#896-secrets-key-management-and-data-protection) and 20 isolated KM scenarios (8.9.6).
+- [x] Define [continuous delivery](deployment-strategy.md), release checks, maintenance and rollback.
+- [x] Preserve submitted commit history with merge commits only for Foundry (8.9.7).
+- [x] Define [migration, backup and recovery procedures](operations/README.md) and 30 DR checks (8.9.8).
+- [x] Define [logging and Owner operations](operations/monitoring.md) and 30 OM scenarios (8.9.9).
+- [x] Define [infrastructure qualification](validation/infrastructure-matrix.md), cost reviews and provider exit controls (8.9.10).
+- [x] Phase 9.1 — Approve the [design review method and findings register](design-review.md).
+- [x] Phase 9.2 — Approve [product boundaries](design-review.md#92-product-vision-and-scope-consistency), personal ranking and independent aging.
+- [ ] Implement the Owner ranking with an Agent Eligible filter and two independent eligibility clocks. Preserve MCP visibility.
+- [x] Phase 9.3.1–9.3.6 — Approve [domain invariants](design-review.md#93-domain-model-and-data-integrity), assignment constraints, migration and eligibility clocks.
+- [x] Phase 9.3.7–9.3.10 — Approve dependency integrity, history, deletion and consistency boundaries.
+- [x] Phase 9.4.1–9.4.3 — Approve [ranking modes and time precision](design-review.md#94-ranking-algorithm).
+- [x] Phase 9.4.4–9.4.5 — Approve inheritance, impact and the initial warning for redundant dependency paths.
+- [x] Phase 9.4.6–9.4.7 — Approve deterministic ordering, ranking visibility and individual exclusion reasons.
+- [x] Phase 9.4.8–9.4.10 — Approve ranking v1.0 and [reference vectors](ranking/README.md). Runtime qualification remains pending.
+- [x] Phase 9.5 — Approve workflow and concurrency rules and define [30 planned scenarios](validation/workflow-concurrency.md).
+- [x] Phase 9.6–9.7 — Approve contracts and security review with [30 security scenarios](validation/security-authorization.md) and [GitHub checklist](validation/github-access-checklist.md). Confidential binding remains unverified.
+- [x] Phase 9.8–9.9 — Approve infrastructure qualification order, restart validation and vertical increments.
+- [x] Phase 9.10 — Close the [design review](design-review.md#910-final-design-assessment). Design approved, technical validation pending.
+- [x] Phase 10 — Approve [v1.0 scope and milestones](release-plan.md).
+- [ ] Demonstrate [First Agent Delivery](design-review.md#first-agent-delivery) under supervision on a dedicated validation repository before release qualification.
+- [ ] Start [Foundry Dogfooding](design-review.md#foundry-dogfooding) after First Agent Delivery. Use supervised, bounded changes on the real repository and keep the stable instance isolated.
+- [x] Phase 11 — Consolidate product terminology, repository instructions and handoff.
+- [x] Phase 12 — Document the [implementation sequence and first spike](implementation-plan.md).
+- [ ] M0.1 — Verify hosting and SQL feasibility, starting with the local baseline.
+- [x] Define informational thresholds for repeated renewals (8.7.4). Owner visibility is defined in 8.7.9.
+- [x] Define [agent-wide assignment capacity](agent-workspace.md#873-agent-wide-assignment-capacity) across sessions and grants (8.7.3). Default to one active assignment per agent.
+- [ ] Implement owner configuration (1–10), atomic enforcement across Work and Revision, isolated availability reporting and concurrency tests.
+- [ ] Gate each supported client on confidential session handling and structured success and error validation in the [technical spike](agent-workspace.md#822-authorization-server-feasibility-spike).
+- [ ] Implement and verify the catalog, including permission-filtered overview totals and optional assignment release reasons.
+- [ ] Implement recoverable work lookup and verify deadline ordering, access isolation and fresh claims.
+- [ ] Implement and verify session requirements for reads and writes, capacity, termination and retained history.
+- [ ] Verify the candidate host and draft contracts against the approved implementation sequence.
+- [ ] Validate discovery, access isolation, write confirmations and renewal with a real MCP client early in implementation.
+- [ ] Implement the approved model, dependency checks and eligibility tracking.
+- [ ] Deliver a global ranked backlog with explanations and reproducible tests.
+- [ ] Verify agent access, competing claims and an end-to-end draft PR with a real agent.
+
+**Target outcome:** An agent can choose any eligible item and submit work for owner review. Only the owner accepts completion.
+
+## Historical roadmap and future ideas
+
+Phases 0–3 describe the original Owner workspace and prototype migration plans. Their non-goals and unchecked tasks are historical context. The current [release plan](release-plan.md) governs commitments, including MCP and agent-driven GitHub drafts. Phase 4 retains future ideas subject to that plan.
 
 ### Problem to solve
 
 The earlier prototype stores data in the browser and does not synchronize changes across devices. Foundry provides centralized persistence and owner authentication for the private workspace. Its interactive demo uses a separate fictional dataset in browser memory.
 
-### Initial non-goals
+### Initial non-goals of the Owner MVP
 
 - Multi-user SaaS, public registration, complex roles, or billing.
 - Microservices, Kubernetes, or distributed infrastructure.
@@ -157,8 +297,8 @@ The project lifecycle and work item flows are available on `main`.
 - [x] Add English and Italian Foundry portfolio pages with screenshots at `/{lang}/projects/foundry/`.
 - [x] Verify the build and artifact on GitHub Actions.
 - [x] Configure the deployment workflow to publish only on pushes to `main`.
-- [ ] Enable GitHub Pages and verify the first automatic deployment and the hosted demo.
-- [ ] Link both portfolio pages to the published demo.
+- [x] Publish the standalone demo on GitHub Pages and verify it live.
+- [x] Link both portfolio pages to the published demo.
 - [ ] Deploy the API to MonsterASP.NET using its default HTTPS hostname and configure a hosted SQL Server database.
 - [ ] Configure hosted owner access, including HTTPS, CORS, secrets, and database connection strings.
 - [ ] Verify owner sign-in, session revocation, and private project and work item flows with the deployed client and API.
@@ -167,18 +307,39 @@ The project lifecycle and work item flows are available on `main`.
 
 ## Phase 4 — Future enhancements (backlog, not MVP)
 
-- [ ] Add a **To do** view across active projects that shows in-progress work and high-priority open tasks and bugs, with links to their projects.
+- [ ] Evaluate independent review by a second agent before owner review, including permissions and coordination.
+
+- [ ] **Owner Notification Center** — Collect drafts awaiting review, pending decisions, operational impediments and proposed work in one owner view.
+
+- [ ] **Owner Decisions Registry** — Record owner decisions, questions, rationale, dates and supersession against projects and work items for authorized agents to consult across sessions.
+
+- [ ] Let the owner customize [MCP agent instructions](mcp-agent-instructions.md#862-storage-and-customization) with supplemental operating preferences. Preserve the versioned baseline, security controls, permissions and domain rules.
+
+- [ ] Revisit the owner **To do** view across active projects, including in-progress work and high-priority open items with project links. Keep it separate from agent eligibility.
+
 - [ ] Add a per-project **Board** with **Open**, **In progress**, and **Done** columns. Start with a status control on each card and evaluate drag-and-drop after trying the board.
 - [ ] Add a per-project **Technical decision log** with a date, decision, rationale, and an optional link to a pull request or ADR for each entry.
 - [ ] Visual roadmaps and milestones.
-- [ ] Task dependencies and suggested priorities.
 - [ ] Evaluate prototype work item fields for classification, roadmap phase, estimates, interest, impact, risks, open decisions, and evidence or results.
 - [ ] Dashboards and progress metrics.
+- [ ] Evaluate read-only GitHub integration for independent PR, branch and commit verification.
+- [ ] Extend the isolated browser demo after initial release with fictional ranking explanations, dependencies, agents, assignments, checkpoints, revisions, history, draft PRs, monitoring and a simulated two-agent development workflow.
+- [ ] Add Dependency Graph Visualization for the Owner. Highlight prerequisites, dependents and the paths supplying effective priority and urgency.
+- [ ] Add Neglected Work Items so the Owner can identify long-eligible work that has never been selected. Keep scores and ordering unchanged.
+- [ ] Add full work item field change history, including text edits, previous and new values, actor and UTC time. Dependency and lifecycle history ship with their respective initial increments.
+- [ ] Add Owner-only Workspace Export after initial release. Package versioned JSON and a manifest in a private ZIP with original IDs, relationships, UTC timestamps, projects, items, dependencies, agents, assignments, checkpoints, submissions, revisions, transitions and proposals. Exclude credentials, hashes, session binding, private access configuration, secrets and diagnostics. Keep full database backup separate. Consider CSV later. No automatic import planned.
+- [ ] Evaluate OpenTelemetry for interoperable metrics and tracing.
+- [ ] Add configurable external Owner notifications, category and severity preferences, summaries and repeat limits.
+- [ ] Evaluate independent availability monitoring for outages without artificial keep-alive traffic.
+- [ ] Automate recurring operational maintenance progressively with bounded execution and evidence.
+- [ ] Evaluate structured incident management if private reports and existing alerts become insufficient.
+- [ ] Prioritize automated backup creation, independent encrypted transfer and verification after initial release, subject to supported provider interfaces, cost and credential approval.
+- [ ] Evaluate capability-aware work selection to help agents identify feasible work by project access, tooling and test requirements while preserving ranking and agent choice.
 - [ ] Integration with GitHub repositories and issues.
 - [ ] Advanced search, tags, attachments, and notifications.
 - [ ] Manual import/export and additional automation.
 
-## Open decisions
+## Original assumptions to recheck
 
 | Topic | Current decision / assumption | To verify |
 | --- | --- | --- |
@@ -189,16 +350,17 @@ The project lifecycle and work item flows are available on `main`.
 | HTTP API | Controllers, explicit DTOs, textual enums, Problem Details (ADR-005) | OpenAPI schema refinements before generated-client adoption |
 | Task and bug modeling | Shared WorkItem entity (ADR-002) | Additional prototype fields deferred |
 | API hosting | MonsterASP.NET | HTTPS, configuration, and deployed authentication |
-| Access | Local owner account + interactive demo (ADR-007) | Verify hosted owner access and publish the browser-only demo |
+| Access | Local owner account + interactive demo (ADR-007) | Verify hosted owner access |
 | Migration | JSON import | Prototype data export support and format |
 
 ## Prioritization rule
 
-Before adding a feature, assess whether it improves at least one of these outcomes:
+Apply the [approved scope criteria](design-review.md#99-complexity-and-maintainability) before adding work to v1.0. For broader backlog prioritization, assess these outcomes.
 
 1. **Data persistence and reliability**.
 2. **Daily usability** for projects, tasks, and bugs.
 3. **Security** of the personal account and demo.
 4. **Code maintainability and verifiability**.
+5. **Agent autonomy within owner-defined permissions**, including explainable work selection and review.
 
 Features that do not directly contribute to these goals can wait until a later phase.

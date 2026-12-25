@@ -1,0 +1,35 @@
+{
+  "algorithmVersion": "1.0",
+  "cases": [
+    {
+      "caseId": "RANK-V1-COMBINED-001",
+      "description": "Diamond with completed IDs []",
+      "input": {"edges":[[1,2],[1,3],[2,4],[3,4],[1,5],[6,5]],"done":[],"highPriority":[4],"highUrgency":[5]},
+      "expected": {"ranking":[[1,78.13],[6,38.13]]}
+    },
+    {
+      "caseId": "RANK-V1-COMBINED-002",
+      "description": "Diamond with completed IDs [6]",
+      "input": {"edges":[[1,2],[1,3],[2,4],[3,4],[1,5],[6,5]],"done":[6],"highPriority":[4],"highUrgency":[5]},
+      "expected": {"ranking":[[1,80]]}
+    },
+    {
+      "caseId": "RANK-V1-COMBINED-003",
+      "description": "Diamond with completed IDs [1]",
+      "input": {"edges":[[1,2],[1,3],[2,4],[3,4],[1,5],[6,5]],"done":[1],"highPriority":[4],"highUrgency":[5]},
+      "expected": {"ranking":[[2,43.13],[3,43.13],[6,40]]}
+    },
+    {
+      "caseId": "RANK-V1-COMBINED-004",
+      "description": "Diamond with completed IDs [1,2]",
+      "input": {"edges":[[1,2],[1,3],[2,4],[3,4],[1,5],[6,5]],"done":[1,2],"highPriority":[4],"highUrgency":[5]},
+      "expected": {"ranking":[[3,45],[6,40]]}
+    },
+    {
+      "caseId": "RANK-V1-COMBINED-005",
+      "description": "Cycle",
+      "input": {"edges":[[1,2],[2,1]],"done":[],"highPriority":[],"highUrgency":[]},
+      "expected": {"outcome":"InvalidGraph"}
+    }
+  ]
+}

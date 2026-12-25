@@ -1,0 +1,59 @@
+{
+  "algorithmVersion": "1.0",
+  "cases": [
+    {
+      "caseId": "RANK-V1-UNBLOCKING-001",
+      "description": "Direct counts []",
+      "input": {"unfinishedCounts":[]},
+      "expected": {"officialRawImpact":0,"impactPoints":0}
+    },
+    {
+      "caseId": "RANK-V1-UNBLOCKING-002",
+      "description": "Direct counts [1]",
+      "input": {"unfinishedCounts":[1]},
+      "expected": {"officialRawImpact":1,"impactPoints":2.5}
+    },
+    {
+      "caseId": "RANK-V1-UNBLOCKING-003",
+      "description": "Direct counts [2]",
+      "input": {"unfinishedCounts":[2]},
+      "expected": {"officialRawImpact":0.25,"impactPoints":0.625}
+    },
+    {
+      "caseId": "RANK-V1-UNBLOCKING-004",
+      "description": "Direct counts [3]",
+      "input": {"unfinishedCounts":[3]},
+      "expected": {"officialRawImpact":0.111111,"impactPoints":0.277778}
+    },
+    {
+      "caseId": "RANK-V1-UNBLOCKING-005",
+      "description": "Direct counts [50]",
+      "input": {"unfinishedCounts":[50]},
+      "expected": {"officialRawImpact":0.0004,"impactPoints":0.001}
+    },
+    {
+      "caseId": "RANK-V1-UNBLOCKING-006",
+      "description": "Direct counts [1,2,1]",
+      "input": {"unfinishedCounts":[1,2,1]},
+      "expected": {"officialRawImpact":2.25,"impactPoints":5.625}
+    },
+    {
+      "caseId": "RANK-V1-UNBLOCKING-007",
+      "description": "Direct counts [1,1,1,1,1]",
+      "input": {"unfinishedCounts":[1,1,1,1,1]},
+      "expected": {"officialRawImpact":5,"impactPoints":10}
+    },
+    {
+      "caseId": "RANK-V1-UNBLOCKING-008",
+      "description": "Direct counts [9,44]",
+      "input": {"unfinishedCounts":[9,44]},
+      "expected": {"officialRawImpact":0.012862,"impactPoints":0.032156}
+    },
+    {
+      "caseId": "RANK-V1-UNBLOCKING-009",
+      "description": "Direct counts [12,13]",
+      "input": {"unfinishedCounts":[12,13]},
+      "expected": {"officialRawImpact":0.012862,"impactPoints":0.032154}
+    }
+  ]
+}

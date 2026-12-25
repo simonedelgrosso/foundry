@@ -1,0 +1,47 @@
+{
+  "algorithmVersion": "1.0",
+  "cases": [
+    {
+      "caseId": "RANK-V1-AGING-001",
+      "description": "Eligible intervals 1",
+      "input": {"intervalTicks":[7000000,8500000]},
+      "expected": {"eligibleSeconds":1,"scoreBonus":0.000001}
+    },
+    {
+      "caseId": "RANK-V1-AGING-002",
+      "description": "Eligible intervals 2",
+      "input": {"intervalTicks":[7000000,8500000,4500000]},
+      "expected": {"eligibleSeconds":2,"scoreBonus":0.000003}
+    },
+    {
+      "caseId": "RANK-V1-AGING-003",
+      "description": "Eligible intervals 3",
+      "input": {"intervalTicks":[9999999]},
+      "expected": {"eligibleSeconds":0,"scoreBonus":0}
+    },
+    {
+      "caseId": "RANK-V1-AGING-004",
+      "description": "Eligible intervals 4",
+      "input": {"intervalTicks":[10000000]},
+      "expected": {"eligibleSeconds":1,"scoreBonus":0.000001}
+    },
+    {
+      "caseId": "RANK-V1-AGING-005",
+      "description": "Eligible intervals 5",
+      "input": {"intervalTicks":[38880000000000]},
+      "expected": {"eligibleSeconds":3888000,"scoreBonus":5}
+    },
+    {
+      "caseId": "RANK-V1-AGING-006",
+      "description": "Eligible intervals 6",
+      "input": {"intervalTicks":[86400000000000]},
+      "expected": {"eligibleSeconds":8640000,"scoreBonus":10}
+    },
+    {
+      "caseId": "RANK-V1-AGING-007",
+      "description": "Eligible intervals 7",
+      "input": {"intervalTicks":[8640000000000,17280000000000]},
+      "expected": {"eligibleSeconds":2592000,"scoreBonus":3.333333}
+    }
+  ]
+}

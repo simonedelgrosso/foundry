@@ -1,0 +1,47 @@
+{
+  "algorithmVersion": "1.0",
+  "cases": [
+    {
+      "caseId": "RANK-V1-SCORE-001",
+      "description": "Minimum",
+      "input": {"effectivePriority":"Low","effectiveUrgency":"Low","projectPriority":"Low","difficulty":"High","eligibleSeconds":0,"rawImpact":0},
+      "expected": {"score":0}
+    },
+    {
+      "caseId": "RANK-V1-SCORE-002",
+      "description": "Maximum",
+      "input": {"effectivePriority":"High","effectiveUrgency":"High","projectPriority":"High","difficulty":"Low","eligibleSeconds":7776000,"rawImpact":4},
+      "expected": {"score":100}
+    },
+    {
+      "caseId": "RANK-V1-SCORE-003",
+      "description": "Half-cent midpoint",
+      "input": {"effectivePriority":"High","effectiveUrgency":"High","projectPriority":"High","difficulty":"High","eligibleSeconds":1555200,"rawImpact":2.25},
+      "expected": {"score":82.63}
+    },
+    {
+      "caseId": "RANK-V1-SCORE-004",
+      "description": "Neutral base",
+      "input": {"effectivePriority":"Medium","effectiveUrgency":"Medium","projectPriority":"Medium","difficulty":"Medium","eligibleSeconds":0,"rawImpact":0},
+      "expected": {"score":40}
+    },
+    {
+      "caseId": "RANK-V1-SCORE-005",
+      "description": "Half age",
+      "input": {"effectivePriority":"Medium","effectiveUrgency":"Medium","projectPriority":"Medium","difficulty":"Medium","eligibleSeconds":3888000,"rawImpact":0},
+      "expected": {"score":45}
+    },
+    {
+      "caseId": "RANK-V1-SCORE-006",
+      "description": "Both caps exceeded",
+      "input": {"effectivePriority":"Medium","effectiveUrgency":"Medium","projectPriority":"Medium","difficulty":"Medium","eligibleSeconds":8640000,"rawImpact":8},
+      "expected": {"score":60}
+    },
+    {
+      "caseId": "RANK-V1-SCORE-007",
+      "description": "First half-cent of age",
+      "input": {"effectivePriority":"Medium","effectiveUrgency":"Medium","projectPriority":"Medium","difficulty":"Medium","eligibleSeconds":3888,"rawImpact":0},
+      "expected": {"score":40.01}
+    }
+  ]
+}
