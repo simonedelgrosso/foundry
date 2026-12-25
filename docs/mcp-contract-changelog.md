@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Clarify version reuse and conflict recovery in Tool 14, atomic return to Active after Tools 17 and 19, and grant audit for Tool 22. No schema changes. [M0.6](implementation-plan.md#m06--first-agent-pilot) tests a subset only. Tool 22 ships in M6.
+
 ### 1.0.0 — Draft
 
 All 22 tool designs are approved. See [Tool 22](mcp/resume-assignment.md) and [ADR-011](decisions/011-agent-owned-assignments.md). No MCP contract has been published. [Identity and session](mcp/identity-and-session.md) covers Tools 01–04. Other groups cover [project discovery](mcp/project-discovery.md), [work item discovery](mcp/work-item-discovery.md), [work selection](mcp/work-selection.md), [assignment management](mcp/assignment-management.md), [submission and proposal](mcp/submission-and-proposal.md) and [workspace overview](mcp/workspace-overview.md). Implementation and client verification remain pending.

@@ -126,7 +126,7 @@ The [v1.0 release plan](docs/release-plan.md) starts with hosting, OAuth and con
 
 | Milestone | Planned outcome |
 | --- | --- |
-| M0 | Demonstrate a real authenticated client with agent isolation and session transfer. |
+| M0 | Verify isolation and transfer in a harness, then run the supervised eight-tool [First Agent Pilot](docs/implementation-plan.md#m06--first-agent-pilot) on a validation repository. |
 | M1–M2 | Manage personal work and prioritize it across projects. |
 | M3–M4 | Read authorized work and coordinate assignments through MCP. |
 | M5 | Deliver a reviewed draft PR on a dedicated test repository. |

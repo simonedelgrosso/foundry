@@ -188,6 +188,12 @@ The overview uses the same visibility and scope checks as each underlying lookup
 | --- | --- | --- | --- | --- |
 | 22 | `resume_assignment` | By assignment | Yes | Explicitly transfer live same-agent work to this idle session with the observed assignment version. |
 
+## Pilot scope and session availability
+
+The [M0.6 experiment](implementation-plan.md#m06--first-agent-pilot) exposes only 01, 02, 04, 07, 08, 13, 17 and 19. Product OAuth rules remain the baseline. Any isolated pilot exception follows [ADR-009](decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate). Tool 22 is scheduled for M6.
+
+Idle means Active with no current assignment. It is not a new wire status. Tools 17 and 19 clear the current assignment and return a live Working session to Active in the same commit as the successful transition. Recheck restrictions and capacity separately. Replaying a receipt must never clear a later assignment.
+
 ## Example workflow
 
 1. Check identity, start a session and request the workspace overview.

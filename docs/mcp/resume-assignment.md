@@ -2,7 +2,7 @@
 
 ## 22. resume_assignment
 
-Approved design · Implementation pending
+Approved design · M0.4 harness only · Excluded from M0.6 · Implementation scheduled for M6
 
 Explicitly continue a live assignment of the same authenticated agent in the calling session. Read Tool 14 first. Never invoke automatically after a conflict.
 
@@ -233,7 +233,7 @@ Follow [ADR-011](../decisions/011-agent-owned-assignments.md) and [shared preced
 
 1. Reauthorize the target session and visible assignment. Reject Owner work and other agents. Check the replay record scoped by authorization, destination session and request ID, including assignment ID, expected version and normalized reason in the fingerprint. Replay only an authorized success. Preserve its version, transferredAt and nominal expiresAt. Recompute serverTime, requirementsChangedSinceClaim and canAct. Return canAct false after any later transfer or closure. Never transfer again on replay.
 2. For fresh requests serialize both sessions, affected grants, agent and assignment with competing writes. Reconcile elapsed deadlines and revocations. Require an unexpired, active InProgress assignment and a live, distinct, idle destination with sufficient project access. Recheck all mutable authority at commit. A source already interrupted follows normal recovery. Never move a closed assignment.
-3. Compare expectedAssignmentVersion atomically. Move the current session, increment once, append one history entry and commit the receipt together. Source becomes idle, destination Working. Update destination activity under normal rules. Never end the source session merely for transferring. Preserve assignment ID, original session, claim time, checkpoint history, revision link, requirements baseline, rank observation, nominal lease, lifetime, renewal history, agent occupancy and claim quotas. No status transition, age reset or new acquisition. Recalculate effective expiry under destination constraints. Read Tool 14 before acting.
+3. Compare expectedAssignmentVersion atomically. Move the current session, increment once, append one history entry and commit the receipt together. Preserve both immutable session-to-grant links for Owner audit. Source becomes Active (idle), destination Working. Update destination activity under normal rules. Never end the source session merely for transferring. Preserve assignment ID, original session, claim time, checkpoint history, revision link, requirements baseline, rank observation, nominal lease, lifetime, renewal history, agent occupancy and claim quotas. No status transition, age reset or new acquisition. Recalculate effective expiry under destination constraints. Read Tool 14 before acting.
 4. Treat resume as coordinated continuation. Require a deliberate user or task mandate. Apply normal authenticated write throttling, no cleanup reserve. Never auto-resume, ping-pong between sessions or retry a stale intention. Stop the previous worker where possible. Reconcile branch, diff and existing PR before publishing.
 
 ### Errors

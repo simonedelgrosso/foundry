@@ -10,6 +10,8 @@
 
 ## Decision
 
+Prefer OAuth 2.1 for delegated consent and revocation. Validate client and hosting support before committing to full OpenIddict integration. The following product rules apply to OAuth. The isolated pilot exception is governed by the gate below.
+
 - Use OAuth 2.1 Authorization Code with mandatory PKCE for MCP. Support time-limited access tokens and plan refresh tokens for compatible clients. Defer API keys and Client Credentials. Use established protocol libraries.
 - Follow the [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization). Publish protected resource metadata for authorization server discovery. Discovery does not grant tool access. Every MCP tool requires authentication.
 - Keep owner credentials and sessions out of agents and MCP requests. Reject owner sessions at the MCP boundary and MCP credentials on owner operations. Apply explicit access policies for both surfaces.
@@ -94,3 +96,11 @@ Require a public sessionId alongside OAuth for Tools 03–22. Verify the session
 ## Session expiration and recovery (8.3.4)
 
 Enforce [12 hours of operational inactivity](../agent-workspace.md#834-session-expiration-and-recovery) independently of the four-hour assignment lease. OAuth refresh extends neither clock. Apply authorization expiry as an upper bound and never revive expired sessions. Recovery requires a fresh claim under current permissions. Do not disclose whether an unknown or foreign session exists.
+
+## Authentication Compatibility Gate
+
+At M0.3 use [M0.2 evidence](../mcp-client-compatibility.md#pilot-connectivity). Distinguish inability to register a connector or reach Foundry from an authentication mismatch. Changing credentials cannot establish transport support.
+
+1. Prefer a minimal OAuth trial with a real client. Check discovery, consent, PKCE, audience and scope enforcement, expiry, refresh where supported, revocation, provider constraints and maintenance cost. Record evidence by execution mode.
+2. If OAuth is impractical for the pilot, evaluate a Foundry personal access token (PAT) only when the connector supports protected credential injection. Require Owner provisioning, one agent and project, read and work scopes only, short explicit expiry, revocation and server-side hashed storage. Never expose the token to prompts, tool arguments, logs or source control. Keep GitHub credentials separate. Test invalid, expired, revoked and out-of-scope access.
+3. Record the Owner decision, evidence, cost and rejected alternatives. Select one proven mechanism for the isolated pilot or stop. Do not build both by default. A pilot PAT maps to an independently revocable grant with the same authorization checks. It is neither OAuth conformance nor approval for production. Repeat protected probes and keep unmet product gates open.

@@ -475,3 +475,9 @@ Insufficient evidence leaves the decision pending. Conditional Go permits indepe
 Evidence is recent through day 90. Recommend review on days 91–180. After day 180 mark RevalidationRequired. Reassess immediately after material changes to client, mode, subscription capabilities, protocol, authorization server, binding, contracts, hosting, confirmations or repository rights, and after security or isolation incidents. Repeat affected scenarios, core regression and relevant safety gates, plus end-to-end testing at the claimed level with required repetitions. Track this in documentation without automatically disabling agents.
 
 Assess subscription, MCP hosting, authorization server licensing and maintenance, database, development environment, GitHub, background execution and test infrastructure. Prefer Free (no payment) and Included (existing subscription). Record AdditionalOneTimeCost, AdditionalRecurringCost, UsageBased or Unknown where applicable. Require explicit Owner approval before incurring additional costs or activating paid services.
+
+## Pilot connectivity
+
+In M0.2 test the same isolated Foundry endpoint with a control client, Axo interactively and Axo in a scheduled background job. Record each mode separately with UTC time, connector path, HTTP status, failure stage, sanitized correlation ID and matching server observation where available. Distinguish network reachability, authentication challenge, MCP initialization, tool discovery and a synthetic read. Keep protected operations authenticated. Repeat after M0.3 when required.
+
+A reported background 403 from api.github.com is a separate observation. Test GitHub connector operations independently. Never infer Foundry reachability or Git push access from an HTTP success. If background execution fails, leave scheduled work unqualified and document the constraint before the [interactive pilot](implementation-plan.md#m06--first-agent-pilot).

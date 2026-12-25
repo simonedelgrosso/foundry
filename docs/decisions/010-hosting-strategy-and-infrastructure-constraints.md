@@ -10,6 +10,8 @@ The public browser demo is deployed. Private hosting and MCP feasibility remain 
 
 ## Decision
 
+Before any external hosting, including validation, require [host restrictions and full-history secret scanning](../hosting-validation.md#pre-hosting-checks). Keep this gate separate from ongoing pull request checks.
+
 Keep Angular and the independent in-memory demo on GitHub Pages. Target one Foundry.Api deployment and one SQL Server database on free MonsterASP.NET, subject to validation. Use default HTTPS hostnames. Configure the explicit API origin and CORS externally. Keep REST, owner authentication and MCP in the modular monolith, with OpenIddict in-process if confirmed. Agents access GitHub independently.
 
 Require no separate worker, scheduler, broker, distributed cache, gateway, orchestration platform, object store, agent database, dedicated MCP or OAuth service, or paid monitoring initially. Reassess additions only against measured needs.

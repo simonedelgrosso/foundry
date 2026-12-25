@@ -7,7 +7,7 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 ## Current status
 
 - **Phase:** M0 technical feasibility preparation.
-- **Latest increment:** Unified agent-owned assignments and updated the 22 planned MCP contracts.
+- **Latest increment:** Approved M0.6 First Agent Pilot and the authentication decision gate.
 - **Next goal:** M0.1 local hosting and SQL baseline.
 - **Reference:** [Roadmap](roadmap.md)
 
@@ -939,6 +939,10 @@ Approved the [final assessment](design-review.md#910-final-design-assessment), d
 [ADR-011](decisions/011-agent-owned-assignments.md) replaces confidential session handles with operational session IDs and explicit same-agent resumption. Updated the MCP catalog, validation plans and delivery sequence, including early pull request CI.
 
 PowerShell Test-Json validated 43 examples against their schemas. All 20 legacy handle substitutions and 15 missing or nonpositive assignment version cases were rejected. Runtime concurrency, client compatibility and CI remain unverified. No application changes.
+
+## First Agent Pilot planning
+
+Added the [M0.6 experiment](implementation-plan.md#m06--first-agent-pilot), separate interactive and background probes, connector-first publication, credential selection and pre-hosting checks. Clarified session availability, version reuse and cross-grant audit. Tool 22 remains planned for M6. Reviewed documentation and contract examples only. No deployment, secret scan, client trial or application change occurred.
 
 ## Template for future sessions
 

@@ -273,11 +273,11 @@ Proposed and Rejected items cannot be claimed or used as prerequisites for opera
 
 ### 8.2.1. Access model
 
-[ADR-009](decisions/009-mcp-authentication-and-authorization.md) selects OAuth 2.1 Authorization Code with mandatory PKCE. The owner authorizes access without sharing owner credentials. Every protected request requires a valid Foundry MCP token. Foundry checks the registered agent, its enabled status and Contributor permissions for each operation. Individual revocation must be possible. Token refresh leaves assignment deadlines unchanged.
+[ADR-009](decisions/009-mcp-authentication-and-authorization.md) prefers OAuth 2.1 Authorization Code with mandatory PKCE. The owner authorizes access without sharing owner credentials. Every protected request requires a valid Foundry MCP token. Foundry checks the registered agent, its enabled status and Contributor permissions for each operation. Individual revocation must be possible. Token refresh leaves assignment deadlines unchanged.
 
 ### 8.2.2. Authorization server feasibility spike
 
-OpenIddict is the preferred candidate under [ADR-009](decisions/009-mcp-authentication-and-authorization.md). The experiment is approved. No compatibility result has been recorded yet.
+Apply the [M0.3 gate](decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate) before full integration. A pilot-only PAT trial cannot qualify production OAuth. OpenIddict is the preferred candidate under [ADR-009](decisions/009-mcp-authentication-and-authorization.md). The experiment is approved. No compatibility result has been recorded yet.
 
 | Check | Evidence to collect |
 | --- | --- |
@@ -485,7 +485,7 @@ Tools 01 and 02 require OAuth without an existing session. Tool 02 returns sessi
 
 A valid refresh or reconnect under the same grant preserves the session and its deadlines. Replay the original start with its request ID to recover the existing receipt. Never reactivate an ended session. If necessary open another session within capacity.
 
-For active work use [resume_assignment](mcp/resume-assignment.md#22-resume_assignment) explicitly. Preserve original and current session references separately. Log each transfer in AssignmentSessionHistory(Id, AssignmentId, PreviousAgentSessionId, NewAgentSessionId, ChangedAt UTC, Reason, AssignmentVersion). Require uniqueness by assignment and resulting version. Keep rows append-only.
+For active work use [resume_assignment](mcp/resume-assignment.md#22-resume_assignment) explicitly. Preserve original and current session references separately. Log each transfer in AssignmentSessionHistory(Id, AssignmentId, PreviousAgentSessionId, NewAgentSessionId, ChangedAt UTC, Reason, AssignmentVersion). Require uniqueness by assignment and resulting version. Keep rows append-only. Preserve the immutable source and destination session-to-grant references for Owner audit across revocation. Do not expose grant IDs in agent history.
 
 Store AgentId, OriginalAgentSessionId and CurrentAgentId, OriginalAgentSessionId, CurrentAgentSessionId and AssignmentVersion for agent work, null for Owner work. Start AssignmentVersion at 1. Increment once per committed transfer only. Keep the final reference after closure. Preserve actor session attribution on all events. This version is independent of RequirementsVersion and SQL rowversion.
 

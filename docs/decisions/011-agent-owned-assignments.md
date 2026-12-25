@@ -4,7 +4,7 @@ Accepted 2026-12-25 · Design only · Applies to every agent, Work and Revision
 
 ## Context
 
-An agent may continue a task in another conversation. Axo reports a shared runtime and filesystem. Dot has not demonstrated private per-conversation credential injection. Neither report qualifies a client. The Owner accepts shared trust across conversations of a single authenticated agent. This supersedes the secret Session Handle and immutable session ownership in earlier drafts of [ADR-009](009-mcp-authentication-and-authorization.md) and Gate B. Keep OAuth, the transport in [ADR-008](008-mcp-server-architecture-and-transport.md) and independent project and scope checks.
+An agent may continue a task in another conversation. Axo reports a shared runtime and filesystem. Dot has not demonstrated private per-conversation credential injection. Neither report qualifies a client. The Owner accepts shared trust across conversations of a single authenticated agent. This supersedes the secret Session Handle and immutable session ownership in earlier drafts of [ADR-009](009-mcp-authentication-and-authorization.md) and Gate B. Keep the authentication gate in ADR-009, the transport in [ADR-008](008-mcp-server-architecture-and-transport.md) and independent project and scope checks.
 
 ## Decision
 
@@ -13,6 +13,10 @@ Derive AgentId from the verified grant. AgentSession is an operational context b
 An agent owns the assignment. Preserve OriginalAgentSessionId, move CurrentAgentSessionId only through [resume_assignment](../mcp/resume-assignment.md), and retain both references at closure. Enforce one active assignment per item and per current session via filtered uniqueness. Count the assignment once against AgentId. Session termination recovers only assignments currently bound to it. A transfer across grants is possible only for the same agent with independently sufficient target access. Reconcile source expiry and revocation first. Never combine grants or inherit privileges.
 
 Use a positive monotonic AssignmentVersion starting at 1. Only a committed context transfer increments it. Compare the submitted version and current session in the same transaction as the protected write. A → B → A invalidates the first A version. RequirementsVersion guards scope changes and rowversion guards database conflicts independently. Append immutable AssignmentSessionHistory in the same transaction. Keep original actor attribution on checkpoints, delivery, status and assignment events.
+
+## Delivery and audit
+
+Exercise transfers in the M0.4 harness. M0.6 excludes Tool 22 and M5 does not depend on it. Implement it in M6 before sustained dogfooding. Preserve both grant references through immutable session associations in Owner history. Revoking only the old grant after commit cannot interrupt work now bound to an independently authorized destination. Agent-wide restrictions still apply.
 
 ## Consequences
 

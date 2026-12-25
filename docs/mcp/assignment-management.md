@@ -20,7 +20,7 @@ Apply the [claim controls](../agent-workspace.md#875-work-item-hoarding-and-clai
 
 Tools 13–18 return requirementsChangedSinceClaim by comparing the current authorized requirements version with the stored acquisition version, including on replay. A change prompts a fresh Tool 08 read before delivery. Checkpoint and renewal remain available under normal authority and deadline rules.
 
-Tools 13 and 18 return the version observed on acquisition or confirmation. Tool 14 returns the current or final assignmentVersion for the same agent and null for other agents or Owner work. From a new session locate the visible active assignment through Tools 07 and 08, then read Tool 14 before [explicit resume](resume-assignment.md#22-resume_assignment). A claim never transfers an existing assignment. Use the [version checks](../mcp-tools.md#assignment-context) for all assignment writes.
+Tools 13 and 18 return the version observed on acquisition or confirmation. Tool 14 returns the current or final assignmentVersion for the same agent and null for other agents or Owner work. From a new session locate the visible active assignment through Tools 07 and 08, then read Tool 14 before [explicit resume](resume-assignment.md#22-resume_assignment). Reuse the observed version while the context remains valid. No read is required before every write. After a conflict or uncertain replay, read Tool 14 once if authorized. Stop on lost authority or unresolved context instead of repeatedly refreshing. An error is not a version source. A claim never transfers an existing assignment. Use the [version checks](../mcp-tools.md#assignment-context) for all assignment writes.
 
 ## 13. claim_work_item
 
@@ -1057,6 +1057,8 @@ Use INVALID_ENUM_VALUE for unknown availability names, INVALID_INPUT for missing
 16. Replay a previous success at capacity. Preserve release and submission access. No exemption applies to handoff notes.
 
 ## 17. release_assignment
+
+On successful release, atomically clear the assignment and return the live session to Active (idle). A failed release or replay cannot clear another assignment.
 
 Approved design · Implementation pending
 

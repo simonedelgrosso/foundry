@@ -47,3 +47,5 @@ Repeat for Work and Revision under [ADR-011](../decisions/011-agent-owned-assign
 - Move B → A. Reject delayed version 1 writes from A at version 3, including renew, checkpoint, release and submit. Preserve all prior checkpoints and attribution.
 - Race transfer with source closure or revocation. If recovery wins, refuse transfer. If transfer wins, closing the old session cannot release the moved assignment. Recheck any revocation affecting the target.
 - Reject occupied targets, another agent and insufficient target access. Verify unchanged assignment state and history after rejection.
+- Transfer from grant A to independently authorized grant B of the same agent. After commit revoke only A. Verify B retains its assignment, deadline and version, A loses access and Owner history still resolves both grants. Revoke B and verify normal recovery exactly once.
+- After release or submission immediately read Active with no assignment. Resume another eligible assignment into that session. Replay the earlier receipt and verify the new assignment remains Working. Race a competing acquisition and permit at most one winner.

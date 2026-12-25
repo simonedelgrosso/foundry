@@ -14,7 +14,7 @@ The [release plan](release-plan.md) defines v1.0 commitments. Begin with [M0.1](
 
 | Delivery | Milestones | Status |
 | --- | --- | --- |
-| Feasibility | M0 hosting, MCP, OAuth, binding and restart | Next |
+| Feasibility | M0 hosting, CI, transport, authentication gate, session transfer harness, restart and [First Agent Pilot](implementation-plan.md#m06--first-agent-pilot) | Next |
 | Personal workspace | M1 domain and M2 ranking | Planned |
 | Coordination | M3 reads and M4 assignments | Planned |
 | Delivery | M5 supervised draft and M6 three real Foundry changes | Planned |
@@ -144,6 +144,12 @@ The checkboxes distinguish approved design from delivered software. The existing
 - [ ] Verify agent access, competing claims and an end-to-end draft PR with a real agent.
 
 **Target outcome:** An agent can choose any eligible item and submit work for owner review. Only the owner accepts completion.
+
+- [ ] Implement Tool 22 in M6 before sustained dogfooding. Keep its approved contract outside the eight-tool pilot.
+
+### Future agent access
+
+- [ ] Evaluate a dedicated HTTP API for agents unable to use MCP. Reuse authorization and domain rules. No endpoint or delivery date is committed.
 
 ## Historical roadmap and future ideas
 
