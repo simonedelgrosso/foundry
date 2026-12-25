@@ -6,15 +6,15 @@ Approved design · Implementation pending
 
 > Orient yourself after starting or resuming a session. Check current work, effective permissions and the first few recoverable items, revisions and ranked candidates. Use the dedicated tools for full results. The overview neither chooses nor reserves work.
 
-Require valid OAuth access, an enabled Contributor, foundry.read and the confidential handle bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Never echo or log the handle. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies). No filters, page size, cursor or detail options are accepted.
+Require valid OAuth access, an enabled Contributor, foundry.read and the session ID bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies). No filters, page size, cursor or detail options are accepted.
 
 ### Input schema
 
 ```json
 {
   "type": "object",
-  "properties": {"sessionHandle":{"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"}},
-  "required": ["sessionHandle"],
+  "properties": {"sessionId": {"type":"string","format":"uuid"}},
+  "required": ["sessionId"],
   "additionalProperties": false
 }
 ```
@@ -352,7 +352,7 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
 ### Example request and result
 
 ```json
-{"sessionHandle":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA"}
+{"sessionId":"19fbd129-dbf0-44d7-a720-f23d87172129"}
 ```
 
 ```json
@@ -426,7 +426,7 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
 
 ### One authorized view
 
-Apply the [claim controls](../agent-workspace.md#875-work-item-hoarding-and-claim-abuse) to selection totals and previews exactly as Tools 10–12 do. Evaluate all sections at serverTime with one consistent view after chronological expiration and one activity refresh. Use the [identity and session rules](identity-and-session.md). Never open another session, renew a lease or expose the handle. Return Tool 01 permissions and availability independently of session capacity. Apply [operational restrictions](../mcp-tools.md#operational-availability). Apply [Tool 03 capacity](identity-and-session.md#capacity) to session.canAcceptAssignment. Recompute it after expiry across all grants. A full agent returns false even in an idle session. This does not alter general scope flags, discovery results or authorized queue totals. Never return global capacity figures. This value never determines recovery visibility. A Working session cannot acquire another assignment even when its general claim capability is true. Show null currentAssignment when Active. Otherwise show the compact current assignment with Tool 03 effective deadline and renewal guidance. Use Tool 14 before publishing.
+Apply the [claim controls](../agent-workspace.md#875-work-item-hoarding-and-claim-abuse) to selection totals and previews exactly as Tools 10–12 do. Evaluate all sections at serverTime with one consistent view after chronological expiration and one activity refresh. Use the [identity and session rules](identity-and-session.md). Never open another session, renew a lease. Return Tool 01 permissions and availability independently of session capacity. Apply [operational restrictions](../mcp-tools.md#operational-availability). Apply [Tool 03 capacity](identity-and-session.md#capacity) to session.canAcceptAssignment. Recompute it after expiry across all grants. A full agent returns false even in an idle session. This does not alter general scope flags, discovery results or authorized queue totals. Never return global capacity figures. This value never determines recovery visibility. A Working session cannot acquire another assignment even when its general claim capability is true. Show null currentAssignment when Active. Otherwise show the compact current assignment with Tool 03 effective deadline and renewal guidance. Use Tool 14 before publishing.
 
 Count all accessible projects as in [Tool 05](project-discovery.md#05-list_projects), including empty projects. Use list_projects to inspect them. Apply the same project access, current eligibility and ordering as the corresponding [selection tools](work-selection.md). Do not invoke separate mutations or expose partial data from different authorization states.
 
@@ -442,7 +442,7 @@ Return exactly min(5, totalCount) rows per included section. Set hasMore when to
 
 Omit the entire recovery property when neither foundry.work nor foundry.revise is granted. With one scope filter to the authorized assignment type before counting or limiting. With both, combine eligible recovery candidates in the shared order. During draining, preserve permitted reads and show maintenance timing. Disable general new session, claim and proposal capabilities. Scope-based recovery visibility remains independent of that temporary restriction.
 
-Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing handle reaching the application. SESSION_INVALID covers unknown or foreign handles. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. If a required lookup fails, fail the overview consistently rather than reporting false zeroes. Recheck access before disclosure. No GitHub operation, automatic recovery or assignment selection occurs.
+Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing session ID reaching the application. SESSION_INVALID covers unknown or foreign session IDs. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. If a required lookup fails, fail the overview consistently rather than reporting false zeroes. Recheck access before disclosure. No GitHub operation, automatic recovery or assignment selection occurs.
 
 ### Acceptance criteria
 
@@ -460,7 +460,7 @@ Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use 
 12. An expired lease frees the slot before evaluation.
 13. Draining preserves reads and shows the deadline.
 14. Revocation or Emergency Stop prevents stale disclosure.
-15. Reject filters, cursors and foreign handles.
+15. Reject filters, cursors and foreign session IDs.
 16. No persistent snapshot, lease renewal or claim is created.
 17. A failed lookup cannot masquerade as an empty queue.
 18. Match filtered queue totals and previews at the same instant even when aggregate claim quotas are exhausted.

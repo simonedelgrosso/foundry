@@ -22,7 +22,7 @@ Adopt PublicEndpoints:ClientOrigin and PublicEndpoints:ApiOrigin as the sole can
 
 ### Restart safety
 
-Persist projects, work items, dependencies, status history, agents, sessions, grants, necessary binding state, assignments, leases, checkpoints, submissions, revisions, aging intervals, cumulative occupancy, idempotency records, operational budgets, suspensions and Emergency Stop. Protect necessary cryptographic keys separately from ordinary application data. No essential state may depend solely on process memory.
+Persist projects, work items, dependencies, status history, agents, sessions, grants, session-to-grant associations, assignments with original and current sessions, [assignment versions and transfer history](011-agent-owned-assignments.md), leases, checkpoints, submissions, revisions, aging intervals, cumulative occupancy, idempotency records, operational budgets, suspensions and Emergency Stop. Protect necessary cryptographic keys separately from ordinary application data. No essential state may depend solely on process memory.
 
 Reconstruct derived rankings, statistics, caches, connections, discovery metadata and request contexts as appropriate. Preserve applicable snapshot and replay guarantees. Restarts must never extend deadlines, reset abuse controls, duplicate claims, lose work or restore revoked authority.
 

@@ -126,12 +126,12 @@ The [v1.0 release plan](docs/release-plan.md) starts with hosting, OAuth and con
 
 | Milestone | Planned outcome |
 | --- | --- |
-| M0 | Demonstrate a real authenticated client with isolated session binding. |
+| M0 | Demonstrate a real authenticated client with agent isolation and session transfer. |
 | M1–M2 | Manage personal work and prioritize it across projects. |
 | M3–M4 | Read authorized work and coordinate assignments through MCP. |
 | M5 | Deliver a reviewed draft PR on a dedicated test repository. |
 | M6 | Use Foundry to complete three supervised changes to Foundry itself. |
-| M7–M9 | Complete safeguards, all 21 tools and release qualification with at least one L3 client. |
+| M7–M9 | Complete safeguards, all 22 tools and release qualification with at least one L3 client. |
 
 Agents publish through their own GitHub environment. The Owner controls review, merge, deployment and completion. Automated GitHub integration remains future work. Public registration and multi-user SaaS remain outside scope.
 
@@ -255,7 +255,7 @@ For hosted owner provisioning or recovery, use a trusted workstation and the adm
 
 | Document | Description |
 | --- | --- |
-| [MCP tool catalog](docs/mcp-tools.md) | 21 approved tool designs, access requirements and shared contracts. Implementation pending |
+| [MCP tool catalog](docs/mcp-tools.md) | 22 approved tool designs, access requirements and shared contracts. Implementation pending |
 | [MCP client compatibility](docs/mcp-client-compatibility.md) | Compatibility levels, test gates and preliminary client evidence. Runtime verification pending |
 | [MCP errors](docs/mcp-errors.md) | Application errors and recovery guidance |
 | [MCP contract changelog](docs/mcp-contract-changelog.md) | Unreleased contract draft and future compatibility notes |
@@ -270,6 +270,7 @@ For hosted owner provisioning or recovery, use a trusted workstation and the adm
 | [ADR-008 — MCP Server Architecture and Transport](docs/decisions/008-mcp-server-architecture-and-transport.md) | Remote MCP endpoint, shared use cases and access boundaries |
 | [ADR-009 — MCP Authentication and Authorization](docs/decisions/009-mcp-authentication-and-authorization.md) | OAuth 2.1 with PKCE planned. OpenIddict is subject to client and free hosting checks. |
 | [ADR-010 — Hosting Strategy and Infrastructure Constraints](docs/decisions/010-hosting-strategy-and-infrastructure-constraints.md) | Split hosting with GitHub Pages and one API deployment. Free hosting validation is pending. |
+| [ADR-011 — Agent-owned assignments](docs/decisions/011-agent-owned-assignments.md) | Operational sessions, explicit resumption and stale write protection |
 | [Development Context](docs/development-context.md) | Current checkpoint and handoff |
 | [AGENTS.md](AGENTS.md) | Coding-agent collaboration instructions |
 | [Development Log](docs/development-log.md) | Significant development work, issues, and decisions |

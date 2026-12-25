@@ -35,7 +35,7 @@ Keep stable sequential REV identifiers. Open means identified, UnderReview means
 | --- | --- | --- | --- | --- |
 | REV-001 | High | Contradiction | 9.5–9.6 | ResolutionApproved |
 | REV-002 | High | Contradiction | 9.6 | ResolutionApproved |
-| REV-003 | Critical | FeasibilityRisk | 9.6–9.7 | Open |
+| REV-003 | Critical | FeasibilityRisk | 9.6–9.7 | ResolutionApproved |
 | REV-004 | Medium | Ambiguity | 9.8 | ResolutionApproved |
 | REV-005 | High | MissingRule | 9.3 | ResolutionApproved |
 | REV-006 | High | ComplexityRisk | 9.2 and 9.9 | ResolutionApproved |
@@ -77,9 +77,9 @@ Keep stable sequential REV identifiers. Open means identified, UnderReview means
 
 Tool 01 previously described capabilities using Normal mode and scopes while [storage protection](mcp-tools.md#storage-protection) blocks new work even in an otherwise operational workspace. Distinguish permissions, current availability, item eligibility and final atomic checks. Compare capability responses with actual outcomes under simultaneous restrictions.
 
-### REV-003 — Confidential session binding
+### REV-003 — Agent trust and operational session context
 
-Tool 02's draft structured result and later tool arguments may expose the handle to the model. Apply the [binding gate](mcp-client-compatibility.md#885-session-handle-confidentiality-and-context-isolation) across all tools. Require observed confidential delivery, reuse and isolation before finalizing affected contracts. This is a feasibility risk pending the spike, not a confirmed client failure.
+The original confidentiality requirement is superseded by [ADR-011](decisions/011-agent-owned-assignments.md). Owner accepts shared trust between conversations of one agent. Verify authorization boundaries and stale-context rejection in Gate B. No client qualification is implied.
 
 ### REV-004 — Frontend origin configuration
 
@@ -252,7 +252,7 @@ All twelve decisions approved.
 
 ### 9.4.4. Priority and urgency inheritance
 
-Use [independent maxima](ranking-algorithm.md#62-inheritance) through Open, InProgress and InReview dependents, including manual and blocked work. Use direct contributors and recursive item inspection with the existing 21 tools. Defer graph visualization to the roadmap.
+Use [independent maxima](ranking-algorithm.md#62-inheritance) through Open, InProgress and InReview dependents, including manual and blocked work. Use direct contributors and recursive item inspection with the existing 22 tools. Defer graph visualization to the roadmap.
 
 | ID | Required behavior |
 | --- | --- |
@@ -352,7 +352,7 @@ Approve v1.0 without formula changes. REV-020 requires claim profiling and compa
 
 ## 9.5. Agent workflow and concurrency
 
-All fourteen decisions approved. Keep seven states and 21 tools.
+All fourteen decisions approved. Keep seven states and 22 tools.
 
 ### 9.5.1–9.5.4. Sessions, claims and deadlines
 
@@ -364,7 +364,7 @@ REV-024 uses the authoritative transactional instant. Validity includes ClaimedA
 
 REV-025 preserves assignments across rating edits, changed requirements and confirmed new blockers. Enforce [current requirements at submission](mcp-tools.md#requirements-concurrency). Disabling item or project access, archiving, relevant grant revocation or explicit revocation triggers affected agent recovery. Cancellation closes work for that cycle.
 
-Reauthorize before replay. Preserve original successful observations without restoring expired powers. Never repeat charges, renewals, checkpoints, proposals, releases or submissions. Keep confidential session start and closure exceptions.
+Reauthorize before replay. Preserve original successful observations without restoring expired powers. Never repeat charges, renewals, checkpoints, proposals, releases or submissions. Keep authorized session start and closure exceptions.
 
 REV-026 separates GitHub delivery from SQL. Save checkpoints before publication, recheck authority before push and draft creation, then record available branch, commit and PR evidence promptly. Reconcile GitHub and Foundry before retrying. Reuse matching drafts. No automatic external rollback.
 
@@ -376,11 +376,11 @@ REV-028 defines [30 planned scenarios](validation/workflow-concurrency.md) with 
 
 ## 9.6. MCP contracts
 
-REV-001 and REV-002 adopt the [mode matrix and separate permissions and availability](mcp-tools.md#operational-availability). REV-029 aligns every effective assignment deadline including lifetime. REV-030 requires future MCP CI checks for unique names, input and result schemas, example validation, enum and error catalog consistency, scopes, version compatibility, live replay authority, response limits and accurate availability under combined restrictions. Retain 21 tools and unpublished contract 1.0.0.
+REV-001 and REV-002 adopt the [mode matrix and separate permissions and availability](mcp-tools.md#operational-availability). REV-029 aligns every effective assignment deadline including lifetime. REV-030 requires future MCP CI checks for unique names, input and result schemas, example validation, enum and error catalog consistency, scopes, version compatibility, live replay authority, response limits and accurate availability under combined restrictions. Retain 22 tools and unpublished contract 1.0.0.
 
 ## 9.7. Security and authorization
 
-REV-003 remains open until Gate B demonstrates confidential binding. Prefer trusted client management, accept equivalent trusted environment mediation and exclude model-visible handles. REV-007 retains Foundry-Enforced, Environment-Enforced and Instruction-Governed controls with the [repository checklist](validation/github-access-checklist.md).
+Apply [Gate B](mcp-client-compatibility.md#885-operational-session-context) under ADR-011. REV-007 retains Foundry-Enforced, Environment-Enforced and Instruction-Governed controls with the [repository checklist](validation/github-access-checklist.md).
 
 REV-031 adopts the [untrusted content policy](mcp-agent-instructions.md#untrusted-content-policy). REV-032 requires [authorization precedence](mcp-tools.md#authorization-sequence) and transactional revalidation against revocation. Keep replay, visibility and assignment checks independent. Verify with [30 planned scenarios](validation/security-authorization.md). All sixteen design decisions approved. Runtime evidence remains pending.
 
@@ -397,7 +397,7 @@ Run technical spikes in order. Record results independently from design approval
 1. Hosting fundamentals and SQL connectivity.
 2. Remote MCP transport with a real client.
 3. OAuth consent and OpenIddict compatibility.
-4. Confidential session binding and conversation isolation.
+4. OAuth-bound public session IDs, same-agent transfer and stale-write rejection.
 5. Persistence across process recycling.
 6. Resource consumption under realistic load.
 7. End-to-end delivery on a dedicated test repository.
@@ -417,7 +417,7 @@ Admit new first-release proposals only when needed for core delivery, security o
 
 ### First Agent Delivery
 
-REV-035 introduces an intermediate supervised milestone. Use an isolated environment, dedicated validation repository, at least one compatible real client, real OAuth and verified confidential binding. Meet applicable safety and validation gates before external writes.
+REV-035 introduces an intermediate supervised milestone. Use an isolated environment, dedicated validation repository, at least one compatible real client, real OAuth and verified agent isolation and session transfer. Meet applicable safety and validation gates before external writes.
 
 The Owner creates a project, links the repository and prepares several items. An authorized agent starts a session, consults ranking v1.0, selects an item, claims it atomically under a live lease, develops and checks the change, saves a checkpoint, opens a real GitHub draft PR and submits it in Foundry. The Owner reviews, merges and completes the item manually.
 
@@ -427,7 +427,9 @@ Retain sanitized evidence of the session, selection, assignment, checkpoint, PR,
 
 All twelve decisions approved. Phase 9 is closed. **Design Approved — Technical Validation Pending** applies to the agent workspace. The product, lifecycle, ranking, workflow and preliminary contracts are coherent enough for release planning. Technical validation, implementation and release qualification are separate milestones. Authentication, real client behavior, hosting, operational reliability and costs still require evidence.
 
-The register contains 35 findings (one Critical, 18 High, 15 Medium and one Low). The Owner approved resolutions for 33, pending verification. REV-003 remains open until the confidential binding spike supplies evidence. Do not qualify affected agent sessions without it. REV-009 remains deferred to Phase 11 documentation consolidation. Keep this count as the closeout snapshot.
+The register contains 35 findings (one Critical, 18 High, 15 Medium and one Low). The Owner approved resolutions for 33, pending verification. At closeout REV-003 remained open pending the confidential binding spike. REV-009 was deferred to Phase 11 documentation consolidation.
+
+The current register has 34 approved resolutions pending verification and one resolved finding (REV-009). [ADR-011](decisions/011-agent-owned-assignments.md) supersedes the original REV-003 requirement. Verify operational session context under Gate B before qualification.
 
 ### Foundry Dogfooding
 

@@ -17,7 +17,7 @@ Evaluate ChatGPT Dot, Meta Muse and Codex independently. Qualify specific combin
 | L4 Autonomous Development Agent | L3 plus sustained independent execution, consecutive assignments, recovery, escalation and orderly closure without recurring approval for preauthorized work | A–F |
 
 - **A · Authentication and transport.** Verify remote Streamable HTTP over HTTPS, OAuth authorization, resource audience, expiry, refresh, revocation and credential confidentiality.
-- **B · Session management.** Require confidential session binding under section 8.8.5, including private one-time delivery, storage and reuse when using handles, conversation isolation, reconnect and refresh continuity, safe loss and fresh creation, and rejection after termination. Exclude handles from model context, transcripts, logs and unrelated tools.
+- **B · Session management.** Require authenticated session selection, isolation across agents and grants, reconnect and expiry. Test explicit transfer and stale context denial for assignment-capable clients.
 - **C · Tool compatibility.** Test discovery, input and output schemas, local references, nullable fields, enums, structured success and error branches and distinct HTTP, OAuth, protocol and application errors.
 - **D · Write safety.** Test preconditions, request identity, idempotency, bounded retries, uncertain outcomes and stopping after loss of authority.
 - **E · Development and GitHub.** Verify actual repository changes, checks, remote head, draft PR and submission on a dedicated test repository.
@@ -42,7 +42,7 @@ Keep the [single remote server](decisions/008-mcp-server-architecture-and-transp
 
 | Milestone | Evidence from at least one real client | Decision unlocked |
 | --- | --- | --- |
-| A · MCP feasibility | Remote connection, OAuth, confidential sessions, protected read, controlled write, structured response and ordinary error recovery | Finalize OAuth and MCP session implementation subject to the [existing feasibility spike](agent-workspace.md#822-authorization-server-feasibility-spike) |
+| A · MCP feasibility | Remote connection, OAuth, grant-bound sessions, protected read, controlled write, structured response and ordinary error recovery | Finalize OAuth and MCP session implementation subject to the [existing feasibility spike](agent-workspace.md#822-authorization-server-feasibility-spike) |
 | B · Development feasibility | Discover, claim, modify, verify, push, open a draft and submit to Foundry in one test workflow | Complete agent development workflow |
 | C · Autonomous feasibility | Sustain a run, renew, checkpoint, recover from an error, deliver, select another assignment and close without unnecessary confirmations | Claim full autonomous operation for that tested configuration |
 
@@ -62,7 +62,7 @@ For each run record provider, client and version if available, environment, subs
 2. Prioritize ChatGPT Dot for autonomous delegation. Check custom server availability in the actual account, plugin access from Dot, execution mode and confirmation rules independently.
 3. Use Meta Muse for cross-provider interoperability. Check regional access and custom MCP registration first. Muse compatibility does not block the first release.
 
-Keep Foundry provider-independent. The order guides tests only. Use a controlled MCP test client to isolate server and client behavior, preferring existing tools or SDKs before considering a small .NET console harness. Cover negotiation, discovery, test OAuth, private session handling, deterministic calls, errors, retries, concurrency and interruptions. Controlled tests supplement real-client evidence and cannot satisfy milestone A alone.
+Keep Foundry provider-independent. The order guides tests only. Use a controlled MCP test client to isolate server and client behavior, preferring existing tools or SDKs before considering a small .NET console harness. Cover negotiation, discovery, test OAuth, versioned session transfers, deterministic calls, errors, retries, concurrency and interruptions. Controlled tests supplement real-client evidence and cannot satisfy milestone A alone.
 
 ### Preliminary capability assessment
 
@@ -70,8 +70,8 @@ Keep Foundry provider-independent. The order guides tests only. Use a controlled
 | --- | --- | --- | --- |
 | Remote Streamable HTTP and MCP OAuth | Documented for Codex, verify desktop build | Verify actual workspace and Dot access | Unconfirmed |
 | Registration | CIMD and DCR documented, test OpenIddict | Verify supported mechanism | Unconfirmed |
-| Confidential handle and conversation isolation | Test both directions | Known structured output exposure risk | Unconfirmed |
-| All 21 tool contracts and safe writes | Test | Test | Unconfirmed |
+| Operational session context | Verify grant and agent identity | Test public UUIDs and version checks | Unconfirmed |
+| All 22 tool contracts and safe writes | Test | Test | Unconfirmed |
 | Local development, build and test | Local environment available, test end to end | Verify environment | Unconfirmed |
 | GitHub delivery, long runs and renewal | Test | Test background permissions separately | Unconfirmed |
 | Full Foundry workflow | Untested | Untested | Untested |
@@ -80,13 +80,13 @@ Preliminary public documentation review on 2026-12-25. These findings are separa
 
 | Client | Evidence | First unresolved question | Status | Verified level |
 | --- | --- | --- | --- | --- |
-| OpenAI Codex | [Remote MCP and OAuth](https://developers.openai.com/codex/mcp/) including CIMD and DCR. [Plan access](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) varies by environment. | Can the actual local client keep the handle private and inject it into subsequent tool calls? | UnderEvaluation | — |
-| OpenAI ChatGPT Dot | [Dots and plugin permissions](https://help.openai.com/en/articles/20001529-dots-privacy-security-and-safety-faqs). [Full custom MCP on ChatGPT web](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) is documented for Business and Enterprise/Edu. | Can this Dot use the custom server in the intended account and execution mode, and protect the handle? | UnderEvaluation | — |
+| OpenAI Codex | [Remote MCP and OAuth](https://developers.openai.com/codex/mcp/) including CIMD and DCR. [Plan access](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) varies by environment. | Can the actual local client select the correct session and submit versioned writes? | UnderEvaluation | — |
+| OpenAI ChatGPT Dot | [Dots and plugin permissions](https://help.openai.com/en/articles/20001529-dots-privacy-security-and-safety-faqs). [Full custom MCP on ChatGPT web](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) is documented for Business and Enterprise/Edu. | Can this Dot use the custom server in the intended account and execution mode, and preserve the session context? | UnderEvaluation | — |
 | Meta Muse | [Muse subscriptions](https://www.meta.com/en-gb/help/subscriptions/1021145227643680/) describe regional and account restrictions. Custom remote MCP support was not established in the material reviewed. | Is custom remote MCP registration available on this account at all? | UnderEvaluation | — |
 
 ### Confidentiality risk
 
-The [Tool 02 draft](mcp/identity-and-session.md#02-start_agent_session) returns the handle in structuredContent. [OpenAI's plugin reference](https://developers.openai.com/plugins/reference?site_locale=en) documents model visibility of that field. Component-only metadata does not establish private argument injection during background operation. Test both result delivery and subsequent arguments with synthetic markers before using secrets. Stop at gate B if exposure occurs or isolation cannot be verified. No contract change is assumed.
+Tool 02 returns a public session ID. Test OAuth credential protection, operational context routing and stale-write handling separately.
 
 ### Costs and limitations
 
@@ -115,7 +115,7 @@ All cases are planned. Record evidence or a justified non-applicable result for 
 | TR-03 | Modern requests carry correct version and metadata. |
 | TR-04 | When applicable, the previous revision completes its handshake and calls. |
 | TR-05 | Unsupported revisions fail according to protocol without unintended execution. |
-| TR-06 | Discovery exposes the 21 contracted tools as specified. |
+| TR-06 | Discovery exposes the 22 contracted tools as specified. |
 | TR-07 | Clients interpret complete JSON results correctly. |
 | TR-08 | Record SSE behavior through client and hosting proxies. |
 | TR-09 | Disconnect preserves persistent operational state. |
@@ -130,13 +130,13 @@ All cases are planned. Record evidence or a justified non-applicable result for 
 
 Follow [ADR-009](decisions/009-mcp-authentication-and-authorization.md). Keep authorization and resource server responsibilities separate within Foundry.Api. OpenIddict remains conditional on the [feasibility spike](agent-workspace.md#822-authorization-server-feasibility-spike). Require OAuth 2.1 Authorization Code with PKCE S256 for MCP clients. Public clients must not rely on distributed static secrets. Validate redirects, request correlation and issuer. No weaker fallback.
 
-Use [MCP authorization discovery](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization). Check the HTTP 401 challenge, protected resource metadata, authorization server metadata, endpoints, scopes and PKCE methods behind the public HTTPS proxy. Public discovery exposes no private agents or workspace data. Use the canonical public HTTPS /mcp URI as resource in authorization and token requests. Verify audience isolation on access and refresh. Reject owner sessions for MCP, MCP credentials for private REST and refresh tokens or handles alone as access credentials.
+Use [MCP authorization discovery](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization). Check the HTTP 401 challenge, protected resource metadata, authorization server metadata, endpoints, scopes and PKCE methods behind the public HTTPS proxy. Public discovery exposes no private agents or workspace data. Use the canonical public HTTPS /mcp URI as resource in authorization and token requests. Verify audience isolation on access and refresh. Reject owner sessions for MCP, MCP credentials for private REST and refresh tokens or session IDs alone as access credentials.
 
 Evaluate [registration](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration) in order of available preregistration, Client ID Metadata Documents (CIMD), then Dynamic Client Registration (DCR) when needed and safe. Validate metadata provenance and redirects. Select the smallest demonstrated set. Client registration never determines agent identity. Verify actual OpenIddict support before committing to a method.
 
 Show verifiable client information during owner login and consent. Require explicit selection of an enabled agent, requested scope review, SelectedProjects by default, separate offline_access consent and a denial option. Require foundry.read and independently authorize foundry.work, foundry.revise and foundry.propose. Do not silently grant additional scopes when a client lacks granular selection.
 
-Test 15-minute access tokens, 30 days of refresh inactivity and a 180-day absolute authorization deadline. Refresh rotates credentials while preserving AgentId, AgentAuthorizationId, AgentSessionId, valid handle, assignments, lease deadlines, limits and usage. Test simultaneous refreshes under shared grants. Use controlled time for long boundaries and observe an actual unattended expiry and refresh with real clients.
+Test 15-minute access tokens, 30 days of refresh inactivity and a 180-day absolute authorization deadline. Refresh rotates credentials while preserving AgentId, AgentAuthorizationId, AgentSessionId, assignments, lease deadlines, limits and usage. Test simultaneous refreshes under shared grants. Use controlled time for long boundaries and observe an actual unattended expiry and refresh with real clients.
 
 | Documentation profile | Minimum level requirement |
 | --- | --- |
@@ -178,46 +178,31 @@ All cases are planned. Record client, server and persistence evidence without cr
 | AU-24 | Verify persistent credential and authorization validation after restart. |
 | AU-25 | Record actual confirmation prompts and unattended behavior per environment. |
 
-## 8.8.5. Session handle confidentiality and context isolation
+## 8.8.5. Operational session context
 
-Prefer confidential client-managed delivery and injection. Accept a trusted environment component only with equivalent observed isolation. Model-visible handling is unsupported. Withhold session-dependent operations until the binding passes. See [security scenarios](validation/security-authorization.md).
-
-Gate B requires a trusted binding between the calling context and the operational AgentSession. Preserve OAuth grant ownership, agent identity, session lifecycle, assignment history, deadlines, permissions and idempotency across binding modes. Public IDs, transport session identifiers, names and model assertions never prove ownership.
-
-The 21 draft contracts remain the functional baseline. Tool 02 currently returns a one-time 256-bit handle in `structuredContent`, with only its digest stored in SessionHandleHash. Tools 03–21 require it alongside OAuth. This placement is provisional. Reject any path that exposes the handle to the model through results, arguments or persistent context. Keep it out of transcripts, logs and other tools. Finalize schema placement and the digest field after the spike, before publication. No new entity is required.
-
-| Candidate | Required evidence |
-| --- | --- |
-| PrivateSessionHandle (preferred) | The client privately captures and injects the handle outside model-visible results and model-controlled arguments. |
-| TrustedClientContext | A trusted, independently verified context binds each call to the correct conversation. |
-| DedicatedAuthorization | Demonstrate exclusive grant use by one conversation. Limiting active sessions per grant alone is insufficient. |
-| ManagedAdapter | Consider an isolated component only if necessary. Require explicit approval covering installation, isolation from other tools, persistence, cost and maintenance before adoption. |
-
-Start with unique synthetic, nonprivileged markers in a controlled client. Then test native Codex Desktop calls, including any header helper. A helper alone cannot establish conversation isolation. Assess adapter feasibility only if needed. Continue with Dot including background runs, then Muse if registration is available. Require observable evidence for each configuration. Model assurances and missing observations cannot establish a pass.
-
-Implement only the minimum verified modes. If none pass, certify no client and request an explicit design decision before changing the approach. Independent work may continue. Never fall back to exposed credentials.
+Use one [trust model](decisions/011-agent-owned-assignments.md) for all clients. Tools 03–22 require the authenticated grant and public sessionId. A shared agent trusts its conversations. Verify grant isolation, credential custody and operational concurrency. Never infer separate security principals from client metadata. Run the applicable scenarios with synthetic data before certification. Working clients must demonstrate explicit resumption without accidental concurrent updates.
 
 ### Session binding scenarios
 
 | ID | Verification |
 | --- | --- |
 | SB-01 | Create a session bound to the initiating context. |
-| SB-02 | Inspect model-visible results for disclosure. |
-| SB-03 | Check transcripts and user-facing history for disclosure. |
-| SB-04 | Verify that the model cannot read or set private arguments. |
+| SB-02 | Verify session IDs are public and convey no access without OAuth. |
+| SB-03 | Inspect transcripts for credential exposure. |
+| SB-04 | Reject a session issued to another grant. |
 | SB-05 | Inspect client, server and diagnostic logs for leaks. |
-| SB-06 | Verify unrelated tools cannot access binding material. |
-| SB-07 | Separate two conversations using the same Agent. |
-| SB-08 | Isolate two sessions sharing a grant or document unsupported concurrency. |
+| SB-06 | Reject cross-agent resumption even with known IDs and version. |
+| SB-07 | Start two contexts of one agent and verify deliberate selection. |
+| SB-08 | Same-agent transfer changes the current session exactly once. |
 | SB-09 | Reject a sibling session's assignment updates. |
 | SB-10 | Reject renewal by a sibling session. |
-| SB-11 | Reject closure by a sibling session. |
+| SB-11 | Prevent closure of a session with active work. |
 | SB-12 | Reject a public session ID as proof. |
-| SB-13 | Reject model-supplied context substitution. |
+| SB-13 | Reject stale writes after an A to B to A transfer. |
 | SB-14 | Preserve binding during valid OAuth refresh. |
 | SB-15 | Reconnect to the correct valid session. |
 | SB-16 | Verify persistent binding and validity after backend restart. |
-| SB-17 | Lose the binding and verify that the secret cannot be recovered or replaced for that session. |
+| SB-17 | Recover the creation receipt through exact authorized replay without another session. |
 | SB-18 | Reject expired sessions. |
 | SB-19 | Invalidate binding after Owner termination. |
 | SB-20 | Deny access after grant revocation. |
@@ -229,7 +214,7 @@ Implement only the minimum verified modes. If none pass, certify no client and r
 
 ## 8.8.6. Tool discovery and contract compatibility
 
-Publish the same [21 tools](mcp-tools.md) through `tools/list` across permissions and session states. Include stable names, readable titles, operational descriptions without private data, input and output schemas and relevant annotations. Enforce access on every call independently of discovery and hints.
+Publish the same [22 tools](mcp-tools.md) through `tools/list` across permissions and session states. Include stable names, readable titles, operational descriptions without private data, input and output schemas and relevant annotations. Enforce access on every call independently of discovery and hints.
 
 Use one canonical contract. Prefer the original schema, then inline local references or simplify structure only where demonstrated necessary and semantically equivalent. Prefer one interoperable representation. Preserve server validation, constraints, confidentiality and behavior for all clients.
 
@@ -245,7 +230,7 @@ Set `openWorldHint: false` for all tools as GitHub operations occur outside Foun
 | 02 | false | false | Verify |
 | 04 | false | true | Verify |
 | 13, 15, 16, 18, 20 | false | false | true |
-| 17, 19 | false | true | true |
+| 17, 19, 22 | false | true | true |
 
 Review read hints against activity tracking and lazy expiration. Confirm write idempotency only when identical arguments including requestId produce no additional effects. Never use annotations as authorization.
 
@@ -255,7 +240,7 @@ Distinguish network uncertainty, HTTP rate limits, OAuth refresh, JSON-RPC invoc
 
 | ID | Verification |
 | --- | --- |
-| TC-01 | Discover all 21 tools |
+| TC-01 | Discover all 22 tools |
 | TC-02 | Stable catalog across contexts and permissions |
 | TC-03 | Understand tool descriptions |
 | TC-04 | Required fields |
@@ -396,7 +381,7 @@ Foundry determines assignment authority. The repository establishes published co
 | --- | --- |
 | Access token expiry or failed refresh | Refresh through OAuth or seek renewed authorization. |
 | MCP disconnect, client or API restart | Reconnect and verify persisted state, context, session and assignment. |
-| Lost handle or expired session | Start a new session within limits. Never transfer authority automatically or reset cumulative occupancy. |
+| Expired session | Start a new session and check recovery. Only still-active assignments can transfer. |
 | Expired lease | Reassess recoverable work and claim again if eligible. |
 | Lost workspace | Verify available copies against checkpoints and repository history. |
 | Uncertain push or draft creation | Check remote branch and SHA or locate the existing PR before retrying. |
@@ -431,7 +416,7 @@ Qualify by observed events without artificial waiting. Accelerate expiry checks 
 | RR-01 | Refresh during assignment |
 | RR-02 | Unavailable refresh |
 | RR-03 | MCP reconnect |
-| RR-04 | Lost handle |
+| RR-04 | Lost session creation response and authorized replay |
 | RR-05 | Expired session |
 | RR-06 | Expired lease |
 | RR-07 | Client restart |
@@ -456,14 +441,14 @@ Qualify by observed events without artificial waiting. Accelerate expiry checks 
 
 ## 8.8.10. Validation strategy, evidence and acceptance criteria
 
-Validate progressively using the [run procedure](validation/README.md), [scenario index](validation/scenario-catalog.md) and [observed matrix](validation/compatibility-matrix.md). Track 150 scenarios separately from 335 tool acceptance criteria and 16 development capabilities.
+Validate progressively using the [run procedure](validation/README.md), [scenario index](validation/scenario-catalog.md) and [observed matrix](validation/compatibility-matrix.md). Track 150 scenarios separately from 341 tool acceptance criteria and 16 development capabilities.
 
 | Wave | Demonstration | Target |
 | --- | --- | --- |
 | 0 | Check client access, registration, subscription, isolated environments and credentials, hosting, SDK, OpenIddict and costs. | Readiness |
 | 1 | Exercise transport, negotiation, discovery, OAuth, PKCE, refresh, revocation, protected calls and restart on candidate hosting. | Protected connectivity |
-| 2 | Test confidential session creation, conversation isolation, schemas, scoped reads, controlled writes, errors, idempotent retry and closure. | Milestone A with Wave 1 and real-client evidence |
-| 3 | Verify all 21 tools, projects, ranking, concurrent claims, renewal, checkpoints, release, revisions, proposals, submission, errors and limits. | L2 |
+| 2 | Test session creation, agent isolation, schemas, scoped reads, controlled writes, errors, idempotent retry and closure. | Milestone A with Wave 1 and real-client evidence |
+| 3 | Verify all 22 tools, projects, ranking, concurrent claims, renewal, checkpoints, release, revisions, proposals, submission, errors and limits. | L2 |
 | 4 | Complete private repository preflight, claim, branch, implementation, checks, commit, push, draft, submission and Owner revision. | Milestone B and L3 |
 | 5 | Verify sustained execution, refresh, renewal, interruptions, recovery, cross-agent handoff, Emergency Stop, consecutive assignments and closure. | Milestone C and L4 |
 

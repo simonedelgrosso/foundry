@@ -2,13 +2,13 @@
 
 Approved design · Implementation pending
 
-Require valid OAuth access, an enabled Contributor, foundry.read and the confidential handle bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Never echo or log the handle. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies). First pages accept pageSize (1–100, default 20). Continue with only sessionHandle and cursor, including when the initial request required a target ID. Apply [cursor and visibility rules](../mcp-tools.md#852-pagination-filtering-and-search) on every page. Return filtered totalCount before pagination. Empty results use [], zero, false and null for items, totalCount, hasMore and nextCursor respectively.
+Require valid OAuth access, an enabled Contributor, foundry.read and the session ID bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies). First pages accept pageSize (1–100, default 20). Continue with only sessionId and cursor, including when the initial request required a target ID. Apply [cursor and visibility rules](../mcp-tools.md#852-pagination-filtering-and-search) on every page. Return filtered totalCount before pagination. Empty results use [], zero, false and null for items, totalCount, hasMore and nextCursor respectively.
 
 Apply the [shared filters](../mcp-tools.md#852-pagination-filtering-and-search) before totals. Without projectId use all currently accessible projects. Search full work item titles, descriptions and completion criteria using all normalized terms (2–200 characters). AND across filters, OR within nonempty arrays, deduplicate values. All choices remain voluntary. Reads neither consume session capacity nor guarantee availability. Recheck all conditions atomically on claim.
 
 ### Shared errors
 
-Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing handle reaching the application. SESSION_INVALID covers unknown or foreign handles. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Use RESOURCE_NOT_FOUND for a missing or hidden direct target. Never reveal hidden identifiers, counts, links, session context, credentials or security history. Use INVALID_PAGE_SIZE, INVALID_ENUM_VALUE, INVALID_CURSOR, CURSOR_EXPIRED or CURSOR_INVALIDATED as applicable. Restart the original query after a cursor failure. INVALID_SEARCH_TEXT covers invalid normalized searches. Only Tool 10 uses SNAPSHOT_EXPIRED. Additional restrictions for Tool 12 follow below.
+Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing session ID reaching the application. SESSION_INVALID covers unknown or foreign session IDs. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Use RESOURCE_NOT_FOUND for a missing or hidden direct target. Never reveal hidden identifiers, counts, links, session context, credentials or security history. Use INVALID_PAGE_SIZE, INVALID_ENUM_VALUE, INVALID_CURSOR, CURSOR_EXPIRED or CURSOR_INVALIDATED as applicable. Restart the original query after a cursor failure. INVALID_SEARCH_TEXT covers invalid normalized searches. Only Tool 10 uses SNAPSHOT_EXPIRED. Additional restrictions for Tool 12 follow below.
 
 For Tools 10–12 filter out candidates under individual cooldown or below minimum remaining occupancy per the [claim controls](../agent-workspace.md#875-work-item-hoarding-and-claim-abuse). Apply before totals, numbering and paging, after scoring for Tool 10. Preserve existing snapshots. Agent-wide claim quotas and concurrent capacity never suppress candidates.
 
@@ -22,7 +22,7 @@ For Tools 10–12 filter out candidates under individual cooldown or below minim
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "pageSize": {"type":"integer","minimum":1,"maximum":100,"default":20},
     "cursor": {"type":"string","minLength":1,"maxLength":4096},
     "projectId": {"type":"integer"},
@@ -32,7 +32,7 @@ For Tools 10–12 filter out candidates under individual cooldown or below minim
     "urgencies": {"type":"array","items":{"enum":["Low","Medium","High"]},"minItems":1,"maxItems":50},
     "difficulties": {"type":"array","items":{"enum":["Low","Medium","High"]},"minItems":1,"maxItems":50}
   },
-  "required": ["sessionHandle"],
+  "required": ["sessionId"],
   "additionalProperties": false,
   "if": {"required":["cursor"]},
   "then": {"maxProperties":2}
@@ -161,7 +161,7 @@ For Tools 10–12 filter out candidates under individual cooldown or below minim
 ### Example request and result
 
 ```json
-{"sessionHandle":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA","priorities":["Medium"],"types":["Bug"]}
+{"sessionId":"19fbd129-dbf0-44d7-a720-f23d87172129","priorities":["Medium"],"types":["Bug"]}
 ```
 
 ```json
@@ -229,14 +229,14 @@ Show at most 200 description characters and flag truncation. Missing text maps t
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "pageSize": {"type":"integer","minimum":1,"maximum":100,"default":20},
     "cursor": {"type":"string","minLength":1,"maxLength":4096},
     "projectId": {"type":"integer"},
     "types": {"type":"array","items":{"enum":["Task","Bug"]},"minItems":1,"maxItems":50},
     "search": {"type":"string"}
   },
-  "required": ["sessionHandle"],
+  "required": ["sessionId"],
   "additionalProperties": false,
   "if": {"required":["cursor"]},
   "then": {"maxProperties":2}
@@ -362,7 +362,7 @@ Show at most 200 description characters and flag truncation. Missing text maps t
 ### Example request and result
 
 ```json
-{"sessionHandle":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA","projectId":3}
+{"sessionId":"19fbd129-dbf0-44d7-a720-f23d87172129","projectId":3}
 ```
 
 ```json
@@ -420,7 +420,7 @@ Use the author of the referenced submission for previousAgent, null if no agent 
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "pageSize": {"type":"integer","minimum":1,"maximum":100,"default":20},
     "cursor": {"type":"string","minLength":1,"maxLength":4096},
     "projectId": {"type":"integer"},
@@ -429,7 +429,7 @@ Use the author of the referenced submission for previousAgent, null if no agent 
     "assignmentTypes": {"type":"array","items":{"enum":["Work","Revision"]},"minItems":1,"maxItems":50},
     "hasCheckpoint": {"type":"boolean"}
   },
-  "required": ["sessionHandle"],
+  "required": ["sessionId"],
   "additionalProperties": false,
   "if": {"required":["cursor"]},
   "then": {"maxProperties":2}
@@ -556,7 +556,7 @@ Use the author of the referenced submission for previousAgent, null if no agent 
 
 ```json
 {
-  "sessionHandle": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA",
+  "sessionId": "19fbd129-dbf0-44d7-a720-f23d87172129",
   "assignmentTypes": ["Work"],
   "hasCheckpoint": true
 }

@@ -15,6 +15,8 @@ The [agent workspace](../agent-workspace.md) needs a common entry point for remo
 - Keep the owner REST surface under `/api` and preserve [ADR-007](007-owner-authentication.md). Apply distinct authentication and authorization policies to agent access. An authenticated Contributor cannot use owner operations. Owner sessions cannot substitute for agent credentials. Enforce permissions and project visibility on the server for every operation.
 - Keep AgentSession independent of transport connections. Agents use their own repository tooling for GitHub operations. The public demo remains isolated.
 
+Keep transport connections independent of operational sessions. Resolve agent identity from OAuth and enforce [ADR-011](011-agent-owned-assignments.md) in shared Application use cases across reconnects and client types.
+
 ## Alternatives considered
 
 | Alternative | Trade-off |

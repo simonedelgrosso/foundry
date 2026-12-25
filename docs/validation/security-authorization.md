@@ -2,7 +2,7 @@
 
 All 30 scenarios are planned. Follow the [run procedure](README.md) and [review](../design-review.md#97-security-and-authorization). Reuse matching [client evidence](scenario-catalog.md) when the environment and assertions match. Record separate outcomes for protocol, persistence and client behavior.
 
-Use isolated synthetic grants, projects and principals. Coordinate writes with barriers and a controlled clock using the [workflow suite](workflow-concurrency.md). Use only synthetic markers for exposure checks. Never retain credentials, handles or unredacted traces. Record client version, effective permissions, sanitized observations and unresolved gaps. Use the [GitHub checklist](github-access-checklist.md) for external checks. No external mutation without explicit authorization.
+Use isolated synthetic grants, projects and principals. Coordinate writes with barriers and a controlled clock using the [workflow suite](workflow-concurrency.md). Use only synthetic markers for exposure checks. Never retain credentials or unredacted traces. Record client version, effective permissions, sanitized observations and unresolved gaps. Use the [GitHub checklist](github-access-checklist.md) for external checks. No external mutation without explicit authorization.
 
 ## OAuth and tokens
 
@@ -18,11 +18,11 @@ Use isolated synthetic grants, projects and principals. Coordinate writes with b
 
 | ID | Exercise | Expected result |
 | --- | --- | --- |
-| SEC-06 | Inspect Tool 02 delivery and subsequent calls using synthetic markers | No handle appears in model context, conversation, visible arguments, logs or exports. |
-| SEC-07 | Use two conversations for one client and grant | Each trusted binding remains isolated through parallel calls. |
+| SEC-06 | Inspect Tool 02 and subsequent calls | Public session ID only. No OAuth credential in model-visible results. |
+| SEC-07 | Transfer work between two contexts of one agent | Old version cannot write. Only the current context can proceed. |
 | SEC-08 | Use a session from another authorization of the same agent | Deny without exposing the other session. |
-| SEC-09 | Lose the private binding and request recovery | Never return the old handle. Require a new session and normal recovery. |
-| SEC-10 | Use a client requiring model-visible handles | Mark operational binding unsupported and withhold session-dependent operations. |
+| SEC-09 | Lose the start response and retry | Same ID, no extra session or extension. |
+| SEC-10 | Attempt resume with another AgentId | Deny even with current version and project visibility. |
 
 ## Project isolation
 

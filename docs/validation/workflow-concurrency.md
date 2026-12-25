@@ -4,7 +4,7 @@ All 30 scenarios are planned. Use the [run procedure](README.md) and [workflow d
 
 Use isolated SQL Server Testcontainers with independent request scopes, a controlled UTC clock and barriers before competing writes. Test both commit orders where applicable, without timing sleeps. Start with authorized sessions, eligible synthetic work and available capacity unless overridden. For delivery use a fake GitHub adapter in the test harness or an explicitly authorized test repository. Never publish to a real project for these tests.
 
-Inspect responses and persisted state after each run. Assert exact counts for sessions, assignments, history, quota use, replay records and submissions. Check aging, capacity and deadlines. Failed commands leave no partial writes. Distinguish legitimate expiration reconciliation from attempted mutations. Record sanitized evidence without handles or tokens.
+Inspect responses and persisted state after each run. Assert exact counts for sessions, assignments, history, quota use, replay records and submissions. Check aging, capacity and deadlines. Failed commands leave no partial writes. Distinguish legitimate expiration reconciliation from attempted mutations. Record sanitized evidence without tokens.
 
 | ID | Setup and action | Expected observation |
 | --- | --- | --- |
@@ -38,3 +38,12 @@ Inspect responses and persisted state after each run. Assert exact counts for se
 | WF-28 | Expire lease between draft creation and submission. | Preserve GitHub work, refuse stale submission and reconcile under fresh authority. |
 | WF-29 | Force a transient rollback twice before a successful third attempt. Repeat with three failures. | Revalidate each attempt. One committed result or clean failure, never a fourth attempt. |
 | WF-30 | Interrupt acknowledgement after commit and make outcome uncertain. | No blind retry. Resolve via authorized replay or current state before further action. |
+
+## Assignment transfer subcases
+
+Repeat for Work and Revision under [ADR-011](../decisions/011-agent-owned-assignments.md). These are planned checks.
+
+- Race A → B and A → C at version 1. Exactly one commits and records one transfer. Replay its request without a second event, claim charge, lease renewal or occupancy reset.
+- Move B → A. Reject delayed version 1 writes from A at version 3, including renew, checkpoint, release and submit. Preserve all prior checkpoints and attribution.
+- Race transfer with source closure or revocation. If recovery wins, refuse transfer. If transfer wins, closing the old session cannot release the moved assignment. Recheck any revocation affecting the target.
+- Reject occupied targets, another agent and insufficient target access. Verify unchanged assignment state and history after rejection.

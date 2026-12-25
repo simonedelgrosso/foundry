@@ -4,7 +4,11 @@
 
 ### 1.0.0 — Draft
 
-All 21 tool designs are approved. No MCP contract has been published. [Identity and session](mcp/identity-and-session.md) covers Tools 01–04. Other groups cover [project discovery](mcp/project-discovery.md), [work item discovery](mcp/work-item-discovery.md), [work selection](mcp/work-selection.md), [assignment management](mcp/assignment-management.md), [submission and proposal](mcp/submission-and-proposal.md) and [workspace overview](mcp/workspace-overview.md). Implementation and client verification remain pending.
+All 22 tool designs are approved. See [Tool 22](mcp/resume-assignment.md) and [ADR-011](decisions/011-agent-owned-assignments.md). No MCP contract has been published. [Identity and session](mcp/identity-and-session.md) covers Tools 01–04. Other groups cover [project discovery](mcp/project-discovery.md), [work item discovery](mcp/work-item-discovery.md), [work selection](mcp/work-selection.md), [assignment management](mcp/assignment-management.md), [submission and proposal](mcp/submission-and-proposal.md) and [workspace overview](mcp/workspace-overview.md). Implementation and client verification remain pending.
+
+#### Agent-owned assignments · 2026-12-25
+
+Breaking changes to the unpublished draft supersede earlier handle references below. Remove sessionHandle, its digest and SESSION_HANDLE_UNRECOVERABLE. Replay Tool 02 with the same request ID to obtain its original session receipt. Send public sessionId with OAuth for Tools 03–22. Tools 13, 14 and 18 expose assignmentVersion. Pass expectedAssignmentVersion to Tools 15–17, 19 and 22. Tool 09 reports SessionTransferred. On ASSIGNMENT_CONTEXT_CHANGED stop and refresh. Tool 22 explicitly transfers live same-agent work. Preserve independent requirements checks. Keep draft 1.0.0 until publication.
 
 #### Modes and authorization · 2026-12-25
 

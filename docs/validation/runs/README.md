@@ -1,6 +1,6 @@
 # Run reports
 
-Create one YYYY-MM-DD-client-NNN.md per attempt. Use the filename stem as the unique run ID. Review logs and screenshots before inclusion. Exclude credentials, tokens, cookies, authorization codes, session handles, secrets, private conversations, personal data and private project content. Link only sanitized evidence.
+Create one YYYY-MM-DD-client-NNN.md per attempt. Use the filename stem as the unique run ID. Review logs and screenshots before inclusion. Exclude credentials, tokens, cookies, authorization codes, secrets, private conversations, personal data and private project content. Link only sanitized evidence.
 
 ## Report template
 

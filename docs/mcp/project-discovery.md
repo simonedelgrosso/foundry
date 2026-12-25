@@ -2,7 +2,7 @@
 
 Approved design · Implementation pending
 
-Require valid OAuth access, an enabled Contributor, foundry.read and the confidential handle bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Never echo or log the handle. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies).
+Require valid OAuth access, an enabled Contributor, foundry.read and the session ID bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies).
 
 Use [current project visibility](../agent-workspace.md#825-scopes-and-permissions) for every page, lookup and count. SelectedProjects includes only selected active agent-enabled projects. AllEnabledProjects includes future active enabled projects automatically. Exclude hidden projects entirely. Readers see the same authorized discovery data even without claim permissions.
 
@@ -18,7 +18,7 @@ Compute counts in one consistent evaluation after processing deadlines. eligible
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "pageSize": {"type":"integer","minimum":1,"maximum":100,"default":20},
     "cursor": {"type":"string","minLength":1,"maxLength":4096},
     "search": {"type":"string"},
@@ -26,7 +26,7 @@ Compute counts in one consistent evaluation after processing deadlines. eligible
     "hasEligibleWorkItems": {"type":"boolean"},
     "hasPendingRevisions": {"type":"boolean"}
   },
-  "required": ["sessionHandle"],
+  "required": ["sessionId"],
   "additionalProperties": false,
   "if": {"required":["cursor"]},
   "then": {"maxProperties":2}
@@ -126,7 +126,7 @@ Compute counts in one consistent evaluation after processing deadlines. eligible
 
 ```json
 {
-  "sessionHandle": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA",
+  "sessionId": "19fbd129-dbf0-44d7-a720-f23d87172129",
   "priorities": ["High"],
   "hasEligibleWorkItems": true
 }
@@ -144,9 +144,9 @@ Compute counts in one consistent evaluation after processing deadlines. eligible
 
 ### Query and errors
 
-Use the [query rules](../mcp-tools.md#852-pagination-filtering-and-search). First page defaults to 20 items (1–100). Continue with only the handle and opaque cursor. Live cursors last 30 minutes. Recheck visibility and invalidate on visibility changes. Return authorized filtered totals before pagination. Empty results use an empty array, zero total, false hasMore and null nextCursor. Combine filters with AND and values in each nonempty enum array with OR. Deduplicate values. Normalize search to 2–200 characters and match all literal terms across fields without regard to case or accents. Search name and description. Sort by name ascending then project ID ascending. For either availability flag, true means a positive corresponding count and false means zero. Omission imposes no count condition. Include projects with no work by default.
+Use the [query rules](../mcp-tools.md#852-pagination-filtering-and-search). First page defaults to 20 items (1–100). Continue with only the session ID and opaque cursor. Live cursors last 30 minutes. Recheck visibility and invalidate on visibility changes. Return authorized filtered totals before pagination. Empty results use an empty array, zero total, false hasMore and null nextCursor. Combine filters with AND and values in each nonempty enum array with OR. Deduplicate values. Normalize search to 2–200 characters and match all literal terms across fields without regard to case or accents. Search name and description. Sort by name ascending then project ID ascending. For either availability flag, true means a positive corresponding count and false means zero. Omission imposes no count condition. Include projects with no work by default.
 
-Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing handle reaching the application. SESSION_INVALID covers unknown or foreign handles. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Additional errors include INVALID_PAGE_SIZE, INVALID_SEARCH_TEXT, INVALID_ENUM_VALUE, INVALID_CURSOR, CURSOR_EXPIRED and CURSOR_INVALIDATED. Restart the original query after cursor failure.
+Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing session ID reaching the application. SESSION_INVALID covers unknown or foreign session IDs. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Additional errors include INVALID_PAGE_SIZE, INVALID_SEARCH_TEXT, INVALID_ENUM_VALUE, INVALID_CURSOR, CURSOR_EXPIRED and CURSOR_INVALIDATED. Restart the original query after cursor failure.
 
 ### Acceptance criteria
 
@@ -172,10 +172,10 @@ Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use 
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "projectId": {"type":"integer"}
   },
-  "required": ["sessionHandle","projectId"],
+  "required": ["sessionId","projectId"],
   "additionalProperties": false
 }
 ```
@@ -285,7 +285,7 @@ Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use 
 ### Example request and result
 
 ```json
-{"sessionHandle":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA","projectId":3}
+{"sessionId":"19fbd129-dbf0-44d7-a720-f23d87172129","projectId":3}
 ```
 
 ```json
@@ -306,7 +306,7 @@ Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use 
 
 Use the existing project categories. Return null for an unconfigured repository. Expose only an authorized repository locator without credentials. Include all seven status counts, even zeroes. Count each visible item in exactly one current status. Eligibility and pending revisions are overlapping indicators, never additional statuses. No embedded work item list or repository access.
 
-Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing handle reaching the application. SESSION_INVALID covers unknown or foreign handles. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Use RESOURCE_NOT_FOUND for both inaccessible and missing project IDs.
+Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing session ID reaching the application. SESSION_INVALID covers unknown or foreign session IDs. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Use RESOURCE_NOT_FOUND for both inaccessible and missing project IDs.
 
 ### Acceptance criteria
 

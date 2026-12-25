@@ -1,15 +1,15 @@
 # Foundry — MCP tool catalog
 
-Sections 8.4 and 8.5.1–8.5.7 approved on 2026-12-24 · 21 planned tools · Implementation pending
+Sections 8.4 and 8.5.1–8.5.7 approved on 2026-12-24 · 22 planned tools · Implementation pending
 
-The catalog defines names, responsibilities and access requirements. All 21 individual designs are approved for the unreleased 1.0.0 contract. See the [contract changelog](mcp-contract-changelog.md). The examples below describe behavior without fixing wire formats.
+The catalog defines names, responsibilities and access requirements. All 22 individual designs are approved for the unreleased 1.0.0 contract. See the [contract changelog](mcp-contract-changelog.md). The examples below describe behavior without fixing wire formats.
 
 ## Access rules
 
-All tools require a valid OAuth authorization, an enabled Contributor and `foundry.read`. The catalog lists **additional** scopes. A dash means no additional scope. The handle column refers to the confidential operational session handle. Only identity lookup and session creation work without it.
+All tools require a valid OAuth authorization, an enabled Contributor and `foundry.read`. The catalog lists **additional** scopes. A dash means no additional scope. The session column requires a grant-bound public sessionId. Only identity lookup and session creation work without it.
 
-- Apply [connection and project restrictions](agent-workspace.md#825-scopes-and-permissions) to every result, including previews, related records, counts and ranking positions. Never disclose hidden resource existence, security history or credentials. Session creation returns its new handle once.
-- **By assignment** means `foundry.work` for ordinary assignments or `foundry.revise` for revision assignments. Resolve the type from the stored assignment. Check the owning session, assignment ID and valid lease before changing work.
+- Apply [connection and project restrictions](agent-workspace.md#825-scopes-and-permissions) to every result, including previews, related records, counts and ranking positions. Never disclose hidden resource existence, security history or credentials. Session creation returns a public session ID.
+- **By assignment** means `foundry.work` for ordinary assignments or `foundry.revise` for revision assignments. Resolve the type from the stored assignment. Check the [assignment context](#assignment-context), assignment ID and valid lease before changing work.
 - **By candidate** requires at least one of those two scopes. Include only candidates that the connection has permission to claim.
 - Reads can update session activity and trigger lazy expiration. They never reserve work or extend a lease.
 
@@ -22,7 +22,7 @@ Tools 01 and 21 separate permissions (role and scopes) from availability (the sa
 | Mode | Allowed subject to all other controls |
 | --- | --- |
 | Normal | Ordinary tool policies |
-| Draining | Identity, existing session reads, renewal within deadlines, checkpoints, submission, release and closure |
+| Draining | Identity, existing session reads, explicit resume between live sessions, renewal within deadlines, checkpoints, submission, release and closure |
 | Maintenance | Only identity, release and closure where safely available |
 | Recovery | Unavailable. No MCP success mode or recovery details |
 
@@ -33,8 +33,8 @@ Operational maps to Normal. Only Draining exposes the deadline and remaining sec
 Enforce transport security and authentication before trusting caller data. Recheck current authority at the transactional write boundary. A revocation committed first prevents the write. A prior committed write retains history and is subject to recovery. Reauthorize replay. Never distinguish hidden resources via counts, relations, search results, ranking positions or error details. Preserve validation and throttling precedence.
 
 
-1. Authenticate OAuth first (HTTP 401 for invalid credentials). Check enabled status, Emergency Stop, immediate suspension and general scopes. Require foundry.read plus the tool's fixed scopes. For Tools 15–17 and 19 require at least one of foundry.work or foundry.revise at this stage. Missing general scope yields HTTP 403 with the insufficient_scope challenge independently of the target ID.
-2. Validate the session handle and authorization binding where required. Preserve the narrow authorized Tool 04 close-replay exception.
+1. Authenticate OAuth first (HTTP 401 for invalid credentials). Check enabled status, Emergency Stop, immediate suspension and general scopes. Require foundry.read plus the tool's fixed scopes. For Tools 15–17, 19 and 22 require at least one of foundry.work or foundry.revise at this stage. Missing general scope yields HTTP 403 with the insufficient_scope challenge independently of the target ID.
+2. Validate the session ID and authorization binding where required. Preserve the narrow authorized Tool 04 close-replay exception.
 3. Resolve each target and parent within current project visibility. Hidden and absent IDs both yield RESOURCE_NOT_FOUND, including during replay. Return no target-specific hints or cached receipts before this check.
 4. Only for visible assignments, enforce foundry.work for Work or foundry.revise for Revision on writes. Missing specific scope yields HTTP 403. Then check ownership where required. Tool 14 is a read and does not require ownership.
 5. Check authorized replay before fresh mutation preconditions. For new operations enforce domain rules and atomically recheck mutable access, state and deadlines at commit. A retry never overrides current authorization.
@@ -47,12 +47,12 @@ After authentication and confidentiality checks, refuse fresh sessions, ordinary
 
 ### Individual agent restrictions
 
-Follow [owner interventions](agent-workspace.md#8710-enforcement-actions-and-recovery). SuspendImmediately blocks all protected calls including replay. For PauseNewWork preserve authorized replay of prior successes before refusing new operations. Never return an already delivered handle. Enforce restrictions again at commit.
+Follow [owner interventions](agent-workspace.md#8710-enforcement-actions-and-recovery). SuspendImmediately blocks all protected calls including replay. For PauseNewWork preserve authorized replay of prior successes before refusing new operations. Enforce restrictions again at commit.
 
 | PauseNewWork | Tools |
 | --- | --- |
 | Deny fresh operations | 02, 13, 18, 20 |
-| Allow under existing rules | 01, 03–12, 14–17, 19, 21 |
+| Allow under existing rules | 01, 03–12, 14–17, 19, 21, 22 |
 
 Return session.canAcceptAssignment false in Tools 03 and 21 during pause. Preserve scope flags. Use [restriction errors](mcp-errors.md#agent-restrictions) without owner reasons or alert details. Where visible, report AgentSuspended for interrupted assignments in history, assignment details and recovery. No administration tools are exposed.
 
@@ -68,7 +68,7 @@ Apply [content, transport, execution and retention limits](agent-workspace.md#87
 
 ### Request budgets
 
-Apply [weighted rate limits](agent-workspace.md#876-mcp-rate-limiting) across all 21 tools. Tools 04 and 17 have dedicated cleanup capacity. Charge each admitted tool call, including an idempotent retry, without repeating successful domain effects. See [request throttling](mcp-errors.md#request-throttling) for retry behavior.
+Apply [weighted rate limits](agent-workspace.md#876-mcp-rate-limiting) across all 22 tools. Tools 04 and 17 have dedicated cleanup capacity. Charge each admitted tool call, including an idempotent retry, without repeating successful domain effects. See [request throttling](mcp-errors.md#request-throttling) for retry behavior.
 
 ### Proposal controls
 
@@ -80,11 +80,17 @@ Apply [claim controls](agent-workspace.md#875-work-item-hoarding-and-claim-abuse
 
 ### Assignment lifetime
 
-Tools 03, 13–16, 18 and 21 use the [assignment lifetime rules](agent-workspace.md#874-assignment-duration-and-renewal-limits) for active lease summaries. Return absoluteExpiresAt including owner extensions and absoluteRemainingSeconds relative to serverTime, floored at zero. Include AssignmentLifetime in expirationConstraint when the absolute cap wins. Keep recommendedRenewalAt one hour after the last renewal or claim. Set renewalRecommended only when due and canRenew is true.
+Tools 03, 13–16, 18, 21 and 22 use the [assignment lifetime rules](agent-workspace.md#874-assignment-duration-and-renewal-limits) for active lease summaries. Return absoluteExpiresAt including owner extensions and absoluteRemainingSeconds relative to serverTime, floored at zero. Include AssignmentLifetime in expirationConstraint when the absolute cap wins. Keep recommendedRenewalAt one hour after the last renewal or claim. Set renewalRecommended only when due and canRenew is true.
 
 Return renewalAvailableAt as the earliest renewal instant under the current interval (claim or last renewal plus 15 minutes, or the qualifying owner extension instant for the exception). Return null if already capped or no renewal is possible before effective expiry. Set canRenew only when a new authorized renewal can currently extend the nominal lease. Recompute on replay. A longer nominal lease cannot override earlier constraints.
 
 Tools 03, 09, 12, 14 and 21 distinguish MaximumDurationReached where assignment interruptions or end reasons are returned. Retain the existing visibility rules. Owner extension records belong to private history.
+
+### Assignment context
+
+[ADR-011](decisions/011-agent-owned-assignments.md) applies to all agents. Tools 03–22 require sessionId under its creating authorization. Public IDs never substitute for access tokens. The authenticated agent owns Work and Revision assignments. Use Tool 08 to find the visible assignment ID and Tool 14 for the current version. A read or claim cannot move an assignment.
+
+Tools 15–17, 19 and 22 require a positive expectedAssignmentVersion in the request fingerprint. Check identity, grant, visibility and assignment type scope before replay. An exact authorized replay returns its original receipt without restoring authority. Recompute any canAct against live ownership, context, version and expiry. For fresh writes reconcile deadlines first. Compare the version and current session atomically with the mutation. Tool 22 instead checks the destination session and transfers the observed version. Reject stale same-agent writes with ASSIGNMENT_CONTEXT_CHANGED. No automatic transfer or blind retry. Never disclose another agent's version. Only a transfer increments this counter. Tool 19 additionally requires expectedRequirementsVersion.
 
 ### Requirements concurrency
 
@@ -107,30 +113,31 @@ Include the expected version in request identity. A successful replay or same-se
 | 8.5.7.5 Assignment Management | 6 | [13. claim_work_item](mcp/assignment-management.md#13-claim_work_item), [14. get_assignment](mcp/assignment-management.md#14-get_assignment), [15. renew_assignment](mcp/assignment-management.md#15-renew_assignment), [16. save_checkpoint](mcp/assignment-management.md#16-save_checkpoint), [17. release_assignment](mcp/assignment-management.md#17-release_assignment), [18. claim_revision](mcp/assignment-management.md#18-claim_revision) |
 | 8.5.7.6 Submission and Proposal | 2 | [19. submit_work_item](mcp/submission-and-proposal.md#19-submit_work_item), [20. propose_work_item](mcp/submission-and-proposal.md#20-propose_work_item) |
 | 8.5.7.7 Workspace Overview | 1 | [21. get_workspace_overview](mcp/workspace-overview.md#21-get_workspace_overview) |
+| 8.5.7.8 Assignment Resumption | 1 | [22. resume_assignment](mcp/resume-assignment.md#22-resume_assignment) |
 
-All 21 tools have input and success output schemas, examples, error mappings and acceptance criteria across the seven group documents.
+All 22 tools have input and success output schemas, examples, error mappings and acceptance criteria across the eight group documents.
 
 ## Catalog
 
 ### Identity and sessions
 
-| # | Tool | Additional scope | Handle | Behavior |
+| # | Tool | Additional scope | Session | Behavior |
 | --- | --- | --- | --- | --- |
 | 1 | `get_agent_identity` | — | No | Return the bound agent ID and name, effective scopes, project access mode, authorization deadline and available capabilities. |
-| 2 | `start_agent_session` | — | No | Open a session with optional name and purpose. Return its identity, timing and one-time handle. |
+| 2 | `start_agent_session` | — | No | Open a session with optional name and purpose. Return its identity, timing and public ID. |
 | 3 | `get_current_session` | — | Yes | Show status, name, purpose, start, last activity, inactivity deadline, current assignment and lease deadline. |
 | 4 | `end_agent_session` | — | Yes | Close voluntarily and idempotently. Reject closure while an assignment is active. |
 
 ### Projects
 
-| # | Tool | Additional scope | Handle | Behavior |
+| # | Tool | Additional scope | Session | Behavior |
 | --- | --- | --- | --- | --- |
 | 5 | `list_projects` | — | Yes | List accessible projects with priority and counts of eligible work and pending revisions. |
 | 6 | `get_project` | — | Yes | Return project name, description, category, priority, repository URL, counts by status, eligible work and pending revisions. |
 
 ### Work items
 
-| # | Tool | Additional scope | Handle | Behavior |
+| # | Tool | Additional scope | Session | Behavior |
 | --- | --- | --- | --- | --- |
 | 7 | `list_work_items` | — | Yes | Search one project or all visible projects. Filter by project, type, status, priority, urgency, difficulty, blocking, eligibility and text. Include historical and proposal states for duplicate checks. |
 | 8 | `get_work_item` | — | Yes | Show project and repository, requirements, completion criteria, original and effective ratings, difficulty, status, direct dependencies, eligibility reasons, applicable score breakdown, current assignment, latest checkpoint, submission, review request and open impediments. |
@@ -138,7 +145,7 @@ All 21 tools have input and success output schemas, examples, error mappings and
 
 ### Ranking and discovery
 
-| # | Tool | Additional scope | Handle | Behavior |
+| # | Tool | Additional scope | Session | Behavior |
 | --- | --- | --- | --- | --- |
 | 10 | `get_ranked_work_items` | — | Yes | Return [ranking v1.0](ranking-algorithm.md) across visible eligible work, optionally filtered by project or criteria. Include version, timestamp, count, positions and scores. Selection remains voluntary. |
 | 11 | `list_pending_revisions` | — | Yes | List available change requests oldest first, with item, project, previous agent, PR URL, owner guidance and request time. |
@@ -146,7 +153,7 @@ All 21 tools have input and success output schemas, examples, error mappings and
 
 ### Assignments
 
-| # | Tool | Additional scope | Handle | Behavior |
+| # | Tool | Additional scope | Session | Behavior |
 | --- | --- | --- | --- | --- |
 | 13 | `claim_work_item` | `foundry.work` | Yes | Atomically claim eligible ordinary work. Return assignment identity, type, claim time, expiration and recommended renewal. Accept optional selectionRationale and preserve the original claim and ranking observation on retry. |
 | 14 | `get_assignment` | — | Yes | Inspect an accessible assignment and whether this session can still act on it. Check before publishing to GitHub. |
@@ -156,24 +163,30 @@ All 21 tools have input and success output schemas, examples, error mappings and
 
 ### Reviews and submissions
 
-| # | Tool | Additional scope | Handle | Behavior |
+| # | Tool | Additional scope | Session | Behavior |
 | --- | --- | --- | --- | --- |
 | 18 | `claim_revision` | `foundry.revise` | Yes | Claim a pending revision atomically and idempotently under the same capacity and lease rules. Accept optional selectionRationale and include prior PR and review context. No ranking observation applies. |
 | 19 | `submit_work_item` | By assignment | Yes | Submit initial work or corrections with PR URL, commit SHA, summary and verification notes. Record delivery once, resolve any corresponding revision request, move to InReview and free capacity. |
 
 ### Proposals
 
-| # | Tool | Additional scope | Handle | Behavior |
+| # | Tool | Additional scope | Session | Behavior |
 | --- | --- | --- | --- | --- |
 | 20 | `propose_work_item` | `foundry.propose` | Yes | Create a Proposed task or bug with requirements, criteria and rationale. Accept optional suggested ratings and source item. Reuse the caller's request ID on retries. No assignment is required. |
 
 ### Workspace overview
 
-| # | Tool | Additional scope | Handle | Behavior |
+| # | Tool | Additional scope | Session | Behavior |
 | --- | --- | --- | --- | --- |
 | 21 | `get_workspace_overview` | — | Yes | Summarize effective capabilities, session and assignment, accessible projects, eligible work, pending revisions and recoverable work. Include authorized totals and bounded previews of discovery results. |
 
 The overview uses the same visibility and scope checks as each underlying lookup. A Reader may inspect rankings and pending revisions. Omit recovery data, including its count, when neither claim scope is granted. With one claim scope, limit recovery totals and previews to that type. See [preview limits](#852-pagination-filtering-and-search).
+
+### Assignment resumption
+
+| # | Tool | Additional scope | Session | Behavior |
+| --- | --- | --- | --- | --- |
+| 22 | `resume_assignment` | By assignment | Yes | Explicitly transfer live same-agent work to this idle session with the observed assignment version. |
 
 ## Example workflow
 
@@ -182,7 +195,7 @@ The overview uses the same visibility and scope checks as each underlying lookup
 3. Claim ordinary work or a revision and wait for confirmation. A competing claim leaves the agent free to choose again.
 4. Implement and verify changes using repository tools. Save checkpoints as useful and explicitly renew the lease as needed.
 5. Verify the assignment, then open or update the draft PR through GitHub. Submit the result for owner review or release the assignment if unable to continue.
-6. Choose another item or close the session. A lost handle requires a new session and grants no right to resume a prior assignment automatically.
+6. Choose another item or close the session. To move live work explicitly use Tool 22 after inspecting Tool 14. Never auto-resume.
 
 ## Boundaries
 
@@ -190,7 +203,7 @@ The catalog excludes project administration, unrestricted work item creation or 
 
 ## 8.5.1. Common contract conventions
 
-These conventions apply to all 21 planned MCP tools. Existing REST contracts remain unchanged.
+These conventions apply to all 22 planned MCP tools. Existing REST contracts remain unchanged.
 
 ### Names and validation
 
@@ -201,13 +214,13 @@ These conventions apply to all 21 planned MCP tools. Existing REST contracts rem
 
 ### Identifiers
 
-Use explicit identifiers unique across the workspace within each resource type. Use integers for `projectId`, `workItemId`, `agentId`, `assignmentId`, `submissionId` and `revisionRequestId`. Use UUID strings for `sessionId` and `requestId`. A session ID never substitutes for the confidential session handle.
+Use explicit identifiers unique across the workspace within each resource type. Use integers for `projectId`, `workItemId`, `agentId`, `assignmentId`, `submissionId` and `revisionRequestId`. Use UUID strings for `sessionId` and `requestId`. A public session ID never substitutes for OAuth.
 
 Resolve the project from the work item and the work item from the assignment. Avoid redundant parent IDs. Recheck visibility and applicable ownership at each lookup. Hidden and missing resources remain indistinguishable.
 
 ### Results and optional values
 
-Let the MCP SDK handle JSON-RPC. Return the application object directly in `structuredContent` without a custom success/data/error wrapper. Handle delivery and input placement are provisional under [8.8.5](mcp-client-compatibility.md#885-session-handle-confidentiality-and-context-isolation). Never expose a handle to the model. Except for the draft structured-only session handle, include equivalent text for client compatibility and verify both representations in the spike. Apply the same confidentiality rules to both.
+Let the MCP SDK handle JSON-RPC. Return the application object directly in `structuredContent` without a custom success/data/error wrapper. Include equivalent text for client compatibility and verify both representations in the spike. Apply the same confidentiality rules to both.
 
 Main collection results contain `items` and `totalCount`. An empty result has `items: []` and `totalCount: 0`. Callers may omit optional inputs. For outputs, use `null` for a field in the requested shape with no value and `[]` for an empty collection. Omit fields excluded by permissions or detail level, including the entire recovery block for a reader without claim scopes.
 
@@ -219,7 +232,7 @@ Represent operational timestamps as ISO 8601 UTC strings ending in `Z` at whole-
 
 ### Page contract
 
-The six queries below accept optional filters and `pageSize` (integer, default 20, range 1–100) on the first request. Reject sizes outside the range. For subsequent pages send only `cursor` and the session handle. The opaque, tamper-resistant cursor binds the query, filters, order and page size to the session and authorization.
+The six queries below accept optional filters and `pageSize` (integer, default 20, range 1–100) on the first request. Reject sizes outside the range. For subsequent pages send only `cursor` and the session ID. The opaque, tamper-resistant cursor binds the query, filters, order and page size to the session and authorization.
 
 Return `items`, `totalCount`, `pageSize`, `hasMore` and `nextCursor`. Count all authorized matches after filtering and before pagination. On the final page, including an empty result, return `hasMore: false` and `nextCursor: null`.
 
@@ -302,11 +315,11 @@ Both ordinary and ranked work item summaries include `descriptionPreview` (up to
 
 ### Operation Result
 
-Writes return affected IDs, resulting state where applicable, operation time, deadlines and information required to continue. For example, a claim includes assignment identity and type, work item ID, resulting status, claim time, expiration, recommended renewal, server time and remaining seconds. Preserve operation-specific outputs such as the one-time session handle. Avoid repeating full work item details.
+Writes return affected IDs, resulting state where applicable, operation time, deadlines and information required to continue. For example, a claim includes assignment identity and type, work item ID, resulting status, claim time, expiration, recommended renewal, server time and remaining seconds. Avoid repeating full work item details.
 
 ## 8.5.4. Error handling and recovery
 
-HTTP and OAuth handle transport and authentication failures. MCP and JSON-RPC handle protocol errors such as unknown tools. For application failures use an [MCP tool execution error](https://modelcontextprotocol.io/specification/latest/server/tools) with `isError: true`, equivalent safe text and the following structured content. Apply the [error catalog](mcp-errors.md) and its disclosure rules to every representation. Each tool publishes a self-contained outputSchema with local Success and ApplicationError definitions. Exactly one branch must match. Reserve code for application errors and exclude each tool's first required success field from the error branch. Return isError false for Success and true for ApplicationError in the MCP result, outside structuredContent. The error branch is identical in shape across tools. The catalog determines which codes and actions apply. Never include a session handle or success payload in an error.
+HTTP and OAuth handle transport and authentication failures. MCP and JSON-RPC handle protocol errors such as unknown tools. For application failures use an [MCP tool execution error](https://modelcontextprotocol.io/specification/latest/server/tools) with `isError: true`, equivalent safe text and the following structured content. Apply the [error catalog](mcp-errors.md) and its disclosure rules to every representation. Each tool publishes a self-contained outputSchema with local Success and ApplicationError definitions. Exactly one branch must match. Reserve code for application errors and exclude each tool's first required success field from the error branch. Return isError false for Success and true for ApplicationError in the MCP result, outside structuredContent. The error branch is identical in shape across tools. The catalog determines which codes and actions apply. Never include credentials or success payload in an error.
 
 Validate both branches and their mutual exclusion on every tool. Check the MCP flag against the selected branch, and verify oneOf, local references and conditional validation with each supported client in the spike. Enforce temporal arithmetic, role and scope visibility, ownership and state transitions on the server independently of schema validation.
 
@@ -346,10 +359,11 @@ Require a caller-generated UUID v4 `requestId` for each logical write. Reuse it 
 
 | Writes | Additional guarantees |
 | --- | --- |
-| `start_agent_session` | Bind to the authorization before a session exists. Deliver the handle once. |
+| `start_agent_session` | Bind to the authorization before a session exists. Return the public session ID. |
 | `end_agent_session` | An authorized close retry from the same connection preserves the original result, reason and time without reactivating the session. |
 | `claim_work_item`, `claim_revision` | Enforce one active assignment per item and per session. A same-session retry preserves the assignment and original claim time. |
 | `renew_assignment` | Compute expiry once from the first successful renewal. |
+| `resume_assignment` | Bind to destination session, assignment and expected version. Replay the original transfer without repeating it. |
 | `save_checkpoint` | Return the original checkpoint ID and save time on replay. |
 | `release_assignment` | End an assignment only once. |
 | `submit_work_item` | Allow one final submission per assignment. Authorized retries return the existing delivery even after submission closed the assignment. |
@@ -359,7 +373,7 @@ The other twelve tools are reads without request IDs. Results may change. Sessio
 
 ### Persistence and concurrency
 
-Scope the unique request ID to the authorization and, when applicable, the operational session. Compare the stored tool name and fingerprint of normalized, validated application input within that scope. JSON property order is immaterial. Exclude handles, tokens and other secrets from the registry.
+Scope the unique request ID to the authorization and, when applicable, the operational session. Compare the stored tool name and fingerprint of normalized, validated application input within that scope. JSON property order is immaterial. Exclude tokens and other secrets from the registry.
 
 - Reject missing IDs with `REQUEST_ID_REQUIRED`. For an existing key with a different tool or payload return `REQUEST_ID_REUSED`. Never disclose another authorization's records.
 - Serialize competing executions with database constraints and transactions. Wait briefly for an identical in-flight operation or return `REQUEST_IN_PROGRESS`.
@@ -372,7 +386,7 @@ Recheck current authorization, visibility and applicable session binding before 
 
 Successful write responses include `requestId` and `replayed` (false initially, true on replay). Preserve original IDs, timestamps and historical outcome. Refresh `serverTime`, `remainingSeconds` and relevant current assignment state. Never duplicate events, revive an assignment or extend its lease. A renewal at 11:00 expiring at 15:00 still expires at 15:00 after a retry at 11:05. Use `get_assignment` to verify current authority.
 
-Session creation is exceptional. A duplicate successful start returns `SESSION_HANDLE_UNRECOVERABLE` without creating another session or returning the handle. If the original handle was lost, start again with a fresh ID. The inaccessible session expires normally.
+Session creation replay returns the original creation receipt and session ID with replayed true after authorization checks. Verify current state with Tool 03 before acting. Never reopen or refresh a session by replay.
 
 ### Client retry guidance
 
@@ -404,7 +418,7 @@ Domain enums, error categories and recovery actions are closed unless explicitly
 
 Tools progress from Active through Deprecated to Removed. Keep deprecated tools functional. Publish the deprecation version, replacement when available and earliest removal date in discovery descriptions and documentation. Ordinary removal requires a major release after both 90 days and at least one transitional minor release. Apply the same policy to fields and parameters where feasible. Urgent security or data integrity fixes may bypass the waiting period.
 
-Compatible upgrades preserve operational sessions, handles, assignments, leases, checkpoints, OAuth grants and replay records. Major upgrades follow [Maintenance Mode](agent-workspace.md#maintenance-mode), including a deadline, controlled session closure and fresh discovery.
+Compatible upgrades preserve operational sessions, assignments, leases, checkpoints, OAuth grants and replay records. Major upgrades follow [Maintenance Mode](agent-workspace.md#maintenance-mode), including a deadline, controlled session closure and fresh discovery.
 
 ### Compatibility checks
 

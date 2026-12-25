@@ -87,9 +87,9 @@ Apply the [isolation acceptance tests](../agent-workspace.md#827-owner-and-agent
 
 ## Operational session context (8.3.3)
 
-Require a [confidential session handle](../agent-workspace.md#833-session-identity-and-context) alongside OAuth for workspace operations. Issue it once, bind it to one session and its originating authorization, and store only its SHA-256 digest. Losing it requires a new session. Ending a session invalidates its handle.
+Require a public sessionId alongside OAuth for Tools 03–22. Verify the session belongs to the calling grant and authenticated Agent. A UUID alone never authorizes access. Sessions sharing the same identity are operational contexts within one trust boundary.
 
-Shared OAuth credentials and a shared handle cannot distinguish physical conversations. Client isolation and private handle handling require verification in the feasibility spike. Implementation and client registration remain open.
+[ADR-011](011-agent-owned-assignments.md) supersedes confidential OAuth credentials. Require independent target-grant authority and atomic version checks for transfer. Keep OAuth credentials confidential. Validate cross-agent denial, stale requests and revocation in Gate B.
 
 ## Session expiration and recovery (8.3.4)
 

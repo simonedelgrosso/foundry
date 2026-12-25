@@ -1,6 +1,6 @@
 # Foundry — Agent workspace
 
-Approved decisions 1–5, 7.1–7.6, 8.1, 8.2.1–8.2.7, 8.3.1–8.3.4, 8.4, 8.5.1–8.5.7, Tools 01–21, 8.6.1–8.6.10, 8.7.1–8.7.10, 8.8.1–8.8.10 and 8.9.1–8.9.10 · Updated 2026-12-25 · Planned functionality
+Approved decisions 1–5, 7.1–7.6, 8.1, 8.2.1–8.2.7, 8.3.1–8.3.4, 8.4, 8.5.1–8.5.7, Tools 01–22, 8.6.1–8.6.10, 8.7.1–8.7.10, 8.8.1–8.8.10 and 8.9.1–8.9.10 · Updated 2026-12-25 · Planned functionality
 
 The owner defines the work and accepts the result. A Contributor agent consults Foundry through MCP, chooses any eligible item, works in the repository under its own instructions and opens a draft GitHub PR for owner review. Foundry supplies context, coordination and [ranking v1.0](ranking-algorithm.md). The agent handles implementation, tests and GitHub operations. The public demo stays isolated from private data.
 
@@ -44,7 +44,7 @@ Preserve persisted enum values permanently. Never reuse or renumber them. Order 
 
 - StatusChangedAt starts at creation and changes only on actual transitions. UpdatedAt tracks direct content and configuration edits including prerequisite edits. Status changes alone, renewals, checkpoints and derived availability changes leave it unchanged.
 - WorkItemOrigin records Owner = 1, AgentProposal = 2 or LegacyMigration = 3. Keep proposal attribution in the original proposal. AssignmentOrigin records Claim = 1 or LegacyMigration = 2.
-- Reconcile expired leases before applying commands. Commit state, assignment changes, eligibility intervals and history atomically. Enforce at most one open assignment per item and per agent session with two unique filtered indexes on WorkItemAssignments. Index WorkItemId where EndedAt IS NULL and AgentSessionId where EndedAt IS NULL AND AgentSessionId IS NOT NULL. The transition also enforces existence for InProgress.
+- Reconcile expired leases before applying commands. Commit state, assignment changes, eligibility intervals and history atomically. Enforce at most one open assignment per item and per agent session with two unique filtered indexes on WorkItemAssignments. Index WorkItemId where EndedAt IS NULL and CurrentAgentSessionId where EndedAt IS NULL AND CurrentAgentSessionId IS NOT NULL. The transition also enforces existence for InProgress.
 
 The Owner confirmed that the current database holds test data only. Use an empty database for the first development setup. No custom data recovery or manual historical reconstruction is needed. This decision does not authorize deleting data.
 
@@ -127,8 +127,8 @@ Only the owner registers and manages persistent Contributor identities. One agen
 | Record | Planned fields |
 | --- | --- |
 | Agent | Id, Name, optional Description, IsEnabled, IsArchived, MaxConcurrentAssignments (int, default 1, range 1–10), MaxConcurrentSessions (int, default 5, range 1–20), [four proposal limits](#877-work-item-proposal-limits), CreatedAt, UpdatedAt |
-| AgentSession | Id (Guid), AgentId, AgentAuthorizationId (Guid), SessionHandleHash (byte[]), optional Name and Purpose, StartedAt, LastActivityAt, optional EndedAt and EndReason |
-| WorkItemAssignment | Id, WorkItemId, AssigneeType (Owner or Agent), AgentSessionId for agent work, ClaimedAt, optional EndedAt and EndReason, nullable SelectionRationale, RankAtClaim, ScoreAtClaim and RankingAlgorithmVersion |
+| AgentSession | Id (Guid), AgentId, AgentAuthorizationId (Guid), optional Name and Purpose, StartedAt, LastActivityAt, optional EndedAt and EndReason |
+| WorkItemAssignment | Id, WorkItemId, AssigneeType (Owner or Agent), AgentId, OriginalAgentSessionId, CurrentAgentSessionId and AssignmentVersion for agent work, ClaimedAt, optional EndedAt and EndReason, nullable SelectionRationale, RankAtClaim, ScoreAtClaim and RankingAlgorithmVersion |
 
 Preserve the complete assignment history. A later claim creates a separate record so the owner can reconstruct who held the item, when and why each assignment ended.
 
@@ -285,8 +285,8 @@ OpenIddict is the preferred candidate under [ADR-009](decisions/009-mcp-authenti
 | Discovery and registration | Verify protected resource and authorization server metadata. Record each client's working registration method (client ID metadata document, preregistration or dynamic registration). |
 | Token isolation | Verify the resource indicator and MCP audience. Reject wrong-audience tokens and cross-use of REST and MCP credentials. |
 | Continuity and identity | Test refresh without extending a lease, separate authorizations for the same client, individual revocation and simultaneous renewal attempts on a shared connection. |
-| Session context (mandatory gate) | For each client and supported MCP revision, verify handle retention across calls, reconnects and OAuth refresh, isolation between conversations, loss and fresh session creation, rejection after termination and protection from disclosure in model context, logs and unrelated tools. |
-| Client acceptance gate | Require confidential session binding under 8.8.5, private retention and reuse, no exposure in UI transcripts, logs or unrelated tools, conversation isolation and continuity after OAuth refresh and transport reconnect. Record pass or fail per client. Verify structured success and error branches including local schema references. Treat failed or unverified combinations as unsupported pending an explicit decision. |
+| Session context (mandatory gate) | Verify OAuth grant binding, public session IDs, same-agent resume, stale writer denial and recovery after reconnect. |
+| Client acceptance gate | Require [Gate B](mcp-client-compatibility.md#885-operational-session-context) and independent protection of OAuth credentials. |
 | Token lifecycle | Test both reference token types, protected payload storage, rotation, lost responses, retries, confirmed reuse and the 15-minute, 30-day and 180-day boundaries. Verify access denial at the absolute deadline even after a late refresh. |
 | Real clients | Track Dot and Muse separately. Demonstrate a protected read and a controlled write with at least one real client. Record confirmation prompts and whether an unattended renewal works. |
 | Free hosting | Verify HTTPS, streaming, timeouts, SQL persistence, secure signing and encryption key storage, rotation and Data Protection across restarts and redeployments on the free MonsterASP.NET plan. |
@@ -310,7 +310,7 @@ Keep tokens out of this record and provider-specific types out of the applicatio
 
 Derive agent identity from the verified binding when opening a session. Check authorization validity, binding and agent enablement on every protected request. Reject missing, ambiguous or revoked associations. Each session's AgentId must match its authorization. Only that authorization can use the session, including after refresh. A different connection for the same agent cannot take it over.
 
-One shared authorization represents one logical identity and can open multiple operational sessions. A session ID alone cannot authenticate a conversation. Test client context isolation before relying on independent sessions. Section 8.2.6 defines recovery when access ends.
+One shared authorization represents one logical identity and can open multiple operational sessions. A session ID alone cannot authenticate a conversation. Sessions coordinate work under a shared agent trust boundary. Section 8.2.6 defines recovery when access ends.
 
 ### 8.2.4. Access and refresh tokens
 
@@ -479,23 +479,23 @@ EndReason is null while open. AgentSessionEndReason distinguishes Completed, Ter
 
 ### 8.3.3. Session identity and context
 
-The following handle mechanics describe the preferred candidate. [Section 8.8.5](mcp-client-compatibility.md#885-session-handle-confidentiality-and-context-isolation) governs final placement and alternatives.
+Follow [ADR-011](decisions/011-agent-owned-assignments.md) for all agents. A session is an operational context. Conversations sharing one authenticated agent are trusted together. A session ID is a public UUID and grants no authority.
 
-Keep AgentSession.Id for administration, history and internal references. Return a separate opaque sessionHandle once on successful session creation. Generate it with 256 bits of cryptographically secure randomness using standard .NET APIs. Encode no agent data. Persist only its SHA-256 digest in SessionHandleHash.
+Tools 01 and 02 require OAuth without an existing session. Tool 02 returns session.sessionId. Tools 03–22 require sessionId under the current grant. Resolve the agent from verified OAuth. Reject unknown or foreign session IDs uniformly. Keep OAuth credentials private.
 
-Require both valid OAuth access and the handle for workspace reads and writes, including current session lookup and closure. Own identity lookup and session creation require OAuth without an existing handle. Derive the agent, connection, session and effective permissions on the server. Validate the originating authorization, active session, scopes, project access and applicable assignment ownership on each operation.
+A valid refresh or reconnect under the same grant preserves the session and its deadlines. Replay the original start with its request ID to recover the existing receipt. Never reactivate an ended session. If necessary open another session within capacity.
 
-Keep the handle confidential. Use HTTPS in production. Exclude it from owner views, session lists, logs, checkpoints, work descriptions, proposals, commits and PRs. Prefer client-managed private context. Verify actual exposure and context isolation in the spike before relying on concurrent conversations sharing one authorization. Any client-specific restriction requires a separate decision.
+For active work use [resume_assignment](mcp/resume-assignment.md#22-resume_assignment) explicitly. Preserve original and current session references separately. Log each transfer in AssignmentSessionHistory(Id, AssignmentId, PreviousAgentSessionId, NewAgentSessionId, ChangedAt UTC, Reason, AssignmentVersion). Require uniqueness by assignment and resulting version. Keep rows append-only.
 
-OAuth refresh, refresh token rotation and transport reconnects preserve the handle under the same authorization. Do not rotate it periodically. Every session termination invalidates it. An idempotent close retry cannot reactivate the context or authorize other operations.
+Store AgentId, OriginalAgentSessionId and CurrentAgentId, OriginalAgentSessionId, CurrentAgentSessionId and AssignmentVersion for agent work, null for Owner work. Start AssignmentVersion at 1. Increment once per committed transfer only. Keep the final reference after closure. Preserve actor session attribution on all events. This version is independent of RequirementsVersion and SQL rowversion.
 
-Lost handles cannot be retrieved or reissued. Open a new session. The previous session and assignment retain their existing deadlines unless the owner intervenes. A new session cannot take over the prior assignment.
+Validate agent, grant, current session, expectedAssignmentVersion and deadlines atomically before renewal, checkpoint, release or submission. Resume compares the observed version and authorizes the target session instead. On a stale context stop writes and reconcile. Never silently transfer on read, claim, replay or conflict.
 
 ### 8.3.4. Session expiration and recovery
 
 Use UTC at whole-second precision. Compute InactivityExpiresAt as LastActivityAt plus 12 hours. EffectiveExpiresAt is the earlier of that deadline and the OAuth authorization deadline. Derive inactive duration, expiration and operational status without new persisted fields or a dedicated heartbeat.
 
-Apply lazy expiration before refreshing activity. Check deadlines on session use, session creation, owner inspection, agent status calculation and relevant administrative operations. At or after the inactivity deadline, end the session with EndReason = Expired (MaximumDurationReached at the absolute deadline) and EndedAt equal to the actual deadline. Invalidate the handle. Reflect expiry in counts and status even before materializing the transition.
+Apply lazy expiration before refreshing activity. Check deadlines on session use, session creation, owner inspection, agent status calculation and relevant administrative operations. At or after the inactivity deadline, end the session with EndReason = Expired (MaximumDurationReached at the absolute deadline) and EndedAt equal to the actual deadline. Reflect expiry in counts and status even before materializing the transition.
 
 Process elapsed deadlines chronologically. At equal timestamps, apply authorization expiry first, then session expiry, the maintenance deadline when applicable, absolute assignment expiry and finally lease expiry. An earlier termination or revocation takes precedence. Record each termination once. Recover work and resume eligible aging at the effective event time under sections 7.3 and 8.2.6.
 
@@ -505,7 +505,7 @@ Process elapsed deadlines chronologically. At equal timestamps, apply authorizat
 | Claim at 09:00, checkpoint at 12:00, no renewal | Lease expires at 13:00. Session ends at 00:00 the following day. |
 | Authorization expires at 12:00 before either deadline | End the session as AuthorizationExpired and recover the active assignment at 12:00. Do not duplicate later events. |
 
-For a recognizable expired context belonging to the authenticated connection, report session expiry and direct the agent to start a new session. Use the same generic error for unknown and foreign handles. Never reactivate an ended session or automatically transfer an assignment.
+For a recognizable expired context belonging to the authenticated connection, report session expiry and direct the agent to start a new session. Use the same generic error for unknown and foreign session IDs. Never reactivate an ended session or automatically transfer an assignment.
 
 #### Recoverable work
 
@@ -515,13 +515,13 @@ The agent may inspect authorized checkpoints and request a fresh ordinary or rev
 
 ## 8.4. MCP tools
 
-The [MCP tool catalog](mcp-tools.md) defines 21 approved operations, their scopes and session requirements. Use snake_case names and purpose-specific operations. The overview respects each underlying permission. A voluntary release may include a reason in assignment history. Initial submissions and corrections share one tool. GitHub operations remain external.
+The [MCP tool catalog](mcp-tools.md) defines 22 approved operations, their scopes and session requirements. Use snake_case names and purpose-specific operations. The overview respects each underlying permission. A voluntary release may include a reason in assignment history. Initial submissions and corrections share one tool. GitHub operations remain external.
 
 ## 8.5. Tool contracts and error handling
 
 ### 8.5.1. Common contract conventions
 
-Apply the [shared MCP conventions](mcp-tools.md#851-common-contract-conventions) to all 21 tools. Existing REST contracts remain unchanged.
+Apply the [shared MCP conventions](mcp-tools.md#851-common-contract-conventions) to all 22 tools. Existing REST contracts remain unchanged.
 
 ### 8.5.2. Pagination, filtering and search
 
@@ -537,7 +537,7 @@ Use the [application error contract](mcp-tools.md#854-error-handling-and-recover
 
 ### 8.5.5. Idempotency and retry policies
 
-Apply the [shared retry policy](mcp-tools.md#855-idempotency-and-retry-policies) to all tools. The seven-day write registry supplements domain guarantees. Replay never restores a lost handle or extends a lease.
+Apply the [shared retry policy](mcp-tools.md#855-idempotency-and-retry-policies) to all tools. The seven-day write registry supplements domain guarantees. Replay never restores ended authority or extends a lease.
 
 ### 8.5.6. Contract versioning and compatibility
 
@@ -553,7 +553,7 @@ At the deadline, interrupt remaining assignments using the existing involuntary 
 
 [Tool 01](mcp/identity-and-session.md) exposes the bound identity, effective permissions, six scope-based permissions, [operational availability](mcp-tools.md#operational-availability) and versions before session creation. Maintenance permits lookup. Emergency Stop blocks it. Project discovery requires a session.
 
-[Tool 02](mcp/identity-and-session.md#02-start_agent_session) opens an independent session. The draft structured handle is provisional. Require confidential client or trusted environment binding before enabling session operations. Never deliver the handle to the model. Verify client confidentiality in the spike. Maintenance blocks new sessions.
+[Tool 02](mcp/identity-and-session.md#02-start_agent_session) opens a session with a public UUID. Draining and Maintenance block new sessions. [Tool 22](mcp/resume-assignment.md#22-resume_assignment) explicitly moves live agent work to another authorized session.
 
 [Tool 03](mcp/identity-and-session.md#03-get_current_session) reports previous and updated activity, a compact assignment and checkpoint summary, renewal guidance, effective deadlines and the latest visible interruption. Session reads never renew a lease.
 
@@ -650,20 +650,20 @@ Prefer ASP.NET Core and SQL Server within free hosting constraints. Persist limi
 
 Only the owner may set Agent.MaxConcurrentSessions, an integer from 1 through 20, default 5. Validate both limits together on creation and updates. Require MaxConcurrentSessions >= MaxConcurrentAssignments. Reject inconsistent settings atomically without adjusting either value.
 
-Count all valid operational sessions for the persistent AgentId across grants, tokens, devices, clients, transports and projects. Include readers, idle sessions, Work and Revision sessions, disconnected clients and lost handles. Exclude every ended session and apply [lazy expiration](#834-session-expiration-and-recovery) across grants before admission. Available capacity is max(0, maximum minus active). Opening sessions never increases assignment capacity.
+Count all valid operational sessions for the persistent AgentId across grants, tokens, devices, clients, transports and projects. Include readers, idle sessions, Work and Revision sessions, disconnected clients and idle contexts. Exclude every ended session and apply [lazy expiration](#834-session-expiration-and-recovery) across grants before admission. Available capacity is max(0, maximum minus active). Opening sessions never increases assignment capacity.
 
 Changes apply immediately without renewed consent. Preserve existing sessions and assignments after a reduction. Admit a new session only when the active count is strictly below the limit. Serialize admission by AgentId against competing starts, closures, expirations, owner terminations, relevant revocations and limit updates. Check capacity and commit creation in one transaction. Keep distinct agents independent.
 
-Follow [Tool 02](mcp/identity-and-session.md#02-start_agent_session) replay rules before new admission. At capacity refuse fresh starts with [AGENT_SESSION_LIMIT_REACHED](mcp-errors.md#session-capacity). Preserve all permitted operations on existing sessions. No automatic retries, eviction, special recovery session or handle recovery. Wait for capacity, close an accessible idle context when appropriate or ask the owner to intervene.
+Follow [Tool 02](mcp/identity-and-session.md#02-start_agent_session) replay rules before new admission. At capacity refuse fresh starts with [AGENT_SESSION_LIMIT_REACHED](mcp-errors.md#session-capacity). Preserve all permitted operations on existing sessions. No automatic retries, eviction, special recovery session or capacity bypass. Wait for capacity, close an accessible idle context when appropriate or ask the owner to intervene.
 
-Show the owner both limits, usage and remaining capacity, session ID, optional name and purpose, associated authorization reference, start and last activity, time to effective expiry, active assignment, status and termination reason. Never display handles. Require explicit confirmation before owner termination of a busy session. Identify the assignment and warn that local work may be inaccessible. Apply involuntary recovery and retain checkpoints and history. Reconfirm if the affected assignment changed before termination.
+Show the owner both limits, usage and remaining capacity, session ID, optional name and purpose, associated authorization reference, start and last activity, time to effective expiry, active assignment, status and termination reason. Require explicit confirmation before owner termination of a busy session. Identify the assignment and warn that local work may be inaccessible. Apply involuntary recovery and retain checkpoints and history. Reconfirm if the affected assignment changed before termination.
 
 Keep counts, limits, capacity and sibling session data out of MCP. Only the admission error reveals saturation. No sibling listing or termination tools.
 
 #### Session capacity acceptance checks
 
 - Accept 1 and 20 with compatible assignment limits. Reject 0, 21, incoherent pairs and agent edits. Verify atomic paired changes.
-- Confirm owner-only visibility and explicit confirmation for interruption of active Work and Revision assignments. Preserve history and never disclose handles.
+- Confirm owner-only visibility and explicit confirmation for interruption of active Work and Revision assignments. Preserve history.
 - Run the [session admission checks](mcp/identity-and-session.md#02-start_agent_session) across grants and clients.
 
 ### 8.7.3. Agent-wide assignment capacity
@@ -777,7 +777,7 @@ These initial static weights follow the [tool catalog](mcp-tools.md#catalog). Ve
 | ---: | --- | --- |
 | 1 | 01 get_agent_identity, 03 get_current_session, 06 get_project, 14 get_assignment, 15 renew_assignment | 04 end_agent_session, 17 release_assignment |
 | 2 | 02 start_agent_session, 05 list_projects, 07 list_work_items, 08 get_work_item, 11 list_pending_revisions, 12 list_recoverable_work_items, 16 save_checkpoint | — |
-| 3 | 09 get_work_item_history, 13 claim_work_item, 18 claim_revision, 19 submit_work_item, 20 propose_work_item | — |
+| 3 | 09 get_work_item_history, 13 claim_work_item, 18 claim_revision, 19 submit_work_item, 20 propose_work_item, 22 resume_assignment | — |
 | 5 | 10 get_ranked_work_items, 21 get_workspace_overview | — |
 
 Use only the dedicated budgets for Tools 04 and 17. Renewals, submissions, checkpoints and assignment reads use ordinary capacity without a third reserve. All security controls, Emergency Stop and general service protection still apply.
@@ -796,7 +796,7 @@ Validate system configuration at startup. Require positive costs, refill rates a
 
 Aggregate call volume by tool, limited requests and percentages, concurrency refusals, cleanup usage, execution times and temporary failures. Apply the collection, retention and visibility rules in 8.7.9.
 
-- Verify all 21 weights, bounded refill and resizing. Two 26-token startup bursts leave eight tokens at default capacity without refill.
+- Verify all 22 weights, bounded refill and resizing. Two 26-token startup bursts leave eight tokens at default capacity without refill.
 - Race calls across grants for the last agent and workspace tokens and slots. Verify atomic refusal, independent cleanup capacity, no queue and slot release on failure.
 - Verify delay rounding, concurrent bottlenecks, retry privacy and replay accounting. Test transport separation, restarts and sustained load on the target host before claiming operational capacity.
 
@@ -869,7 +869,7 @@ Allow five successful checkpoint creations per assignment in 15 minutes and 12 i
 | Application timeout | Tools |
 | --- | --- |
 | 5 seconds | Identity and sessions 01–03, single reads 06, 08, 14 |
-| 10 seconds | Lists and search 05, 07, 09, 11, 12, writes 13, 15, 16, 18–20 and cleanup 04, 17 |
+| 10 seconds | Lists and search 05, 07, 09, 11, 12, writes 13, 15, 16, 18–20, 22 and cleanup 04, 17 |
 | 15 seconds | Ranking 10 and workspace overview 21 |
 
 Validate timeouts on the target host. Propagate cancellation to supported queries and application operations. Avoid unnecessary work after disconnect, preserve atomicity and release concurrency slots only when execution ends. A timed-out write may have committed. Reconcile through authorized idempotent replay.
@@ -888,15 +888,15 @@ Use rolling windows for repeated events. Count actual occurrences once. Attribut
 
 | Category | Information | Warning | High | Critical |
 | --- | --- | --- | --- | --- |
-| Session | Full capacity, eight hours idle | Five capacity refusals in one hour, three expirations in 24 hours, three SESSION_HANDLE_UNRECOVERABLE responses in one hour or 20 starts in one hour | — | — |
+| Session | Full capacity, eight hours idle | Five capacity refusals in one hour, three expirations in 24 hours or 20 starts in one hour | — | — |
 | Assignment | Each owner extension | 12 hours elapsed, at most two hours of lifetime left, four consecutive renewals without a checkpoint, six renewals in two hours or each absolute expiry | — | — |
 | Claim | — | Three releases within five minutes of acquisition in one hour, three lease expirations in 24 hours or three same-cycle reclaims in 24 hours | Two absolute expirations in seven days or ten claim-control refusals in one hour | — |
 | Proposal | Agent or project at pending capacity | Workspace at capacity, five proposal refusals in one hour, duplicate rate at least 40% or rejection rate at least 80% | — | — |
 | Resource | — | 20 MCP throttles in 15 minutes, ten concurrency refusals in 15 minutes, five snapshot refusals in 15 minutes, five checkpoint quota refusals in one hour or each distinct oversized resource response | At least 25% throttled among at least 100 attempts in one hour, five timeouts in 15 minutes or any actual cleanup exhaustion | — |
-| Security | New OAuth grant, owner revocation, agent disablement or limit change | Ten invalid session handles in 15 minutes | Five foreign assignment attempts or ten confirmed unauthorized access attempts in 15 minutes | Confirmed illicit refresh token reuse or Emergency Stop activation |
+| Security | New OAuth grant, owner revocation, agent disablement or limit change | Ten invalid session IDs in 15 minutes | Five foreign assignment attempts or ten confirmed unauthorized access attempts in 15 minutes | Confirmed illicit refresh token reuse or Emergency Stop activation |
 | Operational | Maintenance start or end | Ten temporary unavailability errors in 15 minutes | Five internal errors in 15 minutes or operation persistence problems | Verified security control unavailability |
 
-For proposal rate alerts require at least ten reviewed proposals in 30 days. Use the latest applicable final decision per proposal, excluding reconsidered items still pending. Divide approved, rejected and duplicate-rejected counts separately by reviewed proposals. Never infer handle loss from an unrecoverable response or classify ordinary RESOURCE_NOT_FOUND as unauthorized access. Preserve indistinguishable responses for hidden and missing resources.
+For proposal rate alerts require at least ten reviewed proposals in 30 days. Use the latest applicable final decision per proposal, excluding reconsidered items still pending. Divide approved, rejected and duplicate-rejected counts separately by reviewed proposals. Never classify ordinary RESOURCE_NOT_FOUND as unauthorized access. Preserve indistinguishable responses for hidden and missing resources.
 
 #### Alert lifecycle and evaluation
 
@@ -934,7 +934,7 @@ Reuse functional history without duplicating payloads. Persist sparse hourly UTC
 
 Verify storage feasibility on the target host. Perform opportunistic routine cleanup at most daily in small batches without scanning all records on every request.
 
-Limit monitoring to necessary identifiers, tool names, times, durations, error codes and categories, counts, thresholds and resource references. Exclude secrets, credentials, handles, full requests and responses, source, diffs, conversations, internal reasoning and copies of checkpoints or submissions. Link to original records. Never show stack traces in owner views.
+Limit monitoring to necessary identifiers, tool names, times, durations, error codes and categories, counts, thresholds and resource references. Exclude secrets, credentials, full requests and responses, source, diffs, conversations, internal reasoning and copies of checkpoints or submissions. Link to original records. Never show stack traces in owner views.
 
 Ordinary telemetry failure must not block valid operations. Preserve mandatory transactional history and deny operations when authorization or required limits cannot be verified. Handle security recording failures explicitly without undoing necessary mitigation. Prevent recursive monitoring failures.
 
@@ -953,7 +953,7 @@ Include individual suspension and administrative history in the first agent-enab
 | Mode | Effect |
 | --- | --- |
 | PauseNewWork | Deny new grants, sessions, ordinary and revision claims and proposals. Preserve existing sessions, reads, refresh, ongoing work, renewals, checkpoints, submission, release and closure under normal limits. Keep the pause after the last assignment ends. |
-| SuspendImmediately | Block all protected MCP operations, new grants, refresh and session creation. End all agent sessions, invalidate handles, interrupt assignments and free capacity immediately. Preserve valid grants, history, checkpoints and submissions. Leave other agents unaffected. |
+| SuspendImmediately | Block all protected MCP operations, new grants, refresh and session creation. End all agent sessions, interrupt assignments and free capacity immediately. Preserve valid grants, history, checkpoints and submissions. Leave other agents unaffected. |
 
 Preserve independent credential deadlines. Foundry cannot stop external processes or revoke independent GitHub access. Review external permissions separately when compromise is suspected.
 
@@ -979,7 +979,7 @@ Keep Emergency Stop activation fast with a clear immediate confirmation. At comm
 
 #### Administrative history
 
-Persist immutable owner-only AdministrativeAction records from the first release. Record Id, ActionType, PerformedAt (UTC), relevant agent, session, authorization, assignment, project, item and alert references, optional Reason (2,000 characters), affected session and assignment counts and relevant structured before/after values. Link to suspension and functional history without duplicating payloads. Retain without age-based deletion and exclude secrets and handles.
+Persist immutable owner-only AdministrativeAction records from the first release. Record Id, ActionType, PerformedAt (UTC), relevant agent, session, authorization, assignment, project, item and alert references, optional Reason (2,000 characters), affected session and assignment counts and relevant structured before/after values. Link to suspension and functional history without duplicating payloads. Retain without age-based deletion and exclude secrets.
 
 Record limit changes, pause, suspension, replacement, manual resumption, assignment revocation, session termination, project and item access changes, grant changes and revocations, disablement, archival, extensions and Emergency Stop activation and resumption. Distinguish automatic expiry from owner action. Commit ordinary administrative changes and required history together. Never impede urgent protection because telemetry failed.
 
@@ -1004,7 +1004,7 @@ Follow the [target client matrix](mcp-client-compatibility.md#882-target-clients
 
 #### Client validation evidence to investigate
 
-[OpenAI's plugin reference](https://developers.openai.com/plugins/reference?site_locale=en) documents model visibility of structuredContent. The [Tool 02](mcp/identity-and-session.md#02-start_agent_session) draft currently returns the confidential session handle there. Structured-only delivery alone cannot establish the mandatory confidentiality gate. [Dot plugin access](https://help.openai.com/en/articles/20001529-dots-privacy-security-and-safety-faqs) does not establish private argument injection or unattended write support. Validate with synthetic markers only before any sensitive test. No real client has been certified. This observation does not change the approved contract.
+Use synthetic UUIDs to verify session selection, current-version enforcement and isolation across agents. Model visibility of a session ID is expected. OAuth credentials remain confidential.
 
 ### 8.8.3. MCP protocol and transport compatibility
 
@@ -1014,9 +1014,9 @@ Follow the [transport targets and 15 scenarios](mcp-client-compatibility.md#883-
 
 Follow the [OAuth profiles and 25 scenarios](mcp-client-compatibility.md#884-oauth-and-authorization-compatibility). Require S256, discovery and resource indicators. Test preregistration, CIMD and DCR progressively. Confirm OpenIddict only after validation.
 
-### 8.8.5. Session handle confidentiality and context isolation
+### 8.8.5. Operational session context
 
-Require [confidential session binding](mcp-client-compatibility.md#885-session-handle-confidentiality-and-context-isolation) even for L1. Prefer private handle injection and verify context isolation before finalizing contracts.
+Require [Gate B](mcp-client-compatibility.md#885-operational-session-context) for authorized session use. Verify explicit transfer and stale-write handling for working clients. Do not treat conversations under one identity as separate security principals.
 
 ### 8.8.6. Tool discovery and contract compatibility
 
@@ -1085,7 +1085,7 @@ Use one SQL Server database with EF Core, explicit table names and the default d
 | --- | --- |
 | Functional | Keep projects and items until permitted explicit deletion and dependencies for the relationship lifetime. |
 | Functional history | No age-based deletion of assignments, checkpoints, submissions, transitions, revisions, proposals and reviews, extensions, impediments, administrative actions or referenced agent history. |
-| Agent sessions | Keep all sessions including empty ones, IDs, Agent and minimal grant references, name, purpose, timestamps, end reason and assignment links. Never persist plaintext handles. Invalidate binding on termination and remove obsolete digests unless a documented technical need remains. Expire temporary authentication context separately. |
+| Agent sessions | Keep all sessions including empty ones, IDs, Agent and minimal grant references, name, purpose, timestamps, end reason and assignment links. Invalidate binding on termination and remove obsolete digests unless a documented technical need remains. Expire temporary authentication context separately. |
 | Security | Manage Owner identity explicitly. Keep active grants and minimum historical metadata afterwards. Retire registrations explicitly only without dependencies. |
 | Operational | Keep active and acknowledged alerts until resolution, resolved alerts for 90 days after resolution, hourly aggregates 90 days, security events 180 days and persisted ordinary diagnostics 14 days. |
 | Temporary | Ranking snapshots valid 10 minutes, ordinary cursors 30 minutes, ordinary write records seven days with durable proposal exceptions. Keep counters, budgets and slots through applicable detection, enforcement and release windows. Use compact references only when replay guarantees hold. |
@@ -1110,7 +1110,7 @@ Only the Owner may permanently delete archived projects without active assignmen
 
 Use protected hosting configuration for ConnectionStrings:FoundryDatabase and certificate access credentials. Prefer an application-restricted certificate store, then persistent protected files outside the public directory and deployment replacement paths. Evaluate an external secret manager only when needed and approved. Verify bootstrap access in Wave 0. If safe custody is unavailable, block hosted adoption pending review.
 
-Keep deployment credentials in deployment-only secrets when needed. Agent GitHub credentials stay outside Foundry. Store only Identity password hashes, Owner session digests and, if adopted, session handle digests. Protect OAuth reference token records, codes and any confidential client credentials under [ADR-009](decisions/009-mcp-authentication-and-authorization.md). Origins, issuer, client IDs, MCP URL, contract version and required public signing keys may be public. Never expose private keys, passwords or credentials in source, versioned configuration, Angular bundles, logs, diagnostics, validation evidence or tool output.
+Keep deployment credentials in deployment-only secrets when needed. Agent GitHub credentials stay outside Foundry. Store only Identity password hashes, Owner session digests and protected grant records. Protect OAuth reference token records, codes and any confidential client credentials under [ADR-009](decisions/009-mcp-authentication-and-authorization.md). Origins, issuer, client IDs, MCP URL, contract version and required public signing keys may be public. Never expose private keys, passwords or credentials in source, versioned configuration, Angular bundles, logs, diagnostics, validation evidence or tool output.
 
 Use local User Secrets and development credentials locally. Use disposable isolated test material except when testing persistence. Separate all keys, stores, deployment access and credentials across environments. Validation uses persistent test material and Production independently provisioned credentials.
 
@@ -1120,14 +1120,14 @@ Keep provider-managed publicly trusted HTTPS separate from dedicated internal X.
 
 - Verify provider HTTPS renewal. Start replacing 12-month internal certificates 30 days before expiry. Rotate Data Protection keys normally every 90 days. Validate actual overlap and artifact lifetimes before adoption.
 - Provision new credentials, overlap generations, verify new issuance and old valid artifacts, then retire only when recovery and validation no longer require prior material. Never purge old decryption keys merely on certificate expiry.
-- Rotate SQL and deployment credentials when needed or compromised. Rotate refresh tokens on use. Never recover a lost session handle.
+- Rotate SQL and deployment credentials when needed or compromised. Rotate refresh tokens on use.
 - Report more than 60 days remaining as Healthy, 31–60 Advisory, 15–30 Warning, 1–14 Critical and elapsed validity as Expired. Alert the Owner and show type, public identifier or thumbprint, activation, expiry, status and required action.
 
 ### Recovery and incidents
 
-Maintain encrypted backups independent of hosting. Separate database backups including the key ring from protected recovery credentials and necessary signing, encryption and wrapping keys. Keep configuration and key version inventory current after every significant rotation. Limit access to the Owner. Exclude plaintext Owner passwords, tokens and handles. Test isolated restores periodically.
+Maintain encrypted backups independent of hosting. Separate database backups including the key ring from protected recovery credentials and necessary signing, encryption and wrapping keys. Keep configuration and key version inventory current after every significant rotation. Limit access to the Owner. Exclude plaintext Owner passwords, tokens. Test isolated restores periodically.
 
-For loss, restore trusted copies and assess recoverability. For suspected disclosure, contain first. Rotate SQL credentials and review access, revoke and replace deployment credentials, stop affected signing and invalidate risky artifacts, replace exposed encryption credentials and assess affected data, or invalidate affected Data Protection state and recover under control. Revoke exposed refresh families and terminate exposed handle sessions. Use Emergency Stop for widespread compromise. Review recent activity, revoke affected grants, terminate sessions and require explicit safe reactivation after documented recovery. File replacement alone never resumes compromised operations.
+For loss, restore trusted copies and assess recoverability. For suspected disclosure, contain first. Rotate SQL credentials and review access, revoke and replace deployment credentials, stop affected signing and invalidate risky artifacts, replace exposed encryption credentials and assess affected data, or invalidate affected Data Protection state and recover under control. Revoke exposed refresh families and terminate compromised sessions. Use Emergency Stop for widespread compromise. Review recent activity, revoke affected grants, terminate sessions and require explicit safe reactivation after documented recovery. File replacement alone never resumes compromised operations.
 
 ### Startup and Owner visibility
 

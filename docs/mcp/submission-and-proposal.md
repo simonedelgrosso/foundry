@@ -2,11 +2,11 @@
 
 Approved design · Implementation pending
 
-Require OAuth, an enabled Contributor, foundry.read and the bound live session handle. Resolve identity from the connection. Apply lazy expiration before refreshing activity. Successful writes refresh session activity. Emergency Stop blocks access. Never log handles or embed them in work descriptions. Examples use synthetic placeholders.
+Require OAuth, an enabled Contributor, foundry.read and the bound a live session ID. Resolve identity from the connection. Apply lazy expiration before refreshing activity. Successful writes refresh session activity. Emergency Stop blocks access. Never log credentials or embed them in work descriptions. Examples use synthetic placeholders.
 
 Validate current authorization, visibility and session binding before replay. Follow the [write policy](../mcp-tools.md#855-idempotency-and-retry-policies). Commit effects, history and the successful request record atomically. Retry an uncertain operation with the same UUID v4 and normalized input. Preserve original IDs, historical result and operation time on replay, set replayed true and refresh serverTime and any live state. Never apply the effect twice.
 
-Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing handle reaching the application. SESSION_INVALID covers unknown or foreign handles. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Use RESOURCE_NOT_FOUND for a missing or hidden direct target. Never reveal hidden identifiers, counts, links, session context, credentials or security history. Use REQUEST_ID_REQUIRED, REQUEST_ID_REUSED and REQUEST_IN_PROGRESS for request identity errors. Missing scope uses the authorization challenge. For a new operation on an existing visible assignment, return ASSIGNMENT_NOT_OWNED for a different session, ASSIGNMENT_EXPIRED, ASSIGNMENT_REVOKED or ASSIGNMENT_RELEASED for the corresponding end, and WORK_ITEM_STATE_CHANGED for other incompatible states. A later assignment never makes an old ID valid.
+Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing session ID reaching the application. SESSION_INVALID covers unknown or foreign session IDs. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Use RESOURCE_NOT_FOUND for a missing or hidden direct target. Never reveal hidden identifiers, counts, links, session context, credentials or security history. Use REQUEST_ID_REQUIRED, REQUEST_ID_REUSED and REQUEST_IN_PROGRESS for request identity errors. Missing scope uses the authorization challenge. For a new operation on an existing visible assignment, return ASSIGNMENT_NOT_OWNED for a different session, ASSIGNMENT_EXPIRED, ASSIGNMENT_REVOKED or ASSIGNMENT_RELEASED for the corresponding end, and WORK_ITEM_STATE_CHANGED for other incompatible states. A later assignment never makes an old ID valid.
 
 ## 19. submit_work_item
 
@@ -20,12 +20,13 @@ Require foundry.work for Work or foundry.revise for Revision, derived from the s
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "requestId": {
       "type": "string",
       "format": "uuid",
       "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
     },
+    "expectedAssignmentVersion": {"type":"integer","minimum":1},
     "assignmentId": {"type":"integer"},
     "expectedRequirementsVersion": {"type":"integer","minimum":1},
     "pullRequestUrl": {"type":"string","maxLength":2048,"format":"uri","pattern":"^https://github[.]com/[^/?#]+/[^/?#]+/pull/[1-9][0-9]*/?$"},
@@ -33,7 +34,7 @@ Require foundry.work for Work or foundry.revise for Revision, derived from the s
     "summary": {"type":"string","maxLength":8000,"pattern":"\\S"},
     "verificationNotes": {"type":"string","maxLength":8000,"pattern":"\\S"}
   },
-  "required": ["sessionHandle","requestId","assignmentId","expectedRequirementsVersion","pullRequestUrl","commitSha","summary","verificationNotes"],
+  "required": ["sessionId","requestId","assignmentId","expectedAssignmentVersion","expectedRequirementsVersion","pullRequestUrl","commitSha","summary","verificationNotes"],
   "additionalProperties": false
 }
 ```
@@ -140,8 +141,9 @@ Require foundry.work for Work or foundry.revise for Revision, derived from the s
 
 ```json
 {
-  "sessionHandle": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA",
+  "sessionId": "19fbd129-dbf0-44d7-a720-f23d87172129",
   "requestId": "a020b101-8bb4-4480-922b-2b9f4b812319",
+  "expectedAssignmentVersion": 1,
   "assignmentId": 79,
   "expectedRequirementsVersion": 7,
   "pullRequestUrl": "https://github.com/example/foundry/pull/42",
@@ -175,7 +177,7 @@ Require an absolute HTTPS github.com pull request URL with a positive PR number.
 
 ### Transaction, recovery and errors
 
-Check the authorized replay record before testing live assignment status. For a new operation revalidate current project and item permissions, session ownership, InProgress state and unexpired assignment at commit. For both delivery types atomically compare required expectedRequirementsVersion with the current version after replay and authority checks. Reject stale delivery with WORK_ITEM_REQUIREMENTS_CHANGED. Leave the live assignment, lease and pending request intact. Reread Tool 08, reconcile changes and use a new request ID. Include the version in request identity. A revision must still match its unresolved request. Atomically preserve author and submission data, mark the assignment Submitted, end its lease, move the item to InReview, append history and free capacity. Keep aging paused and dependents blocked. Only the owner accepts the result after merge.
+Check the authorized replay record before testing live assignment status. For a new operation revalidate current project and item permissions, session ownership, InProgress state and unexpired assignment at commit. Require expectedAssignmentVersion and apply the [assignment context check](../mcp-tools.md#assignment-context) before a fresh delivery. For both delivery types atomically compare required expectedRequirementsVersion with the current version after replay and authority checks. Reject stale delivery with WORK_ITEM_REQUIREMENTS_CHANGED. Leave the live assignment, lease and pending request intact. Reread Tool 08, reconcile changes and use a new request ID. Include the version in request identity. A revision must still match its unresolved request. Atomically preserve author and submission data, mark the assignment Submitted, end its lease, move the item to InReview, append history and free capacity. Keep aging paused and dependents blocked. Only the owner accepts the result after merge.
 
 Initial delivery returns null resolvedRevisionRequestId. For a correction retain the reviewed submission, set ResubmissionId to the new submission ID and ResolvedAt to submittedAt, and clear the pending flag. Further feedback starts another cycle. Preserve one final delivery per assignment even after registry cleanup. For an authorized equivalent retry return the existing receipt with replayed true. Reject a different delivery on that closed assignment with WORK_ITEM_STATE_CHANGED. The receipt reflects the delivery, not subsequent review activity.
 
@@ -210,7 +212,7 @@ Require foundry.propose in addition to read. A valid session may be idle or work
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "requestId": {
       "type": "string",
       "format": "uuid",
@@ -228,7 +230,7 @@ Require foundry.propose in addition to read. A valid session may be idle or work
     "suggestedDifficulty": {"enum":["Low","Medium","High"]}
   },
   "required": [
-    "sessionHandle",
+    "sessionId",
     "requestId",
     "projectId",
     "type",
@@ -327,7 +329,7 @@ Require foundry.propose in addition to read. A valid session may be idle or work
 
 ```json
 {
-  "sessionHandle": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA",
+  "sessionId": "19fbd129-dbf0-44d7-a720-f23d87172129",
   "requestId": "a020b101-8bb4-4480-922b-2b9f4b812320",
   "projectId": 3,
   "type": "Task",

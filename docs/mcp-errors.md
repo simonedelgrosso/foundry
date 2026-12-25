@@ -2,7 +2,7 @@
 
 Sections 8.5.4 and 8.5.5 approved on 2026-12-24 · Planned functionality
 
-See the [shared error contract](mcp-tools.md#854-error-handling-and-recovery). Codes and enum values are stable, versioned contract elements. Messages may change. Codes are extensible strings. Categories and recovery actions are closed enums under the [compatibility policy](mcp-tools.md#856-contract-versioning-and-compatibility). The 21 approved tool designs use this extensible catalog.
+See the [shared error contract](mcp-tools.md#854-error-handling-and-recovery). Codes and enum values are stable, versioned contract elements. Messages may change. Codes are extensible strings. Categories and recovery actions are closed enums under the [compatibility policy](mcp-tools.md#856-contract-versioning-and-compatibility). The 22 approved tool designs use this extensible catalog.
 
 ## Error catalog
 
@@ -63,7 +63,7 @@ Retry means repeating the identical request. Recovery may require a different op
 | `REQUEST_ID_REQUIRED` | Validation | CorrectInput | No |
 | `REQUEST_ID_REUSED` | Conflict | CorrectInput | No |
 | `REQUEST_IN_PROGRESS` | Conflict | WaitAndRetry | Yes |
-| `SESSION_HANDLE_UNRECOVERABLE` | Session | StartNewSession | No |
+| `ASSIGNMENT_CONTEXT_CHANGED` | Conflict | RefreshContext | No |
 | `MAINTENANCE_MODE_ACTIVE` | BusinessRule | Stop | No |
 
 ## Agent restrictions
@@ -110,7 +110,7 @@ For `MAINTENANCE_MODE_ACTIVE`, suggest `get_agent_identity` when permitted. Expl
 
 ## Request identity and replay
 
-A missing write ID produces `REQUEST_ID_REQUIRED`. For `REQUEST_ID_REUSED`, check the original intent before generating a new ID. For `REQUEST_IN_PROGRESS`, wait and retry with the same ID and input. For `SESSION_HANDLE_UNRECOVERABLE`, session creation succeeded. Continue with the original handle if available. Otherwise start a new session with a fresh ID.
+A missing write ID produces `REQUEST_ID_REQUIRED`. For `REQUEST_ID_REUSED`, review intent before generating a new ID. For `REQUEST_IN_PROGRESS`, wait and retry unchanged. For `ASSIGNMENT_CONTEXT_CHANGED` stop all writes and publication. Inspect get_assignment and the current workspace. Never retry with a newer version or resume automatically. Check visibility and agent ownership before disclosing a context conflict.
 
 ## Recovery actions
 
@@ -131,8 +131,8 @@ Actions are advisory and grant no permissions. Agent instructions should discour
 
 ## Disclosure and diagnostics
 
-- Only distinguish expiry or closure for a recognized handle bound to the current authorization. Unknown and foreign handles both yield `SESSION_INVALID`. A foreign cursor yields `INVALID_CURSOR`.
+- Only distinguish expiry or closure for a recognized handle bound to the current authorization. Unknown and foreign session IDs both yield `SESSION_INVALID`. A foreign cursor yields `INVALID_CURSOR`.
 - Check visibility before revealing specific assignment, project or work item errors. For missing and hidden resources use `RESOURCE_NOT_FOUND`, message "The requested resource was not found.", empty suggestions and null details. Keep every other observable error field equivalent.
 - Report disabled agents or Emergency Stop only when authentication and disclosure rules permit. A rejected transport authorization may prevent any application result.
 - Expose only controlled messages, validation constraints, authorized IDs and state, and a diagnostic correlation ID. Validation details may include an `errors` array of field names and messages without echoing sensitive values.
-- Exclude stack traces, .NET exceptions, SQL, internal paths, configuration secrets, tokens, handles, hidden projects and private grants from all error representations. Use the correlation ID for owner diagnostics in protected, sanitized server logs.
+- Exclude stack traces, .NET exceptions, SQL, internal paths, configuration secrets, tokens, hidden projects and private grants from all error representations. Use the correlation ID for owner diagnostics in protected, sanitized server logs.
