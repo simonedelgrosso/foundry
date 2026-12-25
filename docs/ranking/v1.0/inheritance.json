@@ -1,0 +1,59 @@
+{
+  "algorithmVersion": "1.0",
+  "cases": [
+    {
+      "caseId": "RANK-V1-INHERITANCE-001",
+      "description": "Propagation via Open",
+      "input": {"target":1,"items":[[1,"Open","Low","Low",true],[2,"Open","Low","Low",true],[3,"Open","High","Low",true],[4,"Open","Low","High",true]],"edges":[[1,2],[2,3],[1,4]]},
+      "expected": {"effectivePriority":"High","effectiveUrgency":"High","priorityContributors":[2],"urgencyContributors":[4]}
+    },
+    {
+      "caseId": "RANK-V1-INHERITANCE-002",
+      "description": "Propagation via InReview",
+      "input": {"target":1,"items":[[1,"Open","Low","Low",true],[2,"InReview","Low","Low",true],[3,"Open","High","Low",true],[4,"Open","Low","High",true]],"edges":[[1,2],[2,3],[1,4]]},
+      "expected": {"effectivePriority":"High","effectiveUrgency":"High","priorityContributors":[2],"urgencyContributors":[4]}
+    },
+    {
+      "caseId": "RANK-V1-INHERITANCE-003",
+      "description": "Propagation via InProgress",
+      "input": {"target":1,"items":[[1,"Open","Low","Low",true],[2,"InProgress","Low","Low",true],[3,"Open","High","Low",true],[4,"Open","Low","High",true]],"edges":[[1,2],[2,3],[1,4]]},
+      "expected": {"effectivePriority":"High","effectiveUrgency":"High","priorityContributors":[2],"urgencyContributors":[4]}
+    },
+    {
+      "caseId": "RANK-V1-INHERITANCE-004",
+      "description": "Propagation via Proposed",
+      "input": {"target":1,"items":[[1,"Open","Low","Low",true],[2,"Proposed","Low","Low",true],[3,"Open","High","Low",true],[4,"Open","Low","High",true]],"edges":[[1,2],[2,3],[1,4]]},
+      "expected": {"effectivePriority":"Low","effectiveUrgency":"High","priorityContributors":[],"urgencyContributors":[4]}
+    },
+    {
+      "caseId": "RANK-V1-INHERITANCE-005",
+      "description": "Propagation via Rejected",
+      "input": {"target":1,"items":[[1,"Open","Low","Low",true],[2,"Rejected","Low","Low",true],[3,"Open","High","Low",true],[4,"Open","Low","High",true]],"edges":[[1,2],[2,3],[1,4]]},
+      "expected": {"effectivePriority":"Low","effectiveUrgency":"High","priorityContributors":[],"urgencyContributors":[4]}
+    },
+    {
+      "caseId": "RANK-V1-INHERITANCE-006",
+      "description": "Propagation via Done",
+      "input": {"target":1,"items":[[1,"Open","Low","Low",true],[2,"Done","Low","Low",true],[3,"Open","High","Low",true],[4,"Open","Low","High",true]],"edges":[[1,2],[2,3],[1,4]]},
+      "expected": {"effectivePriority":"Low","effectiveUrgency":"High","priorityContributors":[],"urgencyContributors":[4]}
+    },
+    {
+      "caseId": "RANK-V1-INHERITANCE-007",
+      "description": "Propagation via Cancelled",
+      "input": {"target":1,"items":[[1,"Open","Low","Low",true],[2,"Cancelled","Low","Low",true],[3,"Open","High","Low",true],[4,"Open","Low","High",true]],"edges":[[1,2],[2,3],[1,4]]},
+      "expected": {"effectivePriority":"Low","effectiveUrgency":"High","priorityContributors":[],"urgencyContributors":[4]}
+    },
+    {
+      "caseId": "RANK-V1-INHERITANCE-008",
+      "description": "Propagation via Manual",
+      "input": {"target":1,"items":[[1,"Open","Low","Low",true],[2,"Open","Low","Low",false],[3,"Open","High","Low",true],[4,"Open","Low","High",true]],"edges":[[1,2],[2,3],[1,4]]},
+      "expected": {"effectivePriority":"High","effectiveUrgency":"High","priorityContributors":[2],"urgencyContributors":[4]}
+    },
+    {
+      "caseId": "RANK-V1-INHERITANCE-009",
+      "description": "Propagation via Diamond",
+      "input": {"target":1,"items":[[1,"Open","Low","Low",true],[2,"Open","Low","Low",true],[3,"Open","High","Low",true],[4,"Open","Low","High",true]],"edges":[[1,2],[2,3],[1,4],[4,3]]},
+      "expected": {"effectivePriority":"High","effectiveUrgency":"High","priorityContributors":[2,4],"urgencyContributors":[4]}
+    }
+  ]
+}

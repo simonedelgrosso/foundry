@@ -1,0 +1,59 @@
+{
+  "algorithmVersion": "1.0",
+  "cases": [
+    {
+      "caseId": "RANK-V1-TIE-001",
+      "description": "Ordering key 1",
+      "input": {"rows":[[2,50,"Medium","Medium",0,0,"Medium","Medium","2026-01-02T00:00:00Z"],[3,50.01,"Medium","Medium",0,0,"Medium","Medium","2026-01-02T00:00:00Z"]]},
+      "expected": {"orderedIds":[3,2]}
+    },
+    {
+      "caseId": "RANK-V1-TIE-002",
+      "description": "Ordering key 2",
+      "input": {"rows":[[2,50,"Medium","Medium",0,0,"Medium","Medium","2026-01-02T00:00:00Z"],[3,50,"High","Medium",0,0,"Medium","Medium","2026-01-02T00:00:00Z"]]},
+      "expected": {"orderedIds":[3,2]}
+    },
+    {
+      "caseId": "RANK-V1-TIE-003",
+      "description": "Ordering key 3",
+      "input": {"rows":[[2,50,"Medium","Medium",0,0,"Medium","Medium","2026-01-02T00:00:00Z"],[3,50,"Medium","High",0,0,"Medium","Medium","2026-01-02T00:00:00Z"]]},
+      "expected": {"orderedIds":[3,2]}
+    },
+    {
+      "caseId": "RANK-V1-TIE-004",
+      "description": "Ordering key 4",
+      "input": {"rows":[[2,50,"Medium","Medium",4,0,"Medium","Medium","2026-01-02T00:00:00Z"],[3,50,"Medium","Medium",5,0,"Medium","Medium","2026-01-02T00:00:00Z"]]},
+      "expected": {"orderedIds":[3,2]}
+    },
+    {
+      "caseId": "RANK-V1-TIE-005",
+      "description": "Ordering key 5",
+      "input": {"rows":[[2,50,"Medium","Medium",0,8640000,"Medium","Medium","2026-01-02T00:00:00Z"],[3,50,"Medium","Medium",0,11232000,"Medium","Medium","2026-01-02T00:00:00Z"]]},
+      "expected": {"orderedIds":[3,2]}
+    },
+    {
+      "caseId": "RANK-V1-TIE-006",
+      "description": "Ordering key 6",
+      "input": {"rows":[[2,50,"Medium","Medium",0,0,"Medium","Medium","2026-01-02T00:00:00Z"],[3,50,"Medium","Medium",0,0,"High","Medium","2026-01-02T00:00:00Z"]]},
+      "expected": {"orderedIds":[3,2]}
+    },
+    {
+      "caseId": "RANK-V1-TIE-007",
+      "description": "Ordering key 7",
+      "input": {"rows":[[2,50,"Medium","Medium",0,0,"Medium","Medium","2026-01-02T00:00:00Z"],[3,50,"Medium","Medium",0,0,"Medium","Low","2026-01-02T00:00:00Z"]]},
+      "expected": {"orderedIds":[3,2]}
+    },
+    {
+      "caseId": "RANK-V1-TIE-008",
+      "description": "Ordering key 8",
+      "input": {"rows":[[2,50,"Medium","Medium",0,0,"Medium","Medium","2026-01-02T00:00:00Z"],[3,50,"Medium","Medium",0,0,"Medium","Medium","2026-01-01T00:00:00Z"]]},
+      "expected": {"orderedIds":[3,2]}
+    },
+    {
+      "caseId": "RANK-V1-TIE-009",
+      "description": "Ordering key 9",
+      "input": {"rows":[[2,50,"Medium","Medium",0,0,"Medium","Medium","2026-01-02T00:00:00Z"],[1,50,"Medium","Medium",0,0,"Medium","Medium","2026-01-02T00:00:00Z"]]},
+      "expected": {"orderedIds":[1,2]}
+    }
+  ]
+}

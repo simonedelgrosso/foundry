@@ -1,8 +1,14 @@
 # Foundry
 
-**From ideas to working software.**
+**A development workspace for AI agents.**
 
-Foundry is a personal workspace for collecting ideas, organizing software projects, and tracking their evolution: tasks, bugs, priorities, and, eventually, roadmaps and technical decisions.
+Foundry is a personal development workspace for AI agents. It helps the owner organize software projects, prioritize work and coordinate AI-assisted development through MCP, while retaining human control over requirements, reviews and final decisions.
+
+This is the target product. In the planned workflow, agents initiate MCP sessions, choose eligible work and open GitHub draft PRs using their own authorized environments. The Owner can also work independently and filter the personal ranking by **Agent Eligible**.
+
+The [agent workspace rules](docs/agent-workspace.md) and [ranking algorithm v1.0](docs/ranking-algorithm.md) describe approved product decisions. Agent access, dependencies and ranking are still planned.
+
+The first agent-enabled release will include [private owner monitoring](docs/agent-workspace.md#879-anomaly-detection-and-owner-visibility) for active sessions, assignments, resource usage and explainable alerts. The unified notification center remains a future enhancement.
 
 It builds on *Officina Progetti*, an earlier prototype that stores data in the browser. The goal is a private full-stack workspace with centralized persistence across devices and an interactive public demo for the portfolio.
 
@@ -32,13 +38,17 @@ It builds on *Officina Progetti*, an earlier prototype that stores data in the b
 
 ## Architecture
 
+The planned [MCP server](docs/decisions/008-mcp-server-architecture-and-transport.md) will run inside Foundry.Api at `/mcp` over HTTPS using Streamable HTTP. Agent tools will share Application use cases with REST and have separate access policies.
+
 The backend is organized into four .NET projects. The Angular client lives in the same repository but **is not part of the .NET solution**.
 
 ```text
 foundry/
+├── .gitignore
 ├── AGENTS.md
 ├── coverage.runsettings
 ├── Foundry.slnx
+├── README.md
 ├── src/
 │   ├── Foundry.Domain/
 │   ├── Foundry.Application/
@@ -50,12 +60,23 @@ foundry/
 │   ├── Foundry.Application.Tests/
 │   └── Foundry.IntegrationTests/
 ├── docs/
-│   ├── decisions/
-│   │   └── ...                       # Architectural decision records
+│   ├── decisions/                   # Architecture decision records
+│   ├── mcp/                         # Individual tool contracts
+│   ├── operations/                  # Deployment and recovery runbooks
+│   ├── ranking/                     # Versioned reference cases
+│   ├── validation/                  # Scenarios and evidence
+│   ├── agent-workspace.md
+│   ├── design-review.md
 │   ├── development-context.md
 │   ├── development-log.md
+│   ├── implementation-plan.md
+│   ├── mcp-tools.md
+│   ├── ranking-algorithm.md
+│   ├── release-plan.md
 │   └── roadmap.md
 └── .github/
+    ├── workflows/
+    │   └── pages.yml
     └── pull-request-template.md
 ```
 
@@ -99,20 +120,20 @@ Project details also show **Work items**. Active projects support creating, edit
 
 The work item endpoints are under `/api/projects/{projectId}/work-items`. See [ADR-005](docs/decisions/005-rest-api-design-and-error-handling.md#project-work-items) for the API contract.
 
-## MVP scope
+## Release path
 
-The first release aims to replace the prototype's essential functionality:
+The [v1.0 release plan](docs/release-plan.md) starts with hosting, OAuth and confidential MCP session experiments. The current Owner workspace remains usable during development. The public demo uses fictional browser data and never calls the private API.
 
-- Project management.
-- Task and bug management within projects.
-- Work item filtering by type, status, and priority, with a visible result count out of the project total and a single reset action.
-- Persistence in a relational database.
-- Private access for the owner.
-- An interactive public demo using fictional data in memory and making no API calls.
+| Milestone | Planned outcome |
+| --- | --- |
+| M0 | Demonstrate a real authenticated client with isolated session binding. |
+| M1–M2 | Manage personal work and prioritize it across projects. |
+| M3–M4 | Read authorized work and coordinate assignments through MCP. |
+| M5 | Deliver a reviewed draft PR on a dedicated test repository. |
+| M6 | Use Foundry to complete three supervised changes to Foundry itself. |
+| M7–M9 | Complete safeguards, all 21 tools and release qualification with at least one L3 client. |
 
-**Out of scope for the MVP:** public registration, multi-user features, GitHub integration, notifications, advanced metrics, and graphical roadmaps.
-
-See the [Roadmap](docs/roadmap.md) for detailed status and completion criteria.
+Agents publish through their own GitHub environment. The Owner controls review, merge, deployment and completion. Automated GitHub integration remains future work. Public registration and multi-user SaaS remain outside scope.
 
 ## Local development
 
@@ -234,6 +255,11 @@ For hosted owner provisioning or recovery, use a trusted workstation and the adm
 
 | Document | Description |
 | --- | --- |
+| [MCP tool catalog](docs/mcp-tools.md) | 21 approved tool designs, access requirements and shared contracts. Implementation pending |
+| [MCP client compatibility](docs/mcp-client-compatibility.md) | Compatibility levels, test gates and preliminary client evidence. Runtime verification pending |
+| [MCP errors](docs/mcp-errors.md) | Application errors and recovery guidance |
+| [MCP contract changelog](docs/mcp-contract-changelog.md) | Unreleased contract draft and future compatibility notes |
+| [MCP agent instructions](docs/mcp-agent-instructions.md) | Approved instruction sources and versioning approach for the planned server |
 | [ADR-001 — Solution and repository structure](docs/decisions/001-solution-structure.md) | Architectural decision and project dependencies |
 | [ADR-002 — Project Domain Model and Lifecycle](docs/decisions/002-project-domain-model.md) | Domain rules and lifecycle |
 | [ADR-003 — Application Layer Design](docs/decisions/003-application-layer-design.md) | Use cases and persistence contracts |
@@ -241,16 +267,21 @@ For hosted owner provisioning or recovery, use a trusted workstation and the adm
 | [ADR-005 — REST API Design and Error Handling](docs/decisions/005-rest-api-design-and-error-handling.md) | HTTP contracts and integration tests |
 | [ADR-006 — Angular Client Architecture and Theming](docs/decisions/006-angular-client-architecture-and-theming.md) | Feature structure, UI state, development proxy and portfolio theme |
 | [ADR-007 — Local owner authentication](docs/decisions/007-owner-authentication.md) | Account creation, session expiry, and revocation |
+| [ADR-008 — MCP Server Architecture and Transport](docs/decisions/008-mcp-server-architecture-and-transport.md) | Remote MCP endpoint, shared use cases and access boundaries |
+| [ADR-009 — MCP Authentication and Authorization](docs/decisions/009-mcp-authentication-and-authorization.md) | OAuth 2.1 with PKCE planned. OpenIddict is subject to client and free hosting checks. |
+| [ADR-010 — Hosting Strategy and Infrastructure Constraints](docs/decisions/010-hosting-strategy-and-infrastructure-constraints.md) | Split hosting with GitHub Pages and one API deployment. Free hosting validation is pending. |
 | [Development Context](docs/development-context.md) | Current checkpoint and handoff |
 | [AGENTS.md](AGENTS.md) | Coding-agent collaboration instructions |
 | [Development Log](docs/development-log.md) | Significant development work, issues, and decisions |
-| [Roadmap](docs/roadmap.md) | Development phases, MVP scope, and completion criteria |
+| [Release plan](docs/release-plan.md) | Approved scope, milestones, versions and release gates |
+| [Implementation plan](docs/implementation-plan.md) | First hosting and SQL experiment, increments and verification |
+| [Roadmap](docs/roadmap.md) | Delivery progress, historical milestones and future backlog |
 
 ## Project status
 
 Foundry is an **early-stage personal project**, intended for private use and as a portfolio showcase. It is not a SaaS product and does not offer registration to external users.
 
-The [Roadmap](docs/roadmap.md) tracks the remaining MVP work, including hosted owner verification.
+Next is [M0.1 — Hosting and SQL feasibility](docs/implementation-plan.md#m01--hosting-and-sql-feasibility). Provider fitness and client compatibility remain unverified.
 
 ## License
 

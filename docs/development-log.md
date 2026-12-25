@@ -6,9 +6,9 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 
 ## Current status
 
-- **Phase:** GitHub Pages preparation for the standalone demo.
-- **Latest increment:** [GitHub Pages demo preparation](#2026-12-13--github-pages-demo-preparation), verified locally.
-- **Next goal:** Enable Pages and verify the first automatic deployment from `main` before linking the standalone demo from the portfolio. Hosted owner access follows the API deployment.
+- **Phase:** M0 technical feasibility preparation.
+- **Latest increment:** Approved v1.0 scope and documented the implementation sequence. The development checkpoint records live demo verification on 2026-12-22.
+- **Next goal:** M0.1 local hosting and SQL baseline.
 - **Reference:** [Roadmap](roadmap.md)
 
 ---
@@ -686,6 +686,253 @@ Architecture and theming decisions are recorded in [ADR-006](decisions/006-angul
 - Verified the counter beside the reset in the local demo on desktop and at 375 pixels. Combining type and status showed zero matches with the total preserved. Reset restored the full count.
 
 ---
+
+## 2026-12-24 — Agent workspace design checkpoint
+
+- Recorded [Contributor permissions and lifecycle rules](agent-workspace.md), including cancellation and direct completion of owner work.
+- Added section 7.2 covering persistent agents, independent sessions, exclusive and idempotent claims, session capacity and assignment history.
+- Approved section 7.3 covering four-hour leases, recommended hourly renewal, lazy expiration and optional checkpoints from the first assignment increment.
+- Approved section 7.4 covering draft PR submissions, manual change requests and cross-agent revisions. Updated lifecycle and lease recovery rules to keep pending revisions separate from ranked work.
+- Approved section 7.5 covering owner confirmation after merge, controlled reopening, restoration with zero eligible time and agent access disabled, and complete status history from the first lifecycle increment.
+- Approved section 7.6 covering analysis-only proposals, optional rating suggestions, manual duplicate decisions, structured rejection reasons and retention of original submissions and review history.
+- Accepted [ADR-008](decisions/008-mcp-server-architecture-and-transport.md) for a single HTTPS Streamable HTTP endpoint in Foundry.Api.
+- Accepted [ADR-009](decisions/009-mcp-authentication-and-authorization.md) for OAuth 2.1 Authorization Code with mandatory PKCE and server-side Contributor permissions.
+- Preferred integrated OpenIddict subject to client and free hosting compatibility. Documented the approved spike and its acceptance checks. Execution and adoption remain pending.
+- Approved explicit owner selection at OAuth consent, immutable grant-to-agent bindings, session ownership by connection and independent revocation in section 8.2.3.
+- Approved 15-minute reference access tokens, rotating reference refresh tokens with 30 days of inactivity and a 180-day authorization cap (8.2.4). Added boundary, storage and retry checks to the pending spike.
+- Approved connection-specific scopes, consent presets and SelectedProjects by default. Owners can edit selected projects without renewed consent. Changes take effect immediately and retain history.
+- Approved immediate assignment recovery, permanent revocation on agent disablement, access event history and reversible Emergency Stop from the first agent access increment. Updated revision transitions to cover revocation.
+- Approved separate credential policies, indistinguishable hidden and missing resources, filtered rankings and mandatory isolation test scenarios (8.2.7). Implementation and execution remain pending.
+- Approved agent validation, computed status precedence and archive and restore rules (8.3.1). Only archived agents with no prior authorization or operational activity qualify for deletion.
+- Approved explicit sessions for workspace reads and writes, immutable optional descriptions, meaningful activity tracking and idempotent closure without active work (8.3.2). No separate absolute session deadline applies.
+- Approved confidential, non-recoverable session handles tied to one OAuth authorization (8.3.3). Added client context checks to the pending spike.
+- Approved 12-hour lazy session expiration, chronological recovery and a dedicated lookup for interrupted work (8.3.4). Recovery requires a new claim and leaves ranking v1.0 unchanged.
+- Approved the [21-tool MCP catalog](mcp-tools.md), including get_workspace_overview and an optional explanation for voluntary releases. Wire contracts and implementation remain pending.
+- Approved [common MCP conventions](mcp-tools.md#851-common-contract-conventions) for schemas, identifiers, validation, structured results and time (8.5.1). Individual schemas and client compatibility checks remain pending.
+- Approved [MCP query rules](mcp-tools.md#852-pagination-filtering-and-search) (8.5.2), including live cursors, ten-minute ranking snapshots, filters, text search and five-item previews. Snapshot storage remains open.
+- Approved [tool-specific response detail](mcp-tools.md#853-response-detail-and-context-efficiency) (8.5.3), including description excerpts, uncapped ranking indicators and paginated history with category filters.
+- Approved the [MCP error catalog](mcp-errors.md) (8.5.4), structured failures, isolation, diagnostics and bounded recovery guidance. Individual tool mappings remain pending.
+- Approved [MCP write replay and retry policies](mcp-tools.md#855-idempotency-and-retry-policies) (8.5.5), including seven-day protection, one-time handle delivery, bounded retries and four additional error codes. Persistence and client verification remain pending.
+- Approved MCP compatibility rules, deprecation, controlled maintenance and reference contract checks (8.5.6). Started the [contract changelog](mcp-contract-changelog.md) with an unreleased 1.0.0 draft. No server or compatibility suite has been implemented.
+- Approved [get_agent_identity](mcp/identity-and-session.md) including input and output schemas, six capabilities, maintenance timing and 14 acceptance criteria. These are design targets. No tool implementation was tested.
+- Approved [start_agent_session](mcp/identity-and-session.md#02-start_agent_session), 22 acceptance criteria, structured-only handle delivery pending client verification and MAINTENANCE_MODE_ACTIVE.
+- Recorded approved session lookup behavior and drafted closure, project discovery and work item search. Aligned the closure conflict with SESSION_HAS_ACTIVE_ASSIGNMENT in the error catalog. Test-Json validated request and result examples for Tools 01–07 and selected boundary cases. Checked document links and tool anchors. Runtime verification remains pending.
+- Drafted [item detail and history](mcp/work-item-discovery.md#08-get_work_item), [work selection](mcp/work-selection.md) and [claim and assignment lookup](mcp/assignment-management.md). Kept inheritance separate from the six scoring components. Test-Json validated all 14 request and response examples plus variants for cursors, history, expired claim replay and read-only assignment access. Checked links and tool anchors. The 193 acceptance criteria remain design targets pending implementation.
+- Drafted [assignment writes](mcp/assignment-management.md#15-renew_assignment), [submission and proposal](mcp/submission-and-proposal.md) and [workspace overview](mcp/workspace-overview.md). At this checkpoint Tools 01–03 were approved and 04–21 awaited review. Test-Json validated all 21 request and response examples plus variants including missing write IDs, empty checkpoints, malformed delivery data and the five-item preview limit. Verified catalog links, tool anchors and git diff --check. The 285 acceptance criteria remain design targets pending implementation and client tests.
+- Approved Tools 01–21 after review. Added mutually exclusive success and error schemas, authorization precedence, mandatory client checks, versioned requirements, capacity, assignment relationships and conditional invariants. Standardized RESOURCE_NOT_FOUND in ADR-009. WORK_ITEM_REQUIREMENTS_CHANGED brings the catalog to 38 codes.
+- Test-Json validated all 21 input and success examples, the structured error shape on all 21 outputs, rejection of mixed payloads, and conditional variants. Checked identical error definitions, catalog enum coverage, links, anchors and git diff --check. These checks cover documents only. Implementation, behavioral tests and client verification remain pending.
+- Approved [four instruction sources](mcp-agent-instructions.md) and static, versioned server guidance. Added supplemental owner preferences to Phase 4. Server implementation remains pending.
+- Approved [session initialization](mcp-agent-instructions.md#863-session-initialization) including English operating instructions and parallel context guidance. Agent-wide enforcement was deferred to 8.7.
+- Approved [shared assignment capacity](agent-workspace.md#873-agent-wide-assignment-capacity) ahead of the remaining limits. Updated Tools 03, 13, 18 and 21 and added AGENT_CAPACITY_REACHED as the 39th error. Server enforcement and race tests remain pending.
+- Approved contextual selection, optional immutable selectionRationale for Tools 13 and 18, and ordinary agent claim rank, score and algorithm version. Added six acceptance criteria. Atomic capture and performance checks remain pending.
+- Documented [ranking v1.0](ranking-algorithm.md) and reference cases from the earlier standalone simulation. No production ranking code or MCP endpoint has been added.
+- Reviewed documentation links and Git changes. Application builds and tests were outside this documentation update.
+
+## 2026-12-25 — Development workflow and operational impediments
+
+- Approved proportionate technical autonomy, optional planning checkpoints, self-review and risk-based verification. Mandatory checks remain required.
+- Extended Tools 08, 09 and 17 for advisory release reports and owner-only resolution. Added independent agent review to the future backlog. Implementation and runtime tests remain pending.
+- Validated all 21 request and response examples with Test-Json, including additional variants for optional reports and resolution history. Checked links and git diff --check. The 300 tool acceptance criteria remain implementation targets.
+
+## 2026-12-25 — Lease and checkpoint management
+
+- Approved time and event checks, a 15-minute safety margin and hourly checkpoint assessment. Deferred monitoring of repeated renewals to 8.7.
+- Specified optional codeAvailability on Tool 16 and nullable checkpoint output on Tools 08 and 09. Runtime persistence and replay checks remain pending.
+
+## 2026-12-25 — GitHub and pull request workflow
+
+- Approved one branch per work item with purpose-based prefixes, milestone pushes, draft PRs at delivery and reuse for revisions.
+- Documented external permissions, owner control and recovery after uncertain publication. No runtime or MCP contract changes.
+
+## 2026-12-25 — Error handling and recovery
+
+- Approved bounded local continuation during outages, reconciliation of uncertain effects, three unsuccessful corrective attempts without progress, simple conflict resolution and loop prevention.
+- Kept the existing MCP retry rules and assignment deadlines. No runtime or contract changes.
+
+## 2026-12-25 — Communication and owner interaction
+
+- Approved event-based communication, three decision levels, bounded interactive waiting, durable decision sources, reporting and confidentiality rules.
+- Added the Owner Notification Center and Owner Decisions Registry to the Phase 4 backlog. No runtime or MCP contract changes.
+
+## 2026-12-25 — Session completion and handoff
+
+- Completed the agent instruction design with an advisory shutdown buffer, partial work preservation, checkpoint-based handoff, explicit session closure and descriptive outcomes.
+- Retained optional checkpoints, existing session end reasons and the 21 MCP tool contracts. Implementation remains pending.
+
+## 2026-12-25 — Operational limits and abuse prevention
+
+- Approved layered enforcement, shared AgentId budgets, configuration boundaries, bounded cleanup capacity and owner review of behavioral anomalies.
+- Grouped the previously approved assignment capacity under 8.7.3. Concurrent session limits remain open. No runtime or MCP contract changes.
+
+## 2026-12-25 — Concurrent session limits
+
+- Approved five sessions by default, owner settings from 1 to 20 subject to assignment capacity, cross-grant enforcement, strict recovery and confirmed owner interruption of busy sessions.
+- Updated Tool 02 and its acceptance criteria, the error catalog and the draft changelog. Runtime enforcement and concurrency tests remain pending.
+
+## 2026-12-25 — Assignment duration and renewal limits
+
+- Superseded unrestricted early renewal with a 15-minute interval and a 24-hour lifetime. Included private owner extensions up to 72 hours total, extension history, monitoring and absolute expiry recovery in the initial design.
+- Revised draft lease schemas, examples, errors, history and agent guidance. Runtime timing, persistence and concurrency tests remain pending.
+
+## 2026-12-25 — Work item hoarding and claim abuse
+
+- Approved differentiated waits, rolling acquisition quotas, cumulative occupancy, independent revision budgets and filtered selections. Initial lifetime and lease can now be shorter than 24 and four hours respectively.
+- Updated the draft MCP contracts and agent guidance. Runtime timing, storage and concurrency verification remain pending.
+
+## 2026-12-25 — MCP rate limiting
+
+- Approved weighted agent and workspace token buckets, concurrent execution limits, isolated cleanup capacity and retry guidance.
+- Kept behavioral enforcement persistent. In-memory technical budgets depend on the hosting spike. Benchmarks and runtime checks remain pending.
+
+## 2026-12-25 — Work item proposal limits
+
+- Approved rolling agent quotas, four pending limits, owner settings, proposal quality guidance and informational metrics.
+- Updated Tool 20, errors and replay checks. Persistence, quota retention on project deletion and runtime concurrency checks remain pending.
+
+## 2026-12-25 — Resource consumption limits
+
+- Approved field and transport budgets, adaptive pages, 50 direct prerequisites, snapshot and checkpoint limits, execution deadlines and retention boundaries.
+- Updated draft schemas, errors and agent guidance. Data inspection, runtime enforcement and hosting verification remain pending.
+
+## 2026-12-25 — Anomaly detection and owner visibility
+
+- Included operational monitoring in the first agent-enabled release. Approved seven rule categories, four severities, alert lifecycle and deduplication, event-driven and lazy evaluation, three owner views, metrics and retention rules.
+- Preserved the 21 MCP contracts and deferred the unified notification center. Private APIs, UI, persistence and runtime verification remain pending.
+
+## 2026-12-25 — Enforcement actions and recovery
+
+- Completed the operational limits design with two agent suspension modes, impact confirmation, administrative history and alert integration.
+- Updated ADR-009 and draft MCP behavior. Implementation, concurrency checks and real client verification remain pending.
+
+## 2026-12-25 — MCP client compatibility strategy
+
+- Approved five functional levels, independent verification status, six gates, three real-client milestones and isolated testing for Dot, Muse and Codex.
+- Added the [compatibility reference](mcp-client-compatibility.md) with preliminary source findings. No client test or hosting spike has run.
+
+## 2026-12-25 — Target clients and capability matrix
+
+- Approved local Codex Desktop as the technical reference, Dot as the autonomy target and Muse as a non-blocking interoperability target. Include a controlled test client and start with existing subscriptions.
+- The zero incremental cost target and runtime compatibility remain unverified.
+
+## 2026-12-25 — MCP protocol and OAuth compatibility
+
+- Approved modern and conditional legacy targets, stateless JSON-first transport, SDK evaluation, OAuth discovery, resource binding, S256, registration priorities and client profiles.
+- Documented 15 transport and 25 OAuth scenarios. The spike has not run. Package versions, client interoperability and OpenIddict adoption remain unverified.
+
+## 2026-12-25 — Confidential MCP session binding
+
+- Approved [8.8.5](mcp-client-compatibility.md#885-session-handle-confidentiality-and-context-isolation) and 25 scenarios. Prefer private client injection and require evidence of conversation isolation.
+- The spike now includes 65 planned scenarios. No client tests were run. Final schema placement remains open.
+
+## 2026-12-25 — MCP tool compatibility and autonomy
+
+- Approved [tool compatibility](mcp-client-compatibility.md#886-tool-discovery-and-contract-compatibility) and [autonomous execution](mcp-client-compatibility.md#887-tool-confirmation-and-autonomous-execution) plans, including 20 TC and 20 AC scenarios.
+- Defined provisional annotations, per-mode confirmation profiles and L4 evidence. All 105 scenarios remain unexecuted.
+
+## 2026-12-25 — Repository delivery and recovery
+
+- Approved [GitHub delivery](mcp-client-compatibility.md#888-repository-and-github-integration-compatibility) and [recovery](mcp-client-compatibility.md#889-reliability-recovery-and-long-running-execution) checks, including 20 GH and 25 RR scenarios. All 150 scenarios remain unexecuted.
+- Added read-only GitHub integration and capability-aware work selection to the future backlog. No test repository was created.
+
+## 2026-12-25 — MCP validation planning completed
+
+- Approved six waves, seven initial tools, risk-based repetitions, release and revalidation rules and cost controls.
+- Created the [validation structure](validation/README.md), indexed 150 scenarios and initialized the matrix without results. Per-scenario priorities and wave assignments are planning defaults. No spike or deployment was performed.
+
+## 2026-12-25 — Hosting strategy
+
+- Accepted [ADR-010](decisions/010-hosting-strategy-and-infrastructure-constraints.md) covering split hosting, restart safety, request-driven processing, cost controls and exit criteria. No private deployment or provider test was performed.
+
+## 2026-12-25 — Environment isolation and hosting capacity
+
+- Recorded [hosting validation](hosting-validation.md) rules and indexed HV-01 through HV-30 with provisional wave and priority assignments. All 180 scenarios remain planned.
+- Added the simulated agent workflow to the future demo backlog. No deployment, provisioning or load testing occurred.
+
+## 2026-12-25 — Network and storage policies
+
+- Approved [network](agent-workspace.md#894-domains-https-and-network-configuration) and [retention](agent-workspace.md#895-database-hosting-capacity-and-retention) rules, including dedicated OAuth pages, maintenance, deletion safeguards and capacity controls. Updated the draft MCP error catalog. No runtime changes.
+
+## 2026-12-25 — Secrets and Data Protection
+
+- Approved [key management](agent-workspace.md#896-secrets-key-management-and-data-protection), protected SQL key ring, independent certificates, rotation, incident handling, backups and Owner visibility.
+- Indexed KM-01 through KM-20 with provisional priorities and waves. All 200 checks remain planned. No credentials were generated or dependencies installed.
+
+## 2026-12-25 — Delivery planning
+
+- Recorded [CI/CD and release controls](deployment-strategy.md). Reopened merge method and linear history for discussion. Indexed 25 deployment scenarios with provisional waves and priorities. No workflow changes or deployments.
+
+## 2026-12-25 — Foundry merge policy
+
+- Disabled squash and rebase merging in GitHub repository settings. Reloaded and verified that only merge commits remain enabled. No branch protection changes, merges or deployments.
+
+## 2026-12-25 — Database operations and recovery
+
+- Created [operations runbooks](operations/README.md), indexed DR-01 through DR-30 with provisional priorities and waves and updated draft Tool 09. Added future backup automation to the roadmap.
+- All 255 scenarios remain planned. No migrations, backup, restore or infrastructure changes were executed.
+
+## 2026-12-25 — Monitoring and maintenance design
+
+- Added [operations monitoring](operations/monitoring.md), a private-use incident template and five future roadmap items. Indexed OM-01 through OM-30 with provisional priorities and waves.
+- All 285 scenarios remain planned. No runtime, monitoring service or automation changes.
+
+## 2026-12-25 — Infrastructure design complete
+
+- Extended ADR-010 and documented [infrastructure qualification](validation/infrastructure-matrix.md), costs, dependencies and migration. Added future Workspace Export. Existing 285 scenarios retained.
+- Began Phase 9 with static contract checks and cross-document review. No real hosting or client qualification, purchase, migration or release.
+
+## 2026-12-25 — Design review method
+
+- Approved the [Phase 9 review method](design-review.md) and registered REV-001 through REV-006 as Open. No changes to approved product scope or runtime contracts.
+
+## 2026-12-25 — Product vision and scope review
+
+- Recorded REV-007 through REV-009 and [approved product boundaries](design-review.md#92-product-vision-and-scope-consistency). Added Owner ranking with Agent Eligible filtering and separate aging to the design. Runtime behavior is unchanged.
+
+## 2026-12-25 — Domain integrity review (9.3.1–9.3.6)
+
+Recorded [15 lifecycle and 10 eligibility invariants](design-review.md#93-domain-model-and-data-integrity), filtered assignment uniqueness, atomic history, timestamp semantics and migration defaults. Static inspection confirmed the three existing numeric states and integer storage. The Owner confirmed test-only data. No database changes, migrations or application tests were performed.
+
+## 2026-12-25 — Domain review completion (9.3.7–9.3.10)
+
+Approved graph integrity, dependency history, restricted deletion, archive recovery, aggregate boundaries, atomic operations, rowversion and TimeProvider. Recorded REV-012 through REV-017 in the [review](design-review.md). Added full field history to the backlog. Design only. Runtime verification remains pending.
+
+## 2026-12-25 — Ranking review (9.4.1–9.4.3)
+
+Retained configuration C and accepted starvation. Added Neglected Work Items to the backlog. Documented both ranking modes, tick accumulation, full UTC evaluation precision and fifteen additional invariants. Updated unpublished MCP contracts. No runtime changes.
+
+## 2026-12-25 — Inheritance and unblocking impact (9.4.4–9.4.5)
+
+Recorded RANK-INV-11 through RANK-INV-22, dependency examples, recursive explanation through existing MCP tools and the initial warning for transitive shortcuts. Added Dependency Graph Visualization to the backlog. No runtime changes.
+
+## 2026-12-25 — Ranking order and visibility (9.4.6–9.4.7)
+
+Approved RANK-INV-23–34, six-decimal impact ties, authorization-relative ranks and snapshot invalidation on either visibility change. Updated Tool 08 with rankingExclusionReasons and clarified its acceptance criterion. No application changes.
+
+## 2026-12-25 — Ranking review completion
+
+Recorded REV-020–022, forty ranking invariants in total, preliminary P95 targets and [46 reference cases](ranking/README.md). Standalone arithmetic checks caught a 30-day interval recorded as 20 days and the fixture was corrected. Production engine, SQL and hosted benchmarks remain pending.
+
+## 2026-12-25 — Workflow and concurrency (9.5)
+
+Recorded REV-023–028 and [30 planned scenarios](validation/workflow-concurrency.md). Updated draft Tools 13–19 for requirements drift and delivery checks. All 41 draft examples passed schema validation. No runtime races or external deliveries executed.
+
+## 2026-12-25 — Contracts and security (9.6–9.7)
+
+Separated permissions and availability, clarified modes and effective expiry, and documented confidential binding, untrusted content and revocation. Added [30 planned scenarios](validation/security-authorization.md) and a [GitHub checklist](validation/github-access-checklist.md). No client, repository permission or deployment verification performed.
+
+## 2026-12-25 — Infrastructure and complexity review
+
+Confirmed ADR-010, the future origin settings migration, eight ordered spikes, P95 interpretation, HV-06R and [First Agent Delivery](design-review.md#first-agent-delivery). Added REV-033–035. Current API configuration is unchanged. No hosting or delivery tests were executed.
+
+## 2026-12-25 — Phase 9 closeout
+
+Approved the [final assessment](design-review.md#910-final-design-assessment), design freeze and supervised Foundry Dogfooding after First Agent Delivery. Of 35 findings, 33 have approved resolutions, REV-003 remains open and REV-009 is deferred. Technical qualification and both delivery milestones remain pending.
+
+## 2026-12-25 — Release scope, documentation and implementation planning
+
+- Phase 10 approved [M0–M9](release-plan.md), progressive version targets, three supervised Foundry deliveries at M6 and L3 as the release minimum. Dates await the spikes.
+- Phase 11 separated historical MVP scope from the agent release in README, roadmap, AGENTS.md and development context. Closed REV-009 through document comparison.
+- Phase 12 documented [M0.1 and subsequent increments](implementation-plan.md). Inspected Foundry.Api and FoundryWebApplicationFactory for the local test boundary. No hosting probe, build, database operation, deployment or application change in this documentation increment.
 
 ## Template for future sessions
 

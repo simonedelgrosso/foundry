@@ -1,10 +1,14 @@
 # Foundry — Development Context
 
-**Checkpoint:** 2026-12-22
+**Checkpoint:** 2026-12-25
 
 **Milestone:** The project lifecycle, project-scoped task and bug management, owner authentication, and the interactive browser demo are implemented. The original demo was merged in [PR #12](https://github.com/simonedelgrosso/foundry/pull/12). The standalone demo is published on GitHub Pages under `/foundry/` and linked from the English and Italian portfolio pages; it was verified live on 2026-12-22 (loads, shows the three demo projects, no owner sign-in). The [Pages workflow](../.github/workflows/pages.yml) deploys automatically on pushes to `main`. Recent merges through PR #18 (2026-12-20) were UI polish: theme toggle, filter borders, required-field indicators, work item type filter and result count.
 
-**Next step:** Choose the next milestone: hosted owner access (deploy the MonsterASP.NET API with hosted SQL Server, configure CORS/secrets, verify hosted owner sign-in) or Phase 2 data migration (prototype export, versioned JSON import, trial migration, backup/restore).
+**Next step:** Begin [M0.1 — Hosting and SQL feasibility](implementation-plan.md#m01--hosting-and-sql-feasibility) with local baseline verification. No spike has run. The [release plan](release-plan.md) defines approved scope. Phase 9 closed under a [design freeze](design-review.md#design-freeze). REV-003 remains open pending confidential client binding. Hosting, OAuth and real client support require evidence.
+
+- Preserve the existing Owner workflow and isolated demo. The API still reads Client:Origin until the planned endpoint migration.
+- Use [infrastructure qualification](validation/infrastructure-matrix.md), [client qualification](mcp-client-compatibility.md), [security](validation/security-authorization.md) and [concurrency](validation/workflow-concurrency.md) for evidence.
+- Use [agent workspace rules](agent-workspace.md), [ranking vectors](ranking/README.md) and [MCP contracts](mcp-tools.md) as design references. M5 uses a dedicated test repository. M6 requires three supervised changes to Foundry itself.
 
 ## Purpose of this document
 
@@ -12,7 +16,7 @@ This is a handoff checkpoint for continuing Foundry development in a new convers
 
 ## 1. Project overview
 
-Foundry is a personal full-stack application for managing software projects, ideas, backlog items, bugs, notes, roadmaps and technical decisions. It originated from a prototype called Officina Progetti.
+Foundry is evolving into a development workspace for AI agents. It originated from Officina Progetti. The implementation sections below describe the current owner workspace.
 
 Goals:
 - Build a genuinely useful tool for managing personal software projects.
@@ -436,6 +440,6 @@ The developer has professional experience with .NET and Angular and wants to und
 
 Suggested opening message:
 
-> Read `AGENTS.md`, this development context, the roadmap, the development log and the relevant ADRs. Inspect Git status and the current Projects feature in `src/Foundry.Client`. Use the development log for recorded verification results. Agree on the next project increment before implementation.
+> Read `AGENTS.md`, this development context, the roadmap, the development log and the relevant ADRs. Read the release plan and implementation plan for the current slice. Consult the agent workspace and ranking specifications as applicable. Inspect Git status and relevant implementation. Use the development log for recorded verification results. Agree on the next project increment before implementation.
 
 At the next meaningful milestone, update this checkpoint with confirmed implementation, verification results, decisions, open issues and the next concrete task. Keep it a reusable handoff rather than a transcript.
