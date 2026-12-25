@@ -44,9 +44,11 @@ The backend is organized into four .NET projects. The Angular client lives in th
 
 ```text
 foundry/
+├── .gitignore
 ├── AGENTS.md
 ├── coverage.runsettings
 ├── Foundry.slnx
+├── README.md
 ├── src/
 │   ├── Foundry.Domain/
 │   ├── Foundry.Application/
@@ -58,12 +60,23 @@ foundry/
 │   ├── Foundry.Application.Tests/
 │   └── Foundry.IntegrationTests/
 ├── docs/
-│   ├── decisions/
-│   │   └── ...                       # Architectural decision records
+│   ├── decisions/                   # Architecture decision records
+│   ├── mcp/                         # Individual tool contracts
+│   ├── operations/                  # Deployment and recovery runbooks
+│   ├── ranking/                     # Versioned reference cases
+│   ├── validation/                  # Scenarios and evidence
+│   ├── agent-workspace.md
+│   ├── design-review.md
 │   ├── development-context.md
 │   ├── development-log.md
+│   ├── implementation-plan.md
+│   ├── mcp-tools.md
+│   ├── ranking-algorithm.md
+│   ├── release-plan.md
 │   └── roadmap.md
 └── .github/
+    ├── workflows/
+    │   └── pages.yml
     └── pull-request-template.md
 ```
 
