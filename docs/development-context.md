@@ -10,7 +10,7 @@
 - Use [infrastructure qualification](validation/infrastructure-matrix.md), [client qualification](mcp-client-compatibility.md), [security](validation/security-authorization.md) and [concurrency](validation/workflow-concurrency.md) for evidence.
 - Use [agent workspace rules](agent-workspace.md), [ranking vectors](ranking/README.md) and [MCP contracts](mcp-tools.md) as design references. M5 uses a dedicated test repository. M6 requires three supervised changes to Foundry itself.
 
-**PR CI:** The [early PR workflow](implementation-plan.md#early-pull-request-ci) is implemented and locally verified on its dedicated branch. The first GitHub Actions run and required checks on `main` remain pending.
+**PR CI:** The [early PR workflow](implementation-plan.md#early-pull-request-ci) passed local verification and its first GitHub Actions run on the draft PR. Hosted failure reporting and required checks on `main` remain pending.
 
 ## Purpose of this document
 
