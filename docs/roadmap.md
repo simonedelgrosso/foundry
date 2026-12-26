@@ -10,7 +10,7 @@ Foundry is evolving into a development workspace for AI agents. The owner sets r
 
 ### Current priority — M0 technical feasibility
 
-The [release plan](release-plan.md) defines v1.0 commitments. The [M0.1 hosted API and SQL proof](validation/runs/2026-12-26-monsterasp-m01-001.md) passed for synthetic validation on MonsterASP.NET Free, including project and Owner session continuity across an IIS recycle. Data Protection key-ring persistence and wider provider qualification remain open. The published Free terms exclude production workloads. [M0.2 transport feasibility](implementation-plan.md#remaining-feasibility-increments) follows M0.1 integration.
+The [release plan](release-plan.md) defines v1.0 commitments. The [M0.1 hosted API and SQL proof](validation/runs/2026-12-26-monsterasp-m01-001.md) passed for synthetic validation on MonsterASP.NET Free, including project and Owner session continuity across an IIS recycle. Data Protection key-ring persistence and wider provider qualification remain open. The published Free terms exclude production workloads. The M0.2 [local](validation/runs/2026-12-26-inspector-m02-001.md) and [hosted](validation/runs/2026-12-26-monsterasp-m02-001.md) Inspector controls passed. Axo reported successful [interactive](validation/runs/2026-12-26-axo-m02-001.md) and [scheduled](validation/runs/2026-12-26-axo-m02-003.md) probes. [M0.2 is complete](validation/runs/2026-12-26-monsterasp-m02-002.md). The probe is disabled, temporary access is revoked and the Owner confirmed that the job has no future runs.
 
 | Delivery | Milestones | Status |
 | --- | --- | --- |
@@ -130,7 +130,8 @@ The checkboxes distinguish approved design from delivered software. The existing
 - [ ] Start [Foundry Dogfooding](design-review.md#foundry-dogfooding) after First Agent Delivery. Use supervised, bounded changes on the real repository and keep the stable instance isolated.
 - [x] Phase 11 — Consolidate product terminology, repository instructions and handoff.
 - [x] Phase 12 — Document the [implementation sequence and first spike](implementation-plan.md).
-- [ ] M0.1 — Verify hosting and SQL feasibility, starting with the local baseline.
+- [x] M0.1 — Verify the local baseline and hosted API and SQL feasibility for synthetic validation.
+- [x] M0.2 — Complete the [transport feasibility experiment](validation/runs/2026-12-26-monsterasp-m02-002.md) and verify revocation of temporary access.
 - [ ] Introduce [backend and frontend PR CI](implementation-plan.md#early-pull-request-ci) during M0 before agent delivery. Keep demo publication separate.
 - [x] Define informational thresholds for repeated renewals (8.7.4). Owner visibility is defined in 8.7.9.
 - [x] Define [agent-wide assignment capacity](agent-workspace.md#873-agent-wide-assignment-capacity) across sessions and grants (8.7.3). Default to one active assignment per agent.

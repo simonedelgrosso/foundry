@@ -5,7 +5,7 @@ Keep provider evidence separate from [client levels](compatibility-matrix.md). R
 | Gate | Mandatory evidence | Relevant groups | MonsterASP.NET Free |
 | --- | --- | --- | --- |
 | I1 Hosting | Runtime, deployment, SQL, external configuration, persistence, restart, essential diagnostics | HV, DV | Inconclusive (M0.1 hosted deployment, authenticated SQL and IIS recycle observed) |
-| I2 Network | Actual remote HTTPS, REST, CORS, MCP, JSON, discovery, OAuth PKCE, headers and size limits. SSE if required | HV, TR, AU | Inconclusive (HTTPS and authenticated and anonymous REST checks observed) |
+| I2 Network | Actual remote HTTPS, REST, CORS, MCP, JSON, discovery, OAuth PKCE, headers and size limits. SSE if required | HV, TR, AU | Inconclusive (HTTPS, REST and the [M0.2 Streamable HTTP probe](runs/2026-12-26-monsterasp-m02-002.md) were observed. OAuth PKCE and wider network checks remain open.) |
 | I3 Security | Protected secrets and ring, separation, isolation, revocation, redaction, rotation, recovery and safe startup failure | KM, AU, SB, OM | NotEvaluated |
 | I4 Persistence | Fresh install and upgrade, migrations, integrity, concurrency, leases, history, idempotency, marker, restart and controls | DR, RR, TC, HV | Inconclusive (initial migrations, marker and project and session persistence after IIS recycle observed) |
 | I5 Capacity | [Hosting budgets](../hosting-validation.md#capacity-and-performance-targets), database growth, three agents targeted, five preferred, reliable deadlines under load | HV, OM, RR | NotEvaluated |

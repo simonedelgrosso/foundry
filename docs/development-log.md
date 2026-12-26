@@ -7,8 +7,10 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 ## Current status
 
 - **Phase:** M0 technical feasibility.
-- **Latest increment:** M0.1 hosted API and SQL proof, including authenticated persistence through an IIS recycle.
-- **Next goal:** Verify the M0.1 pull request on the integrated CI workflow, then plan M0.2 transport feasibility.
+- **Latest increment:** M0.2 is complete. The [hosted Inspector control](validation/runs/2026-12-26-monsterasp-m02-001.md) passed over HTTPS through IIS after the local control.
+- **Axo evidence:** Axo reported successful invocations [interactively](validation/runs/2026-12-26-axo-m02-001.md), [in a delegated background session](validation/runs/2026-12-26-axo-m02-002.md) and [in the scheduled job](validation/runs/2026-12-26-axo-m02-003.md). [Foundry-side cleanup](validation/runs/2026-12-26-monsterasp-m02-002.md) passed.
+- **Closure:** The Owner confirmed that the job has no future runs. The revoked credential remains saved in the Axo connector. Foundry verified that it no longer grants access.
+- **Next goal:** Evaluate pilot authentication in [M0.3](decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate).
 - **Reference:** [Roadmap](roadmap.md)
 
 ---

@@ -478,6 +478,25 @@ Assess subscription, MCP hosting, authorization server licensing and maintenance
 
 ## Pilot connectivity
 
-In M0.2 test the same isolated Foundry endpoint with a control client, Axo interactively and Axo in a scheduled background job. Record each mode separately with UTC time, connector path, HTTP status, failure stage, sanitized correlation ID and matching server observation where available. Distinguish network reachability, authentication challenge, MCP initialization, tool discovery and a synthetic read. Keep protected operations authenticated. Repeat after M0.3 when required.
+M0.2 transport evidence is available for [Inspector through IIS](validation/runs/2026-12-26-monsterasp-m02-001.md), [Axo interactive](validation/runs/2026-12-26-axo-m02-001.md), [Axo delegated background](validation/runs/2026-12-26-axo-m02-002.md) and [Axo scheduled](validation/runs/2026-12-26-axo-m02-003.md). The Axo outcomes are client-reported. The [closure record](validation/runs/2026-12-26-monsterasp-m02-002.md) records revocation and cleanup.
+
+In [M0.2](implementation-plan.md#m02--mcp-transport-feasibility), follow the [approved verification sequence](implementation-plan.md#approved-verification-sequence). After Inspector passes locally and then through IIS on the authorized deployment, test the same hosted HTTPS endpoint with Axo interactively and in a scheduled background job. Require authentication on `/mcp` from the first request. Use the ephemeral validation credential for Inspector. Record each mode separately with UTC time, connector path, HTTP status, failure stage, sanitized correlation ID and matching server observation where available.
+
+| Stage | Evidence to record |
+| --- | --- |
+| Connector registration | The client accepts the endpoint configuration or reports the reason it cannot register it. |
+| HTTPS reachability | A response can be attributed to the validation endpoint, with a matching server observation where available. |
+| Authentication | Record the challenge or successful authentication. An attributable `401` establishes reachability. If Axo cannot authenticate securely, repeat the protected checks after M0.3. |
+| Protocol bootstrap | Record the observed method and protocol revision after successful authentication. |
+| Tool discovery | The client lists exactly one tool, `get_transport_probe`, with no arguments. |
+| Tool invocation | The client invokes `get_transport_probe` with no arguments and receives `{"status":"ok"}`. |
 
 A reported background 403 from api.github.com is a separate observation. Test GitHub connector operations independently. Never infer Foundry reachability or Git push access from an HTTP success. If background execution fails, leave scheduled work unqualified and document the constraint before the [interactive pilot](implementation-plan.md#m06--first-agent-pilot).
+
+### Axo run instructions
+
+Use the same hosted connector URL and the instructions below for one interactive attempt and one scheduled job with a single execution, as specified in the [approved plan](implementation-plan.md#approved-axo-runs). If one execution cannot be arranged, record that scheduling limitation. Record whether the scheduled job had access to the configured connector and whether the server observed a request during that run.
+
+> Using the configured Foundry MCP connector, list the available tools and call `get_transport_probe` with no arguments. Report the returned value or the stage and error that blocked the attempt. Use the connector for the probe and omit credentials and raw headers from the report.
+
+Use the Axo report to locate relevant observations. Confirm reachability and invocation with matching sanitized server evidence where available. If a mode is unavailable or cannot load the connector, record the observed limitation for that mode. Keep the two outcomes independent.

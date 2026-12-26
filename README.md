@@ -282,7 +282,7 @@ For hosted owner provisioning or recovery, use a trusted workstation and the adm
 
 Foundry is an **early-stage personal project**, intended for private use and as a portfolio showcase. It is not a SaaS product and does not offer registration to external users.
 
-Next is [M0.1 — Hosting and SQL feasibility](docs/implementation-plan.md#m01--hosting-and-sql-feasibility). Provider fitness and client compatibility remain unverified.
+The [M0.2 Inspector control](docs/validation/runs/2026-12-26-monsterasp-m02-001.md) passed locally and over HTTPS through IIS. Axo reported successful interactive and scheduled probes. [M0.2 is complete](docs/validation/runs/2026-12-26-monsterasp-m02-002.md). M0.3 will evaluate pilot authentication. Provider and MCP client qualification remain open.
 
 ## License
 
