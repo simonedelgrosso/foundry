@@ -8,7 +8,7 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 
 - **Phase:** M0 technical feasibility.
 - **Latest increment:** M0.1 hosted API and SQL proof, including authenticated persistence through an IIS recycle.
-- **Next goal:** Plan early PR CI, then M0.2 transport feasibility.
+- **Next goal:** Verify the M0.1 pull request on the integrated CI workflow, then plan M0.2 transport feasibility.
 - **Reference:** [Roadmap](roadmap.md)
 
 ---
@@ -976,6 +976,14 @@ Added the [M0.6 experiment](implementation-plan.md#m06--first-agent-pilot), sepa
 - The Owner deployed the reviewed ZIP to MonsterASP.NET Free. Correcting a mistyped marker environment variable name and replacing the SQL password placeholder allowed validation startup to finish.
 - Verified TLS, HTTP-to-HTTPS redirection and a 401 Bearer challenge without credentials. A synthetic unexpected host received 404. The SQL marker check passed before startup completed. [Hosted run](validation/runs/2026-12-26-monsterasp-m01-001.md)
 - The [authenticated follow-up](validation/runs/2026-12-26-monsterasp-m01-001.md#authenticated-persistence-after-iis-recycle) confirmed HTTP 200 for synthetic project ID 1 using the original Owner session before and after the IIS worker PID changed. Anonymous access returned 401 and logout returned 204. A separate anonymous HTTPS check confirmed 401 after the run. Data Protection key-ring persistence remains pending.
+
+## 2026-12-26 — Early pull request CI
+
+- Added the [PR workflow](../.github/workflows/ci.yml) on `ci/pull-request-checks`, based on `main` at `de3421b`. The workflow runs separate backend, Angular and Gitleaks checks. The Pages workflow is unchanged.
+- On Windows with SDK 10.0.405 and Linux Docker, restore with transitive audit and Release build succeeded. The three backend suites passed 185 tests. ReportGenerator combined one fresh Cobertura report per suite, with 95.5% line coverage and 78.2% branch coverage on this base. Restore and build reported the existing Identity advisories for version 10.0.15. The updates are on the separate M0.1 branch.
+- With Node 26.0.0 and npm 11.12.1, a clean `npm ci`, all 54 Angular tests and the production build succeeded. The built HTML used `/foundry/`. npm audit reported transitive advisories for `css-what` and `domutils`. No dependency versions changed for CI.
+- Actionlint 1.7.12 passed. Gitleaks 8.30.1 accepted a clean synthetic Git range and rejected a synthetic token with redacted output, even with a repository config and inline allow comment in that range. The Linux scanner archive matched the digest in CI.
+- The [first hosted run](https://github.com/simonedelgrosso/foundry/actions/runs/51960581024) passed all three jobs for draft [PR #22](https://github.com/simonedelgrosso/foundry/pull/22) at head `c8e7188`. GitHub Actions reported 185 backend and 54 Angular tests passing. The backend results ZIP was uploaded and downloaded successfully. Hosted failure reporting and required status checks remain pending.
 
 ## Template for future sessions
 

@@ -10,7 +10,7 @@ Foundry is evolving into a development workspace for AI agents. The owner sets r
 
 ### Current priority — M0 technical feasibility
 
-The [release plan](release-plan.md) defines v1.0 commitments. The [M0.1 hosted API and SQL proof](validation/runs/2026-12-26-monsterasp-m01-001.md) passed for synthetic validation on MonsterASP.NET Free, including project and Owner session continuity across an IIS recycle. Data Protection key-ring persistence and wider provider qualification remain open. The published Free terms exclude production workloads. [Early PR CI](implementation-plan.md#early-pull-request-ci) is the next planned increment, followed by M0.2 transport feasibility.
+The [release plan](release-plan.md) defines v1.0 commitments. The [M0.1 hosted API and SQL proof](validation/runs/2026-12-26-monsterasp-m01-001.md) passed for synthetic validation on MonsterASP.NET Free, including project and Owner session continuity across an IIS recycle. Data Protection key-ring persistence and wider provider qualification remain open. The published Free terms exclude production workloads. [M0.2 transport feasibility](implementation-plan.md#remaining-feasibility-increments) follows M0.1 integration.
 
 | Delivery | Milestones | Status |
 | --- | --- | --- |
@@ -19,6 +19,8 @@ The [release plan](release-plan.md) defines v1.0 commitments. The [M0.1 hosted A
 | Coordination | M3 reads and M4 assignments | Planned |
 | Delivery | M5 supervised draft and M6 three real Foundry changes | Planned |
 | Qualification | M7 safeguards, M8 all tools, M9 release evidence | Planned |
+
+The [early PR CI workflow](implementation-plan.md#early-pull-request-ci) is on `main` after passing local and hosted verification in [PR #22](https://github.com/simonedelgrosso/foundry/pull/22). Hosted failure reporting and required checks remain pending.
 
 ### Agent workspace decisions and delivery checklist
 
