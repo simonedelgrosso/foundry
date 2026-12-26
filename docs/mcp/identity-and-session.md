@@ -6,6 +6,8 @@ Use [agent-owned assignments](../decisions/011-agent-owned-assignments.md). Sess
 
 ## 01. get_agent_identity
 
+M0.6 only — If selected at the [M0.3 Authentication Compatibility Gate](../decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate), the ADR-009 PAT exception replaces OAuth authentication and identity lookup with the verified PAT grant. All authorization checks still apply.
+
 Approved design · Implementation and client verification pending
 
 > Returns your authenticated Foundry agent identity, effective permissions, project access mode, authorization expiration, workspace availability and contract versions. Use this tool to understand your capabilities before starting an operational session. No session ID is required. This tool does not create a session, claim work or renew an assignment.
@@ -270,6 +272,8 @@ Reject missing, invalid, expired or revoked credentials at authentication. Missi
 14. No secrets or owner-private data appear in either response representation.
 
 ## 02. start_agent_session
+
+M0.6 only — If selected at the [M0.3 Authentication Compatibility Gate](../decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate), the ADR-009 PAT exception replaces OAuth authentication and identity lookup with the verified PAT grant. All authorization checks still apply.
 
 Approved design · Implementation and client verification pending
 
@@ -928,6 +932,8 @@ Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use 
 23. A session ID alone confers no authority.
 
 ## 04. end_agent_session
+
+M0.6 only — If selected at the [M0.3 Authentication Compatibility Gate](../decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate), the ADR-009 PAT exception replaces OAuth authentication and identity lookup with the verified PAT grant. All authorization checks still apply.
 
 Approved design · Implementation pending
 

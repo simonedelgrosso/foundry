@@ -10,6 +10,8 @@ Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use 
 
 ## 19. submit_work_item
 
+M0.6 only — If selected at the [M0.3 Authentication Compatibility Gate](../decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate), the ADR-009 PAT exception replaces OAuth authentication and identity lookup with the verified PAT grant. All authorization checks still apply.
+
 > Submit an initial draft PR or a correction for owner review. Verify your assignment before publishing through GitHub. Provide the PR URL, delivered commit, summary and verification notes. Success ends your assignment and frees the session.
 
 Require foundry.work for Work or foundry.revise for Revision, derived from the stored assignment. Existing work can be submitted during draining before the effective deadline.

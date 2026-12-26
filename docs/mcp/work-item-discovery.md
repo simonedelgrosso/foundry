@@ -4,6 +4,8 @@ Approved design · Implementation pending
 
 ## 07. list_work_items
 
+M0.6 only — If selected at the [M0.3 Authentication Compatibility Gate](../decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate), the ADR-009 PAT exception replaces OAuth authentication and identity lookup with the verified PAT grant. All authorization checks still apply.
+
 > Search and filter work items in one accessible project or across all visible projects. Include proposals and past work when checking for duplicates. This read refreshes session activity without claiming work or extending a lease.
 
 Require valid OAuth access, an enabled Contributor, foundry.read and the session ID bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies).
@@ -230,6 +232,8 @@ Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use 
 16. Valid reads during draining preserve lease deadlines.
 
 ## 08. get_work_item
+
+M0.6 only — If selected at the [M0.3 Authentication Compatibility Gate](../decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate), the ADR-009 PAT exception replaces OAuth authentication and identity lookup with the verified PAT grant. All authorization checks still apply.
 
 Approved design · Implementation pending
 

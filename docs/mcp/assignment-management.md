@@ -24,6 +24,8 @@ Tools 13 and 18 return the version observed on acquisition or confirmation. Tool
 
 ## 13. claim_work_item
 
+M0.6 only — If selected at the [M0.3 Authentication Compatibility Gate](../decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate), the ADR-009 PAT exception replaces OAuth authentication and identity lookup with the verified PAT grant. All authorization checks still apply.
+
 > Claim one eligible ordinary work item for this session. Wait for confirmation before starting work. A successful claim starts a lease of up to four hours. Reuse the same request ID on retry. Claiming again does not renew the lease.
 
 Require foundry.work in addition to read. A ranking entry, position, snapshot or prior lookup is unnecessary. The only target is workItemId. Use the separate revision operation for owner change requests.
@@ -1057,6 +1059,8 @@ Use INVALID_ENUM_VALUE for unknown availability names, INVALID_INPUT for missing
 16. Replay a previous success at capacity. Preserve release and submission access. No exemption applies to handoff notes.
 
 ## 17. release_assignment
+
+M0.6 only — If selected at the [M0.3 Authentication Compatibility Gate](../decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate), the ADR-009 PAT exception replaces OAuth authentication and identity lookup with the verified PAT grant. All authorization checks still apply.
 
 On successful release, atomically clear the assignment and return the live session to Active (idle). A failed release or replay cannot clear another assignment.
 
