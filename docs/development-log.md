@@ -944,6 +944,14 @@ PowerShell Test-Json validated 43 examples against their schemas. All 20 legacy 
 
 Added the [M0.6 experiment](implementation-plan.md#m06--first-agent-pilot), separate interactive and background probes, connector-first publication, credential selection and pre-hosting checks. Clarified session availability, version reuse and cross-grant audit. Tool 22 remains planned for M6. Reviewed documentation and contract examples only. No deployment, secret scan, client trial or application change occurred.
 
+## 2026-12-26 — Early pull request CI
+
+- Added the [PR workflow](../.github/workflows/ci.yml) on `ci/pull-request-checks`, based on `main` at `de3421b`. The workflow runs separate backend, Angular and Gitleaks checks. The Pages workflow is unchanged.
+- On Windows with SDK 10.0.405 and Linux Docker, restore with transitive audit and Release build succeeded. The three backend suites passed 185 tests. ReportGenerator combined one fresh Cobertura report per suite, with 95.5% line coverage and 78.2% branch coverage on this base. Restore and build reported the existing Identity advisories for version 10.0.15. The updates are on the separate M0.1 branch.
+- With Node 26.0.0 and npm 11.12.1, a clean `npm ci`, all 54 Angular tests and the production build succeeded. The built HTML used `/foundry/`. npm audit reported transitive advisories for `css-what` and `domutils`. No dependency versions changed for CI.
+- Actionlint 1.7.12 passed. Gitleaks 8.30.1 accepted a clean synthetic Git range and rejected a synthetic token with redacted output, even with a repository config and inline allow comment in that range. The Linux scanner archive matched the digest in CI.
+- The [first hosted run](https://github.com/simonedelgrosso/foundry/actions/runs/51960581024) passed all three jobs for draft [PR #22](https://github.com/simonedelgrosso/foundry/pull/22) at head `c8e7188`. GitHub Actions reported 185 backend and 54 Angular tests passing. The backend results ZIP was uploaded and downloaded successfully. Hosted failure reporting and required status checks remain pending.
+
 ## Template for future sessions
 
 *Copy this section under a new date. Avoid recording changes that are already obvious from commits.*

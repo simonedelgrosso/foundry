@@ -14,7 +14,9 @@ Suggested branch `spike/hosting-sql-feasibility`. Determine whether the candidat
 
 ## Early pull request CI
 
-After the M0.1 local baseline, add a separate .github/workflows/ci.yml on pull requests before agent delivery. Keep pages.yml for main publication. Verify runner availability and costs first. Use least privilege without deployment credentials. Run independent backend (.NET 10 restore, build, Domain and Application tests, isolated SQL Server Testcontainers integration tests and coverage report) and frontend (pinned Node/npm, npm ci, Angular tests without watch and production build) jobs. Validate pass and failure reporting against the PR head. Record skipped local checks explicitly and inspect actual CI results before claiming verification. This workflow is planned.
+The [initial PR workflow](../.github/workflows/ci.yml) runs three independent jobs on standard Ubuntu 24.04 runners for pull requests targeting `main`. The backend job restores with transitive NuGet audit, builds in Release, runs the three test projects against their existing unit and isolated SQL Server fixtures, and aggregates fresh Cobertura coverage. The frontend job uses the pinned Node and npm versions, runs the Angular tests without watch, and checks the production build's `/foundry/` base path. The secret scan checks the PR commit range with pinned Gitleaks and redacted output.
+
+The workflow records both the PR head and the tested merge commit and uses read-only repository permissions. [Pages publication](../.github/workflows/pages.yml) remains a separate workflow. Local verification is recorded in the [development log](development-log.md#2026-12-26--early-pull-request-ci). Verify the first passing and failing GitHub Actions runs before requiring the checks on `main`.
 
 ## Remaining feasibility increments
 

@@ -1,6 +1,6 @@
 # Foundry delivery strategy
 
-Section 8.9.7 records planned continuous delivery. Only the [Pages workflow](../.github/workflows/pages.yml) exists today.
+Section 8.9.7 records planned continuous delivery. The [Pages workflow](../.github/workflows/pages.yml) handles publication. The [initial PR workflow](../.github/workflows/ci.yml) defines backend, frontend and secret checks. See the [development log](development-log.md#2026-12-26--early-pull-request-ci) for verification.
 
 ## Change control
 

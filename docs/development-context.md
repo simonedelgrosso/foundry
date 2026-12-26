@@ -10,6 +10,8 @@
 - Use [infrastructure qualification](validation/infrastructure-matrix.md), [client qualification](mcp-client-compatibility.md), [security](validation/security-authorization.md) and [concurrency](validation/workflow-concurrency.md) for evidence.
 - Use [agent workspace rules](agent-workspace.md), [ranking vectors](ranking/README.md) and [MCP contracts](mcp-tools.md) as design references. M5 uses a dedicated test repository. M6 requires three supervised changes to Foundry itself.
 
+**PR CI:** The [early PR workflow](implementation-plan.md#early-pull-request-ci) passed local verification and its first GitHub Actions run on the draft PR. Hosted failure reporting and required checks on `main` remain pending.
+
 ## Purpose of this document
 
 This is a handoff checkpoint for continuing Foundry development in a new conversation or with another AI assistant. It summarizes the current state, established decisions, working conventions and next steps. It is not a replacement for the source code, ADRs, roadmap or development log. If this document conflicts with the repository, inspect the current implementation and accepted ADRs before proceeding.
