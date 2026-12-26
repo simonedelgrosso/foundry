@@ -1,16 +1,18 @@
 # Foundry — Development Context
 
-**Checkpoint:** 2026-12-25
+**Checkpoint:** 2026-12-26
 
 **Milestone:** The project lifecycle, project-scoped task and bug management, owner authentication, and the interactive browser demo are implemented. The original demo was merged in [PR #12](https://github.com/simonedelgrosso/foundry/pull/12). The standalone demo is published on GitHub Pages under `/foundry/` and linked from the English and Italian portfolio pages; it was verified live on 2026-12-22 (loads, shows the three demo projects, no owner sign-in). The [Pages workflow](../.github/workflows/pages.yml) deploys automatically on pushes to `main`. Recent merges through PR #18 (2026-12-20) were UI polish: theme toggle, filter borders, required-field indicators, work item type filter and result count.
 
-**Next step:** Begin [M0.1 — Hosting and SQL feasibility](implementation-plan.md#m01--hosting-and-sql-feasibility) with local baseline verification. No spike has run. The [release plan](release-plan.md) defines approved scope. Phase 9 closed under a [design freeze](design-review.md#design-freeze). REV-003 has an approved replacement under [ADR-011](decisions/011-agent-owned-assignments.md). Verify agent isolation and versioned transfers in M0.4. Add PR CI after the local baseline. Pass host and history checks before external hosting. Probe both Axo modes before selecting pilot authentication. Run [M0.6](implementation-plan.md#m06--first-agent-pilot) before M1. Tool 22 implementation moves to M6. Hosting, OAuth and real client support require evidence.
+**M0.1 evidence:** The [local run and provider preflight](validation/runs/2026-12-26-local-m01-001.md) established the baseline. [Local preparation](validation/runs/2026-12-26-local-m01-002.md) patched two Identity findings, restricted allowed hosts and recorded zero Gitleaks findings. The [hosted run](validation/runs/2026-12-26-monsterasp-m01-001.md) demonstrated HTTPS startup, SQL marker verification, and authenticated persistence and Owner session continuity across an IIS recycle on MonsterASP.NET Free. The published Free terms permit synthetic validation and exclude production workloads. Data Protection key-ring persistence and provider qualification remain open.
+
+**Next step:** Verify and integrate the M0.1 pull request, then plan [M0.2 transport feasibility](implementation-plan.md#remaining-feasibility-increments). Keep the Data Protection check in the hosting evidence backlog. The [migration run](validation/runs/2026-12-26-local-m01-004.md#remote-migration-execution-follow-up) records three Identity index-width warnings for features the current Owner flow does not use. Review the production hosting decision under ADR-010 before stable exposure. The [release plan](release-plan.md) defines approved scope under the [design freeze](design-review.md#design-freeze). REV-003 has an approved replacement under [ADR-011](decisions/011-agent-owned-assignments.md). Probe both Axo modes before selecting pilot authentication, verify agent isolation and versioned transfers in M0.4, and run [M0.6](implementation-plan.md#m06--first-agent-pilot) before M1. Tool 22 implementation moves to M6.
 
 - Preserve the existing Owner workflow and isolated demo. The API still reads Client:Origin until the planned endpoint migration.
 - Use [infrastructure qualification](validation/infrastructure-matrix.md), [client qualification](mcp-client-compatibility.md), [security](validation/security-authorization.md) and [concurrency](validation/workflow-concurrency.md) for evidence.
 - Use [agent workspace rules](agent-workspace.md), [ranking vectors](ranking/README.md) and [MCP contracts](mcp-tools.md) as design references. M5 uses a dedicated test repository. M6 requires three supervised changes to Foundry itself.
 
-**PR CI:** The [early PR workflow](implementation-plan.md#early-pull-request-ci) passed local verification and its first GitHub Actions run on the draft PR. Hosted failure reporting and required checks on `main` remain pending.
+**PR CI:** The [early PR workflow](implementation-plan.md#early-pull-request-ci) passed local and hosted verification and was merged in [PR #22](https://github.com/simonedelgrosso/foundry/pull/22). Hosted failure reporting and required checks on `main` remain pending.
 
 ## Purpose of this document
 

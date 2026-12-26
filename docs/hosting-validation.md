@@ -26,6 +26,8 @@ Use the single hosted site and database sequentially for Validation then Product
 
 Fail startup on missing essential configuration, database mismatch, recognizable development credentials, unavailable required keys, public HTTP endpoints, enabled test or seed features or incompatible CORS in production. Compare expected environment and installation ID against a database marker (Environment, InstanceId UUID, InitializedAt UTC, ActivationId and ActivatedAt UTC under [8.9.10](operations/provider-migration.md#cutover-procedure)) before normal access. Keep the marker outside MCP and normal Owner UI. Maintain separate credentials and permissions.
 
+For M0.1, follow the [validation database identity procedure](operations/database-migrations.md#initialize-the-validation-database-identity). The local startup check covers the environment, instance and activation IDs before API startup or Owner provisioning.
+
 Expose environment, application version, commit SHA, deployment timestamp, database schema version, MCP contract version and ranking algorithm version to the Owner and authorized diagnostics. Limit public and MCP exposure to existing necessary contract fields.
 
 ## 8.9.3. Free hosting compatibility and resource constraints
@@ -93,5 +95,7 @@ Record evidence under [validation](validation/README.md) with an ADR-010 referen
 
 Before the first external deployment and after relevant changes, record both checks in the infrastructure evidence. Block publication on missing evidence or unresolved findings.
 
-- Replace the wildcard AllowedHosts setting in the deployed API configuration with explicit approved host names per environment. Verify the intended host through the actual proxy and rejection of an unexpected Host value. Check forwarded host handling where applicable.
+- The API defaults to loopback hosts. For validation or production, set the website environment variable `AllowedHosts` to the exact approved API hostname, using semicolons for multiple approved names. Use hostnames without a scheme, port or path. Verify that the intended host reaches the API through the actual proxy and that an unexpected `Host` is rejected. Check forwarded host handling where applicable.
 - Run Gitleaks against a complete, non-shallow clone with all available branches and tags and scan full reachable history across refs. Record ref coverage, revision, scanner version and redacted disposition. Investigate matches, revoke or rotate exposed credentials and rescan before deployment. Never publish raw findings. Add ongoing PR secret checks to early CI. They do not replace the historical scan.
+
+The [local preparation record](validation/runs/2026-12-26-local-m01-002.md) covers the host filter tests, patched Identity dependencies and historical scan. Verify the assigned hostname and hosted runtime on the validation site, and refresh the scan for the final candidate.
