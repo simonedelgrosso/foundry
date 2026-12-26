@@ -1,6 +1,6 @@
 # Implementation plan
 
-Phase 12 planning baseline · No spike has run. The [release plan](release-plan.md) defines scope. These are proposed pull request boundaries. Split large changes as needed while preserving the exit checks. Start from the agreed integration base containing the design. Keep branches short-lived. Do not mix the documentation branch with executable experiments.
+The [release plan](release-plan.md) defines scope. These are proposed pull request boundaries. Split large changes as needed while preserving the exit checks. Start from the agreed integration base containing the design. Keep branches short-lived. Do not mix the documentation branch with executable experiments.
 
 ## M0.1 — Hosting and SQL feasibility
 
@@ -18,11 +18,72 @@ The [initial PR workflow](../.github/workflows/ci.yml) runs three independent jo
 
 The workflow records both the PR head and the tested merge commit and uses read-only repository permissions. [Pages publication](../.github/workflows/pages.yml) remains a separate workflow. Local verification is recorded in the [development log](development-log.md#2026-12-26--early-pull-request-ci). Verify the first passing and failing GitHub Actions runs before requiring the checks on `main`.
 
+## M0.2 — MCP transport feasibility
+
+Determine whether the isolated Foundry API serves Streamable HTTP through the target HTTPS host and how far Axo proceeds in interactive and scheduled execution. Suggested experiment branch: `spike/mcp-transport`.
+
+### Approved authentication boundary
+
+Require authentication on `/mcp` from the first request, including protocol bootstrap, tool discovery and invocation. Use an ephemeral validation credential for the MCP Inspector control run. Scope it to the isolated endpoint and run. Supply it outside source control and keep it out of prompts, tool arguments, logs and evidence. Remove it when validation ends. Owner REST sessions cannot authorize the probe, and the probe credential cannot authorize Owner REST calls. If Axo reaches the authentication challenge and cannot authenticate securely, record reachability and leave protected MCP checks pending for [M0.3](decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate). The control credential does not select the pilot authentication mechanism.
+
+### Approved probe tool
+
+Expose exactly one tool, `get_transport_probe`. It accepts no arguments and returns the fixed result `{"status":"ok"}`. It reads and changes no Foundry data, requires no operational agent session and is available only through the M0.2 validation endpoint.
+
+### Approved verification sequence
+
+1. Complete the authenticated MCP Inspector control locally.
+2. Obtain explicit Owner authorization for the validation deployment. After deployment, repeat the Inspector control over HTTPS through IIS against the deployed validation endpoint.
+3. Configure Axo only after Inspector successfully lists and calls `get_transport_probe` through IIS. If the hosted control fails, investigate that failure before starting either Axo run.
+
+### Approved Axo runs
+
+Run one interactive attempt and one scheduled job with a single execution. Use the same hosted connector URL and [identical instructions](mcp-client-compatibility.md#axo-run-instructions) in both modes. Record each mode's outcome independently.
+
+### Execution plan
+
+1. **Local probe.** Add an explicitly enabled validation-only `/mcp` endpoint in Foundry.Api. Evaluate the official ASP.NET Core MCP SDK with `get_transport_probe` and no schema changes. Automate the checks below and run the authenticated control manually in Inspector.
+2. **Hosted control.** Check the availability and isolation of the M0.1 MonsterASP.NET validation instance and pass the [pre-hosting checks](hosting-validation.md#pre-hosting-checks). Record the authentication challenge, protocol revision, response content type and any proxy or timeout failures observed on the hosted endpoint.
+3. **Axo probes.** Follow the [connectivity checks](mcp-client-compatibility.md#pilot-connectivity) against the URL verified by Inspector. When connector registration or authentication blocks a later step, record the last observed stage and keep the later checks pending.
+4. **Evidence and cleanup.** Record the local and hosted Inspector outcomes and the last verified stage for each Axo mode in the [run reports](validation/runs/README.md). Identify the candidate commit and link matching sanitized server observations where available. Revoke the temporary validation credential, disable the probe, verify that the connector credential no longer grants access, and confirm the scheduled job has no future runs. Record the disposition of any saved connector credential.
+
+### Local acceptance checks
+
+| Case | Expected result |
+| --- | --- |
+| Probe disabled | The application does not map `/mcp`. |
+| Missing, invalid or expired validation credential | `/mcp` returns HTTP 401 before protocol bootstrap, listing or invocation. |
+| Credential from the other surface | An Owner session cannot use `/mcp`. The Inspector credential cannot read private REST data. A valid Owner session still works on private REST. |
+| Authenticated protocol flow | The client bootstraps the supported protocol, lists exactly `get_transport_probe` with no arguments, and receives `{"status":"ok"}` when invoking it. |
+
+Use the same assertions for the hosted control where applicable. Record the observed response format and any timeout. Verify SSE through IIS if the selected client path uses it. Keep long-lived idle stream and restart checks separate from the single probe call.
+
+### Approved exit criteria
+
+Close M0.2 when all three conditions hold:
+
+- MCP Inspector successfully lists and invokes `get_transport_probe` locally and over HTTPS through IIS.
+- The interactive Axo attempt and the single scheduled execution each have a documented outcome. A documented blocker for either mode is acceptable for M0.2 closure. Record the last verified stage and the follow-up for any blocked or inconclusive check.
+- Temporary access has been removed and the cleanup is verified.
+
+Record results per check using the [validation status rules](validation/README.md). Client qualification and pilot authentication require their own evidence.
+
+| Observation | Result and follow-up |
+| --- | --- |
+| Inspector cannot complete discovery and invocation through IIS | Hosted transport remains open. Diagnose the failure before configuring Axo. |
+| Axo calls the tool and returns the fixed result with verifiable evidence | The tested mode passes this transport probe. Evaluate pilot authentication in M0.3. |
+| Axo receives a `401` attributable to the validation endpoint | Reachability passes for that mode. With no supported secure authentication path, record the protected checks as blocked and repeat them after M0.3. |
+| Axo cannot register or load the connector in the tested mode | Record the connector prerequisite or observed failure. Keep reachability undetermined and investigate the connector path. |
+| Axo reports a failure without enough evidence to locate the stage | Record an inconclusive result and the specific follow-up needed to locate the failure. |
+
+### Outcome
+
+M0.2 is complete. Inspector passed locally and through IIS. Axo reported successful interactive, delegated background and scheduled invocations. The [closure record](validation/runs/2026-12-26-monsterasp-m02-002.md) documents verified revocation, the disabled probe, the saved revoked credential and the Owner's confirmation that the job has no future runs.
+
 ## Remaining feasibility increments
 
 | Slice and suggested branch | Smallest useful change | Exit evidence |
 | --- | --- | --- |
-| M0.2 · spike/mcp-transport | Probe isolated Streamable HTTP with a control client and Axo in interactive and scheduled modes separately. | Record reachability and discovery per mode. Repeat protected calls after M0.3 if authentication blocks them. |
 | M0.3 · spike/auth-compatibility | Apply the [Authentication Compatibility Gate](decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate) before full OpenIddict integration. | Record the selected pilot path, actual client consent or provisioning, denied access and revocation. |
 | M0.4 · spike/session-binding | Use synthetic grants and two contexts to exercise transfers, stale versions, expiry and reconnect in a test harness. | Verify isolation and concurrency without shipping Tool 22. Record pending client checks separately. |
 | M0.5 · spike/restart-continuity | Recycle with protected keys and a synthetic authorization and session. | Verify continuity, expiry and revocation before the pilot. |

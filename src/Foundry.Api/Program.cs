@@ -1,5 +1,6 @@
 using Foundry.Api.Authentication;
 using Foundry.Api.ExceptionHandlers;
+using Foundry.Api.Mcp;
 using Foundry.Application.Abstractions.Persistence;
 using Foundry.Application.Projects.ArchiveState;
 using Foundry.Application.Projects.CreateProject;
@@ -50,9 +51,29 @@ using System.Text.Json.Serialization;
     builder.Services.AddScoped<OwnerAuthentication>();
     builder.Services.AddAuthentication(OwnerAuthenticationHandler.SchemeName)
         .AddScheme<AuthenticationSchemeOptions, OwnerAuthenticationHandler>(
-            OwnerAuthenticationHandler.SchemeName, _ => { });
-    builder.Services.AddAuthorizationBuilder().SetFallbackPolicy(
-        new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+            OwnerAuthenticationHandler.SchemeName, options =>
+            {
+                options.ForwardDefaultSelector = context =>
+                    context.GetEndpoint()?.Metadata.GetMetadata<IAuthorizeData>()?.Policy
+                        == TransportProbeAuthenticationHandler.SchemeName
+                            ? TransportProbeAuthenticationHandler.SchemeName
+                            : null;
+            })
+        .AddScheme<AuthenticationSchemeOptions, TransportProbeAuthenticationHandler>(
+            TransportProbeAuthenticationHandler.SchemeName, _ => { });
+    builder.Services.AddAuthorizationBuilder()
+        .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+        .AddPolicy(TransportProbeAuthenticationHandler.SchemeName, policy => policy
+            .AddAuthenticationSchemes(TransportProbeAuthenticationHandler.SchemeName)
+            .RequireAuthenticatedUser());
+    builder.Services.AddSingleton(services => TransportProbeCredential.Load(
+        services.GetRequiredService<IConfiguration>(), services.GetRequiredService<IHostEnvironment>()));
+    builder.Services.AddMcpServer(options =>
+        {
+            options.ServerInfo = new() { Name = "foundry-transport-probe", Version = "0.1.0" };
+        })
+        .WithHttpTransport()
+        .WithTools<TransportProbe>();
     builder.Services.AddRateLimiter(options =>
     {
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -176,6 +197,11 @@ using System.Text.Json.Serialization;
     app.UseRateLimiter();
 
     app.MapControllers();
+    if (app.Configuration.GetValue<bool>("McpTransportProbe:Enabled"))
+    {
+        _ = app.Services.GetRequiredService<TransportProbeCredential>();
+        app.MapMcp(TransportProbe.Path).RequireAuthorization(TransportProbeAuthenticationHandler.SchemeName);
+    }
 
     app.Run();
     return 0;
