@@ -14,7 +14,7 @@ The [release plan](release-plan.md) defines v1.0 commitments. Begin with [M0.1](
 
 | Delivery | Milestones | Status |
 | --- | --- | --- |
-| Feasibility | M0 hosting, MCP, OAuth, binding and restart | Next |
+| Feasibility | M0 hosting, CI, transport, authentication gate, session transfer harness, restart and [First Agent Pilot](implementation-plan.md#m06--first-agent-pilot) | Next |
 | Personal workspace | M1 domain and M2 ranking | Planned |
 | Coordination | M3 reads and M4 assignments | Planned |
 | Delivery | M5 supervised draft and M6 three real Foundry changes | Planned |
@@ -50,10 +50,10 @@ The checkboxes distinguish approved design from delivered software. The existing
 - [x] Define owner-managed registration, computed agent status, archiving, restoration and restricted deletion (8.3.1).
 - [ ] Implement agent management and verify history preservation, revocation and deletion restrictions.
 - [x] Define explicit operational sessions, activity tracking, sequential assignments and closure rules (8.3.2).
-- [x] Define confidential session handles, authorization binding and non-recoverability (8.3.3).
-- [ ] Verify handle confidentiality, continuity and conversation isolation per client during the spike.
+- [x] Adopt agent ownership, public session IDs, versioned transfers and [Tool 22](mcp/resume-assignment.md).
+- [ ] Verify explicit resume, stale writer rejection and agent isolation per client.
 - [x] Define 12-hour sliding session expiry, deadline precedence and voluntary recovery through a dedicated lookup (8.3.4).
-- [x] Approve the [21 MCP tools](mcp-tools.md), scopes and session requirements (8.4).
+- [x] Approve the [22 MCP tools](mcp-tools.md), scopes and session requirements (8.4).
 - [x] Approve [common MCP contract conventions](mcp-tools.md#851-common-contract-conventions) (8.5.1).
 - [x] Define [pagination, filtering and search](mcp-tools.md#852-pagination-filtering-and-search) (8.5.2).
 - [x] Define [response detail and context efficiency](mcp-tools.md#853-response-detail-and-context-efficiency) (8.5.3).
@@ -66,7 +66,7 @@ The checkboxes distinguish approved design from delivered software. The existing
 - [x] Draft [Tool 04 — end_agent_session](mcp/identity-and-session.md#04-end_agent_session), [Tools 05–06 — project discovery](mcp/project-discovery.md) and [Tool 07 — list_work_items](mcp/work-item-discovery.md).
 - [x] Draft [Tools 08–09 — detail and history](mcp/work-item-discovery.md#08-get_work_item), [10–12 — work selection](mcp/work-selection.md) and [13–14 — claim and assignment lookup](mcp/assignment-management.md).
 - [x] Draft [Tools 15–18 — assignment operations](mcp/assignment-management.md#15-renew_assignment), [19–20 — submission and proposal](mcp/submission-and-proposal.md) and [21 — workspace overview](mcp/workspace-overview.md).
-- [x] Approve [all 21 tool designs](mcp-tools.md#857-individual-tool-contracts) after review R01–R08 (8.5.7).
+- [x] Approve [all 22 tool designs](mcp-tools.md#857-individual-tool-contracts) after review R01–R08 (8.5.7).
 - [x] Define [four instruction sources and static, versioned server guidance](mcp-agent-instructions.md) (8.6.1–8.6.2).
 - [x] Define [adaptive session initialization](mcp-agent-instructions.md#863-session-initialization) and parallel session guidance (8.6.3).
 - [x] Define [contextual work selection](mcp-agent-instructions.md#864-work-selection-strategy), optional claim rationale and [claim-time ranking history](ranking-algorithm.md#claim-time-history) (8.6.4).
@@ -96,7 +96,7 @@ The checkboxes distinguish approved design from delivered software. The existing
 - [x] Define [client compatibility levels, gates and evidence](mcp-client-compatibility.md#881-compatibility-strategy) (8.8.1).
 - [x] Approve the [target client matrix](mcp-client-compatibility.md#882-target-clients-and-capability-matrix), validation order, controlled test client and zero incremental cost objective (8.8.2).
 - [x] Define [transport](mcp-client-compatibility.md#transport-scenarios) and [OAuth](mcp-client-compatibility.md#oauth-scenarios) compatibility scenarios (8.8.3–8.8.4).
-- [x] Define confidential session binding candidates and [25 isolation scenarios](mcp-client-compatibility.md#session-binding-scenarios) (8.8.5).
+- [x] Define Gate B for operational sessions and agent isolation.
 - [x] Define [tool compatibility](mcp-client-compatibility.md#886-tool-discovery-and-contract-compatibility) and [autonomous execution](mcp-client-compatibility.md#887-tool-confirmation-and-autonomous-execution) checks (8.8.6–8.8.7).
 - [x] Define [GitHub delivery](mcp-client-compatibility.md#888-repository-and-github-integration-compatibility) and [recovery](mcp-client-compatibility.md#889-reliability-recovery-and-long-running-execution) checks (8.8.8–8.8.9).
 - [x] Define [progressive validation](validation/README.md) and index the [150 MCP scenarios](validation/scenario-catalog.md) (8.8.10).
@@ -120,7 +120,7 @@ The checkboxes distinguish approved design from delivered software. The existing
 - [x] Phase 9.4.6–9.4.7 — Approve deterministic ordering, ranking visibility and individual exclusion reasons.
 - [x] Phase 9.4.8–9.4.10 — Approve ranking v1.0 and [reference vectors](ranking/README.md). Runtime qualification remains pending.
 - [x] Phase 9.5 — Approve workflow and concurrency rules and define [30 planned scenarios](validation/workflow-concurrency.md).
-- [x] Phase 9.6–9.7 — Approve contracts and security review with [30 security scenarios](validation/security-authorization.md) and [GitHub checklist](validation/github-access-checklist.md). Confidential binding remains unverified.
+- [x] Phase 9.6–9.7 — Approve contracts and security review with [30 security scenarios](validation/security-authorization.md) and [GitHub checklist](validation/github-access-checklist.md). Agent isolation remains unverified.
 - [x] Phase 9.8–9.9 — Approve infrastructure qualification order, restart validation and vertical increments.
 - [x] Phase 9.10 — Close the [design review](design-review.md#910-final-design-assessment). Design approved, technical validation pending.
 - [x] Phase 10 — Approve [v1.0 scope and milestones](release-plan.md).
@@ -129,10 +129,11 @@ The checkboxes distinguish approved design from delivered software. The existing
 - [x] Phase 11 — Consolidate product terminology, repository instructions and handoff.
 - [x] Phase 12 — Document the [implementation sequence and first spike](implementation-plan.md).
 - [ ] M0.1 — Verify hosting and SQL feasibility, starting with the local baseline.
+- [ ] Introduce [backend and frontend PR CI](implementation-plan.md#early-pull-request-ci) during M0 before agent delivery. Keep demo publication separate.
 - [x] Define informational thresholds for repeated renewals (8.7.4). Owner visibility is defined in 8.7.9.
 - [x] Define [agent-wide assignment capacity](agent-workspace.md#873-agent-wide-assignment-capacity) across sessions and grants (8.7.3). Default to one active assignment per agent.
 - [ ] Implement owner configuration (1–10), atomic enforcement across Work and Revision, isolated availability reporting and concurrency tests.
-- [ ] Gate each supported client on confidential session handling and structured success and error validation in the [technical spike](agent-workspace.md#822-authorization-server-feasibility-spike).
+- [ ] Verify public session context, protected OAuth credentials and structured responses during the client spike.
 - [ ] Implement and verify the catalog, including permission-filtered overview totals and optional assignment release reasons.
 - [ ] Implement recoverable work lookup and verify deadline ordering, access isolation and fresh claims.
 - [ ] Implement and verify session requirements for reads and writes, capacity, termination and retained history.
@@ -143,6 +144,12 @@ The checkboxes distinguish approved design from delivered software. The existing
 - [ ] Verify agent access, competing claims and an end-to-end draft PR with a real agent.
 
 **Target outcome:** An agent can choose any eligible item and submit work for owner review. Only the owner accepts completion.
+
+- [ ] Implement Tool 22 in M6 before sustained dogfooding. Keep its approved contract outside the eight-tool pilot.
+
+### Future agent access
+
+- [ ] Evaluate a dedicated HTTP API for agents unable to use MCP. Reuse authorization and domain rules. No endpoint or delivery date is committed.
 
 ## Historical roadmap and future ideas
 

@@ -18,14 +18,14 @@ Overall fitness is **Inconclusive**. Release decision is **Pending**. No real pr
 ## Milestones and waves
 
 - Wave 0 checks plan, price, HTTPS, storage and credential custody. Wave 1 demonstrates deployment, .NET, SQL, MCP and OAuth for IM1 Hosting Feasibility.
-- Wave 2 verifies confidential sessions, key persistence, restart and isolation for IM2 Secure MCP Hosting.
+- Wave 2 verifies grant-bound sessions, key persistence, restart and isolation for IM2 Secure MCP Hosting.
 - Wave 3 verifies resource usage, concurrency and migrations. Wave 4 adds compatible delivery, monitoring and backups for IM3 Operational Readiness.
 - Wave 5 verifies continuity, recovery, maintenance and portability for IM4 Production Readiness. Include I8 evidence before release.
 
 ## Release checklist
 
 - [ ] Verify release scope, application acceptance tests and at least one L3 client with end-to-end draft PR delivery.
-- [ ] Pass mandatory infrastructure gates without unresolved applicable P0 failures. Verify Owner and OAuth authentication, isolation, revocation, confidential sessions and recovery.
+- [ ] Pass mandatory infrastructure gates without unresolved applicable P0 failures. Verify Owner and OAuth authentication, isolation, revocation, grant-bound sessions and recovery.
 - [ ] Verify migrations, integrity, independent backup, actual restore, key persistence, rotation and recovery.
 - [ ] Demonstrate deployment and rollback, diagnostics, alerts and documented maintenance.
 - [ ] Verify [costs](../operations/infrastructure-costs.md), [dependencies](../operations/infrastructure-dependencies.md) and essential [exit procedures](../operations/provider-migration.md). Obtain required cost approvals.

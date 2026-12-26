@@ -2,13 +2,13 @@
 
 Approved design · Implementation pending
 
-All six tools require a live authorization, enabled Contributor, foundry.read and the bound confidential session handle. Never echo or log the handle. Examples use synthetic placeholders. Verify visibility and apply chronological lazy expiration before refreshing activity. Emergency Stop overrides all operations. Capture a single UTC reference per operation. Preserve full precision for claim-time ranking and eligibility events. Derive whole-second operational timestamps from that same reference.
+All six tools require a live authorization, enabled Contributor, foundry.read and a grant-bound session ID. Examples use synthetic placeholders. Verify visibility and apply chronological lazy expiration before refreshing activity. Emergency Stop overrides all operations. Capture a single UTC reference per operation. Preserve full precision for claim-time ranking and eligibility events. Derive whole-second operational timestamps from that same reference.
 
 ### Shared lease and disclosure rules
 
 For an active agent assignment, follow [Tool 03](identity-and-session.md#03-get_current_session). Apply the [assignment lifetime rules](../agent-workspace.md#874-assignment-duration-and-renewal-limits) and Tool 03 field semantics, including the capped lease and renewal window. Return current countdowns and the earliest effective limit with the approved tie precedence. Do not refresh another session or expose its deadlines. Return lease details only to the owning session while active. Other readers can see public assignment status and nominal deadline. Owner work has no lease.
 
-Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing handle reaching the application. SESSION_INVALID covers unknown or foreign handles. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Use RESOURCE_NOT_FOUND for a missing or hidden direct target. Never reveal hidden identifiers, counts, links, session context, credentials or security history.
+Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing session ID reaching the application. SESSION_INVALID covers unknown or foreign session IDs. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Use RESOURCE_NOT_FOUND for a missing or hidden direct target. Never reveal hidden identifiers, counts, links, session context, credentials or security history.
 
 ### Optional selection rationale for Tools 13 and 18
 
@@ -20,7 +20,11 @@ Apply the [claim controls](../agent-workspace.md#875-work-item-hoarding-and-clai
 
 Tools 13–18 return requirementsChangedSinceClaim by comparing the current authorized requirements version with the stored acquisition version, including on replay. A change prompts a fresh Tool 08 read before delivery. Checkpoint and renewal remain available under normal authority and deadline rules.
 
+Tools 13 and 18 return the version observed on acquisition or confirmation. Tool 14 returns the current or final assignmentVersion for the same agent and null for other agents or Owner work. From a new session locate the visible active assignment through Tools 07 and 08, then read Tool 14 before [explicit resume](resume-assignment.md#22-resume_assignment). Reuse the observed version while the context remains valid. No read is required before every write. After a conflict or uncertain replay, read Tool 14 once if authorized. Stop on lost authority or unresolved context instead of repeatedly refreshing. An error is not a version source. A claim never transfers an existing assignment. Use the [version checks](../mcp-tools.md#assignment-context) for all assignment writes.
+
 ## 13. claim_work_item
+
+M0.6 only — If selected at the [M0.3 Authentication Compatibility Gate](../decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate), the ADR-009 PAT exception replaces OAuth authentication and identity lookup with the verified PAT grant. All authorization checks still apply.
 
 > Claim one eligible ordinary work item for this session. Wait for confirmation before starting work. A successful claim starts a lease of up to four hours. Reuse the same request ID on retry. Claiming again does not renew the lease.
 
@@ -32,7 +36,7 @@ Require foundry.work in addition to read. A ranking entry, position, snapshot or
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "requestId": {
       "type": "string",
       "format": "uuid",
@@ -42,7 +46,7 @@ Require foundry.work in addition to read. A ranking entry, position, snapshot or
     "expectedRequirementsVersion": {"type":"integer","minimum":1},
     "selectionRationale": {"type":"string","minLength":1,"maxLength":1000,"pattern":"\\S"}
   },
-  "required": ["sessionHandle","requestId","workItemId"],
+  "required": ["sessionId","requestId","workItemId"],
   "additionalProperties": false
 }
 ```
@@ -67,6 +71,7 @@ Require foundry.work in addition to read. A ranking entry, position, snapshot or
           "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
         },
         "replayed": {"type":"boolean"},
+        "assignmentVersion": {"type":"integer","minimum":1},
         "requirementsChangedSinceClaim": {"type":"boolean"},
         "assignmentId": {"type":"integer"},
         "assignmentType": {"const":"Work"},
@@ -119,6 +124,7 @@ Require foundry.work in addition to read. A ranking entry, position, snapshot or
       "required": [
         "requestId",
         "replayed",
+        "assignmentVersion",
         "requirementsChangedSinceClaim",
         "assignmentId",
         "assignmentType",
@@ -198,7 +204,7 @@ Require foundry.work in addition to read. A ranking entry, position, snapshot or
 
 ```json
 {
-  "sessionHandle": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA",
+  "sessionId": "19fbd129-dbf0-44d7-a720-f23d87172129",
   "requestId": "886ea854-291a-43a8-88d3-a909954a2445",
   "workItemId": 142,
   "expectedRequirementsVersion": 7,
@@ -209,6 +215,7 @@ Require foundry.work in addition to read. A ranking entry, position, snapshot or
 ```json
 {
   "requestId": "886ea854-291a-43a8-88d3-a909954a2445",
+  "assignmentVersion": 1,
   "requirementsChangedSinceClaim": false,
   "replayed": false,
   "assignmentId": 58,
@@ -283,7 +290,7 @@ Apply shared errors above. Missing work scope uses the authorization challenge. 
 
 > Inspect a specific current or historical assignment. Check canAct immediately before publishing work externally. A read does not renew a lease, transfer ownership or authorize a GitHub operation.
 
-Require valid OAuth access, an enabled Contributor, foundry.read and the confidential handle bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Never echo or log the handle. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies). Resolve by assignmentId alone. An old ID always addresses its original assignment.
+Require valid OAuth access, an enabled Contributor, foundry.read and the session ID bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies). Resolve by assignmentId alone. An old ID always addresses its original assignment.
 
 ### Input schema
 
@@ -291,10 +298,10 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "assignmentId": {"type":"integer"}
   },
-  "required": ["sessionHandle","assignmentId"],
+  "required": ["sessionId","assignmentId"],
   "additionalProperties": false
 }
 ```
@@ -313,6 +320,7 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
       "not": {"required":["code"]},
       "type": "object",
       "properties": {
+        "assignmentVersion": {"type":["integer","null"],"minimum":1},
         "requirementsChangedSinceClaim": {"type":"boolean"},
         "assignmentId": {"type":"integer"},
         "assignmentType": {"enum":["Work","Revision"]},
@@ -383,6 +391,7 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
         "assignmentRelationship": {"enum":["CurrentSession","SameAgentOtherSession","OtherAgent","Owner"]}
       },
       "required": [
+        "assignmentVersion",
         "requirementsChangedSinceClaim",
         "assignmentId",
         "assignmentType",
@@ -493,11 +502,12 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
 ### Example request and result
 
 ```json
-{"sessionHandle":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA","assignmentId":58}
+{"sessionId":"19fbd129-dbf0-44d7-a720-f23d87172129","assignmentId":58}
 ```
 
 ```json
 {
+  "assignmentVersion": 1,
   "requirementsChangedSinceClaim": false,
   "assignmentId": 58,
   "assignmentType": "Work",
@@ -540,11 +550,11 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
 
 ### Authority and interpretation
 
-Return assignmentRelationship for the visible record, including ended assignments. Owner work maps to Owner. Otherwise compare the stored assignment binding with the caller. An exact session match gives CurrentSession, another session of the same agent gives SameAgentOtherSession, and a different agent gives OtherAgent. Only CurrentSession yields isOwningSession true. No relationship by itself grants authority. Test all four cases, including a lost handle followed by a new session. Never reveal the other session's identity or offer a takeover.
+Return assignmentRelationship for the visible record, including ended assignments. Owner work maps to Owner. Otherwise compare the stored assignment binding with the caller. An exact session match gives CurrentSession, another session of the same agent gives SameAgentOtherSession, and a different agent gives OtherAgent. Only CurrentSession yields isOwningSession true. No relationship by itself grants authority. Test all four cases, including transfer through Tool 22. Never reveal the other session ID.
 
-- Set isOwningSession from the immutable assignment binding. The same agent in another session does not match. Owner work has null agent and false ownership. Use revisionRequestId only for corrections. Checkpoint indicators cover this assignment alone.
+- Set isOwningSession from the current or final assignment session. The same agent in another session does not match. Owner work has null agent and false ownership. Use revisionRequestId only for corrections. Checkpoint indicators cover this assignment alone.
 - canAct requires ownership, current project and item permissions, the proper scope (foundry.work or foundry.revise), an active InProgress assignment and time strictly before every applicable deadline. During draining existing work may continue until the deadline. Revalidate atomically on every write. No check can reserve future access.
-- Expose expiresAt and remainingSeconds for a live agent lease. These nominal values match the nested lease when present. For ended or owner assignments both are null. Return only authorized operational end reasons. Never return another session's handle, ID or private details.
+- Expose expiresAt and remainingSeconds for a live agent lease. These nominal values match the nested lease when present. For ended or owner assignments both are null. Return only authorized operational end reasons. Never return another session's ID or private details.
 - A visible expired, released, revoked, submitted or otherwise ended record returns success with Ended, endedAt, endReason, canAct false and null lease. A live assignment belonging to someone else also returns success with canAct false. Shared errors apply to invalid callers and inaccessible resources. Reserve assignment mutation errors for writes.
 
 ### Acceptance criteria
@@ -565,7 +575,7 @@ Return assignmentRelationship for the visible record, including ended assignment
 
 ## Shared write rules for Tools 15–18
 
-Validate current authorization, visibility and session binding before replay. Follow the [write policy](../mcp-tools.md#855-idempotency-and-retry-policies). Commit effects, history and the successful request record atomically. Retry an uncertain operation with the same UUID v4 and normalized input. Preserve original IDs, historical result and operation time on replay, set replayed true and refresh serverTime and any live state. Never apply the effect twice. Apply the shared access, lease and error rules above. Resolve a completed request before checking preconditions for a new effect. Successful writes refresh session activity. Emergency Stop blocks access. Among these four operations only new claims are barred during draining. The registry checks completed requests before maintenance admission. Never store a handle in the replay record.
+Validate current authorization, visibility and session binding before replay. Follow the [write policy](../mcp-tools.md#855-idempotency-and-retry-policies). Commit effects, history and the successful request record atomically. Retry an uncertain operation with the same UUID v4 and normalized input. Preserve original IDs, historical result and operation time on replay, set replayed true and refresh serverTime and any live state. Never apply the effect twice. Apply the shared access, lease and error rules above. Resolve a completed request before checking preconditions for a new effect. Successful writes refresh session activity. Emergency Stop blocks access. Among these four operations only new claims are barred during draining. The registry checks completed requests before maintenance admission.
 
 Tools 15–17 derive the assignment type from storage. Require foundry.work for Work or foundry.revise for Revision. Check current project and item permissions, the owning session, InProgress state and a live lease atomically with the write. At a deadline apply lazy expiration before permitting any new mutation. Use REQUEST_ID_REQUIRED, REQUEST_ID_REUSED and REQUEST_IN_PROGRESS for request identity errors. Missing scope uses the authorization challenge. For a new operation on an existing visible assignment, return ASSIGNMENT_NOT_OWNED for a different session, ASSIGNMENT_EXPIRED, ASSIGNMENT_REVOKED or ASSIGNMENT_RELEASED for the corresponding end, and WORK_ITEM_STATE_CHANGED for other incompatible states. A later assignment never makes an old ID valid.
 
@@ -583,15 +593,16 @@ Approved design · Implementation pending
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "requestId": {
       "type": "string",
       "format": "uuid",
       "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
     },
+    "expectedAssignmentVersion": {"type":"integer","minimum":1},
     "assignmentId": {"type":"integer"}
   },
-  "required": ["sessionHandle","requestId","assignmentId"],
+  "required": ["sessionId","requestId","assignmentId","expectedAssignmentVersion"],
   "additionalProperties": false
 }
 ```
@@ -741,8 +752,9 @@ Approved design · Implementation pending
 
 ```json
 {
-  "sessionHandle": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA",
+  "sessionId": "19fbd129-dbf0-44d7-a720-f23d87172129",
   "requestId": "a020b101-8bb4-4480-922b-2b9f4b812315",
+  "expectedAssignmentVersion": 1,
   "assignmentId": 58
 }
 ```
@@ -814,19 +826,20 @@ Approved design · Implementation pending
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "requestId": {
       "type": "string",
       "format": "uuid",
       "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
     },
+    "expectedAssignmentVersion": {"type":"integer","minimum":1},
     "assignmentId": {"type":"integer"},
     "branchName": {"type":"string","maxLength":255,"pattern":"\\S"},
     "commitSha": {"type":"string","pattern":"^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$"},
     "progressNote": {"type":"string","maxLength":4000,"pattern":"\\S"},
     "codeAvailability": {"enum":["NoCodeChanges","LocalChanges","LocalCommit","RemoteBranch","DraftPullRequest"]}
   },
-  "required": ["sessionHandle","requestId","assignmentId"],
+  "required": ["sessionId","requestId","assignmentId","expectedAssignmentVersion"],
   "additionalProperties": false,
   "anyOf": [{"required":["branchName"]},{"required":["commitSha"]},{"required":["progressNote"]}]
 }
@@ -977,8 +990,9 @@ Approved design · Implementation pending
 
 ```json
 {
-  "sessionHandle": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA",
+  "sessionId": "19fbd129-dbf0-44d7-a720-f23d87172129",
   "requestId": "a020b101-8bb4-4480-922b-2b9f4b812316",
+  "expectedAssignmentVersion": 1,
   "assignmentId": 58,
   "branchName": "fix/session-redirect",
   "commitSha": "a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
@@ -1019,7 +1033,7 @@ Approved design · Implementation pending
 
 ### Execution and errors
 
-Apply the shared write rules. Require at least one of branchName, commitSha or progressNote. Optional codeAvailability describes [where the code was saved](../agent-workspace.md#checkpoint-code-availability). It cannot replace those fields. Omit it for unknown availability. Reject explicit null or unrecognized values. Recommend branch and commit references for published work without making them mandatory. Include availability in request identity. Replaying a checkpoint preserves its original declaration. Trim surrounding whitespace in branch and note, preserving internal line breaks in notes. Reject empty, whitespace-only or explicit null fields. Accept full 40- or 64-digit hexadecimal commit IDs. Validate syntax locally without contacting the repository. Never include secrets or handles.
+Apply the shared write rules. Require at least one of branchName, commitSha or progressNote. Optional codeAvailability describes [where the code was saved](../agent-workspace.md#checkpoint-code-availability). It cannot replace those fields. Omit it for unknown availability. Reject explicit null or unrecognized values. Recommend branch and commit references for published work without making them mandatory. Include availability in request identity. Replaying a checkpoint preserves its original declaration. Trim surrounding whitespace in branch and note, preserving internal line breaks in notes. Reject empty, whitespace-only or explicit null fields. Accept full 40- or 64-digit hexadecimal commit IDs. Validate syntax locally without contacting the repository. Never include secrets.
 
 Enforce [checkpoint frequency](../agent-workspace.md#checkpoint-frequency) after authorized replay. Return CHECKPOINT_RATE_LIMIT_REACHED when either window is full. Append one timestamped checkpoint for each distinct successful intention. Omitted values are null in that checkpoint, with no carry-forward. Preserve previous records. Tool 03 and Tool 14 report the latest timestamp for this assignment. Tool 08 can expose the latest authorized checkpoint across assignments. Resolve equal timestamps by highest checkpoint ID. Return the original ID and time on replay. Never change renewal timing, work status or assignment ownership.
 
@@ -1046,6 +1060,10 @@ Use INVALID_ENUM_VALUE for unknown availability names, INVALID_INPUT for missing
 
 ## 17. release_assignment
 
+M0.6 only — If selected at the [M0.3 Authentication Compatibility Gate](../decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate), the ADR-009 PAT exception replaces OAuth authentication and identity lookup with the verified PAT grant. All authorization checks still apply.
+
+On successful release, atomically clear the assignment and return the live session to Active (idle). A failed release or replay cannot clear another assignment.
+
 Approved design · Implementation pending
 
 > Voluntarily end your assignment without submission. Optionally explain the release and report an operational impediment for owner review. Ordinary work returns to Open and revision work returns to review. Save any useful checkpoint first.
@@ -1056,12 +1074,13 @@ Approved design · Implementation pending
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "requestId": {
       "type": "string",
       "format": "uuid",
       "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
     },
+    "expectedAssignmentVersion": {"type":"integer","minimum":1},
     "assignmentId": {"type":"integer"},
     "reason": {"type":"string","maxLength":2000,"pattern":"\\S"},
     "impediment": {
@@ -1086,7 +1105,7 @@ Approved design · Implementation pending
       "additionalProperties": false
     }
   },
-  "required": ["sessionHandle","requestId","assignmentId"],
+  "required": ["sessionId","requestId","assignmentId","expectedAssignmentVersion"],
   "additionalProperties": false
 }
 ```
@@ -1192,8 +1211,9 @@ Approved design · Implementation pending
 
 ```json
 {
-  "sessionHandle": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA",
+  "sessionId": "19fbd129-dbf0-44d7-a720-f23d87172129",
   "requestId": "a020b101-8bb4-4480-922b-2b9f4b812317",
+  "expectedAssignmentVersion": 1,
   "assignmentId": 58,
   "reason": "Handing off the remaining browser checks.",
   "impediment": {
@@ -1267,7 +1287,7 @@ Require foundry.revise in addition to read. A different authorized agent may tak
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "requestId": {
       "type": "string",
       "format": "uuid",
@@ -1277,7 +1297,7 @@ Require foundry.revise in addition to read. A different authorized agent may tak
     "expectedRequirementsVersion": {"type":"integer","minimum":1},
     "selectionRationale": {"type":"string","minLength":1,"maxLength":1000,"pattern":"\\S"}
   },
-  "required": ["sessionHandle","requestId","revisionRequestId"],
+  "required": ["sessionId","requestId","revisionRequestId"],
   "additionalProperties": false
 }
 ```
@@ -1302,6 +1322,7 @@ Require foundry.revise in addition to read. A different authorized agent may tak
           "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
         },
         "replayed": {"type":"boolean"},
+        "assignmentVersion": {"type":"integer","minimum":1},
         "requirementsChangedSinceClaim": {"type":"boolean"},
         "assignmentId": {"type":"integer"},
         "assignmentType": {"const":"Revision"},
@@ -1387,6 +1408,7 @@ Require foundry.revise in addition to read. A different authorized agent may tak
       "required": [
         "requestId",
         "replayed",
+        "assignmentVersion",
         "requirementsChangedSinceClaim",
         "assignmentId",
         "assignmentType",
@@ -1470,7 +1492,7 @@ Require foundry.revise in addition to read. A different authorized agent may tak
 
 ```json
 {
-  "sessionHandle": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA",
+  "sessionId": "19fbd129-dbf0-44d7-a720-f23d87172129",
   "requestId": "a020b101-8bb4-4480-922b-2b9f4b812318",
   "revisionRequestId": 41,
   "expectedRequirementsVersion": 7,
@@ -1481,6 +1503,7 @@ Require foundry.revise in addition to read. A different authorized agent may tak
 ```json
 {
   "requestId": "a020b101-8bb4-4480-922b-2b9f4b812318",
+  "assignmentVersion": 1,
   "requirementsChangedSinceClaim": false,
   "replayed": false,
   "assignmentId": 79,

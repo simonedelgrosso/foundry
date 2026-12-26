@@ -20,7 +20,7 @@ Keep Trace off ordinarily. Authorize detailed diagnostics temporarily. Use Debug
 
 ### Confidentiality and resilience
 
-P0 applies to application, framework, provider, CI and evidence outputs. Exclude credentials, connection strings, keys, authorization codes, tokens, cookies, authorization headers, private handles and digests, full query strings, MCP bodies, conversations, source, SQL values and backups. Omit private titles, descriptions, criteria, checkpoint and review text, submissions, repository URLs and administrative reasons. Sanitize exceptions and control characters, bound events, restrict stack traces and disable remote EF sensitive data logging. Exercise synthetic leak markers.
+P0 applies to application, framework, provider, CI and evidence outputs. Exclude credentials, connection strings, keys, authorization codes, tokens, cookies, authorization headers, full query strings, MCP bodies, conversations, source, SQL values and backups. Omit private titles, descriptions, criteria, checkpoint and review text, submissions, repository URLs and administrative reasons. Sanitize exceptions and control characters, bound events, restrict stack traces and disable remote EF sensitive data logging. Exercise synthetic leak markers.
 
 Keep ordinary diagnostics outside SQL in native hosting output. If supported, target rotated files of 5 MB each, 50 MB total, at most 14 days, no public access and optional compression. Require separate approval for an additional sink. Avoid custom file rotation. Follow [retention rules](../agent-workspace.md#retention) for durable records.
 

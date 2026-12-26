@@ -88,3 +88,10 @@ HV-06R extends HV-06. In isolation, prepare an authorized session with an active
 ### Provider decision
 
 Record evidence under [validation](validation/README.md) with an ADR-010 reference. Reuse matching MCP observations. Suitable requires all essentials. SuitableWithLimitations requires accepted documented trade-offs. Inconclusive means missing evidence. Unsuitable requires confirmed incompatibility with HTTPS, runtime, required MCP or OAuth behavior, key protection, restart durability, ordinary memory needs, reliable backup and restore, timeout requirements or permitted use. Review slower starts, secondary diagnostics, P95 misses and capacity below five individually.
+
+## Pre-hosting checks
+
+Before the first external deployment and after relevant changes, record both checks in the infrastructure evidence. Block publication on missing evidence or unresolved findings.
+
+- Replace the wildcard AllowedHosts setting in the deployed API configuration with explicit approved host names per environment. Verify the intended host through the actual proxy and rejection of an unexpected Host value. Check forwarded host handling where applicable.
+- Run Gitleaks against a complete, non-shallow clone with all available branches and tags and scan full reachable history across refs. Record ref coverage, revision, scanner version and redacted disposition. Investigate matches, revoke or rotate exposed credentials and rescan before deployment. Never publish raw findings. Add ongoing PR secret checks to early CI. They do not replace the historical scan.

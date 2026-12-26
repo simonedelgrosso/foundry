@@ -10,6 +10,8 @@ The public browser demo is deployed. Private hosting and MCP feasibility remain 
 
 ## Decision
 
+Before any external hosting, including validation, require [host restrictions and full-history secret scanning](../hosting-validation.md#pre-hosting-checks). Keep this gate separate from ongoing pull request checks.
+
 Keep Angular and the independent in-memory demo on GitHub Pages. Target one Foundry.Api deployment and one SQL Server database on free MonsterASP.NET, subject to validation. Use default HTTPS hostnames. Configure the explicit API origin and CORS externally. Keep REST, owner authentication and MCP in the modular monolith, with OpenIddict in-process if confirmed. Agents access GitHub independently.
 
 Require no separate worker, scheduler, broker, distributed cache, gateway, orchestration platform, object store, agent database, dedicated MCP or OAuth service, or paid monitoring initially. Reassess additions only against measured needs.
@@ -22,7 +24,7 @@ Adopt PublicEndpoints:ClientOrigin and PublicEndpoints:ApiOrigin as the sole can
 
 ### Restart safety
 
-Persist projects, work items, dependencies, status history, agents, sessions, grants, necessary binding state, assignments, leases, checkpoints, submissions, revisions, aging intervals, cumulative occupancy, idempotency records, operational budgets, suspensions and Emergency Stop. Protect necessary cryptographic keys separately from ordinary application data. No essential state may depend solely on process memory.
+Persist projects, work items, dependencies, status history, agents, sessions, grants, session-to-grant associations, assignments with original and current sessions, [assignment versions and transfer history](011-agent-owned-assignments.md), leases, checkpoints, submissions, revisions, aging intervals, cumulative occupancy, idempotency records, operational budgets, suspensions and Emergency Stop. Protect necessary cryptographic keys separately from ordinary application data. No essential state may depend solely on process memory.
 
 Reconstruct derived rankings, statistics, caches, connections, discovery metadata and request contexts as appropriate. Preserve applicable snapshot and replay guarantees. Restarts must never extend deadlines, reset abuse controls, duplicate claims, lose work or restore revoked authority.
 

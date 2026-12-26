@@ -7,7 +7,7 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 ## Current status
 
 - **Phase:** M0 technical feasibility preparation.
-- **Latest increment:** Approved v1.0 scope and documented the implementation sequence. The development checkpoint records live demo verification on 2026-12-22.
+- **Latest increment:** Approved M0.6 First Agent Pilot and the authentication decision gate.
 - **Next goal:** M0.1 local hosting and SQL baseline.
 - **Reference:** [Roadmap](roadmap.md)
 
@@ -933,6 +933,16 @@ Approved the [final assessment](design-review.md#910-final-design-assessment), d
 - Phase 10 approved [M0–M9](release-plan.md), progressive version targets, three supervised Foundry deliveries at M6 and L3 as the release minimum. Dates await the spikes.
 - Phase 11 separated historical MVP scope from the agent release in README, roadmap, AGENTS.md and development context. Closed REV-009 through document comparison.
 - Phase 12 documented [M0.1 and subsequent increments](implementation-plan.md). Inspected Foundry.Api and FoundryWebApplicationFactory for the local test boundary. No hosting probe, build, database operation, deployment or application change in this documentation increment.
+
+## Agent-owned assignments and session continuity
+
+[ADR-011](decisions/011-agent-owned-assignments.md) replaces confidential session handles with operational session IDs and explicit same-agent resumption. Updated the MCP catalog, validation plans and delivery sequence, including early pull request CI.
+
+PowerShell Test-Json validated 43 examples against their schemas. All 20 legacy handle substitutions and 15 missing or nonpositive assignment version cases were rejected. Runtime concurrency, client compatibility and CI remain unverified. No application changes.
+
+## First Agent Pilot planning
+
+Added the [M0.6 experiment](implementation-plan.md#m06--first-agent-pilot), separate interactive and background probes, connector-first publication, credential selection and pre-hosting checks. Clarified session availability, version reuse and cross-grant audit. Tool 22 remains planned for M6. Reviewed documentation and contract examples only. No deployment, secret scan, client trial or application change occurred.
 
 ## Template for future sessions
 

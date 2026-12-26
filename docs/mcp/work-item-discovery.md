@@ -4,9 +4,11 @@ Approved design · Implementation pending
 
 ## 07. list_work_items
 
+M0.6 only — If selected at the [M0.3 Authentication Compatibility Gate](../decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate), the ADR-009 PAT exception replaces OAuth authentication and identity lookup with the verified PAT grant. All authorization checks still apply.
+
 > Search and filter work items in one accessible project or across all visible projects. Include proposals and past work when checking for duplicates. This read refreshes session activity without claiming work or extending a lease.
 
-Require valid OAuth access, an enabled Contributor, foundry.read and the confidential handle bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Never echo or log the handle. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies).
+Require valid OAuth access, an enabled Contributor, foundry.read and the session ID bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies).
 
 ### Input schema
 
@@ -14,7 +16,7 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "pageSize": {"type":"integer","minimum":1,"maximum":100,"default":20},
     "cursor": {"type":"string","minLength":1,"maxLength":4096},
     "projectId": {"type":"integer"},
@@ -31,7 +33,7 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
     "isEligible": {"type":"boolean"},
     "search": {"type":"string"}
   },
-  "required": ["sessionHandle"],
+  "required": ["sessionId"],
   "additionalProperties": false,
   "if": {"required":["cursor"]},
   "then": {"maxProperties":2}
@@ -159,7 +161,7 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
 
 ```json
 {
-  "sessionHandle": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA",
+  "sessionId": "19fbd129-dbf0-44d7-a720-f23d87172129",
   "projectId": 3,
   "types": ["Bug","Task"],
   "statuses": ["Open","Proposed","Rejected"],
@@ -198,7 +200,7 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
 
 ### Query semantics
 
-Use the [query rules](../mcp-tools.md#852-pagination-filtering-and-search). First page defaults to 20 items (1–100). Continue with only the handle and opaque cursor. Live cursors last 30 minutes. Recheck visibility and invalidate on visibility changes. Return authorized filtered totals before pagination. Empty results use an empty array, zero total, false hasMore and null nextCursor. Combine filters with AND and values in each nonempty enum array with OR. Deduplicate values. Normalize search to 2–200 characters and match all literal terms across fields without regard to case or accents. Order by createdAt descending, then workItemId descending. Do not rank or sort by relevance. Without projectId search every currently authorized active agent-enabled project. Without statuses include all seven states, including rejected proposals and cancelled work. Include disabled items within visible projects for duplicate checks.
+Use the [query rules](../mcp-tools.md#852-pagination-filtering-and-search). First page defaults to 20 items (1–100). Continue with only the session ID and opaque cursor. Live cursors last 30 minutes. Recheck visibility and invalidate on visibility changes. Return authorized filtered totals before pagination. Empty results use an empty array, zero total, false hasMore and null nextCursor. Combine filters with AND and values in each nonempty enum array with OR. Deduplicate values. Normalize search to 2–200 characters and match all literal terms across fields without regard to case or accents. Order by createdAt descending, then workItemId descending. Do not rank or sort by relevance. Without projectId search every currently authorized active agent-enabled project. Without statuses include all seven states, including rejected proposals and cancelled work. Include disabled items within visible projects for duplicate checks.
 
 Search the full title, description and completion criteria, including text outside the preview. Filter ratings on original values. A proposal suggestion never becomes an actual rating through discovery. Return null where an owner rating is absent and exclude it from filters requiring that rating. Use the stored rating when present.
 
@@ -208,7 +210,7 @@ Return the first 200 characters at most, setting descriptionTruncated only if te
 
 ### Errors
 
-Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing handle reaching the application. SESSION_INVALID covers unknown or foreign handles. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Additional errors include INVALID_PAGE_SIZE, INVALID_SEARCH_TEXT, INVALID_ENUM_VALUE, INVALID_CURSOR, CURSOR_EXPIRED and CURSOR_INVALIDATED. Restart the original query after cursor failure. Explicit hidden and nonexistent project IDs yield the same RESOURCE_NOT_FOUND. A valid query matching nothing succeeds even if filters contradict each other.
+Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing session ID reaching the application. SESSION_INVALID covers unknown or foreign session IDs. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Additional errors include INVALID_PAGE_SIZE, INVALID_SEARCH_TEXT, INVALID_ENUM_VALUE, INVALID_CURSOR, CURSOR_EXPIRED and CURSOR_INVALIDATED. Restart the original query after cursor failure. Explicit hidden and nonexistent project IDs yield the same RESOURCE_NOT_FOUND. A valid query matching nothing succeeds even if filters contradict each other.
 
 ### Acceptance criteria
 
@@ -231,11 +233,13 @@ Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use 
 
 ## 08. get_work_item
 
+M0.6 only — If selected at the [M0.3 Authentication Compatibility Gate](../decisions/009-mcp-authentication-and-authorization.md#authentication-compatibility-gate), the ADR-009 PAT exception replaces OAuth authentication and identity lookup with the verified PAT grant. All authorization checks still apply.
+
 Approved design · Implementation pending
 
 > Read the full requirements, dependencies, current coordination state and ranking explanation for one visible item. Check this context before choosing work. Reading does not reserve the item.
 
-Require valid OAuth access, an enabled Contributor, foundry.read and the confidential handle bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Never echo or log the handle. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies).
+Require valid OAuth access, an enabled Contributor, foundry.read and the session ID bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies).
 
 ### Input schema
 
@@ -243,10 +247,10 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "workItemId": {"type":"integer"}
   },
-  "required": ["sessionHandle","workItemId"],
+  "required": ["sessionId","workItemId"],
   "additionalProperties": false
 }
 ```
@@ -609,7 +613,7 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
 ### Example request and result
 
 ```json
-{"sessionHandle":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA","workItemId":142}
+{"sessionId":"19fbd129-dbf0-44d7-a720-f23d87172129","workItemId":142}
 ```
 
 ```json
@@ -678,11 +682,11 @@ Return the current positive requirementsVersion for every visible item, even if 
 - Evaluate [ordinary eligibility](../agent-workspace.md#5-agent-eligibility) after visibility checks. Report every failing condition, with an empty list exactly when eligible. A missing or invalid repository yields InvalidRepository. Hidden projects never produce reasons.
 - Always return rankingExclusionReasons with every applicable individual exclusion for the requesting agent (ReclaimCooldown, CumulativeOccupancyLimit), empty when none apply. Keep isEligible and ineligibilityReasons intrinsic. General quotas, capacity and lack of claim scope are not individual exclusions.
 - For eligible items with no individual exclusions evaluate the unfiltered visible Agent ranking at full-precision UTC calculatedAt. Otherwise ranking is null. Follow [v1.0](../ranking-algorithm.md) including six scored components and inheritance as a separate explanation. List each direct participating dependent supplying the maximum once per uplift, empty without uplift. Follow visible item details recursively to trace original sources. Never expand all paths in one response. Show every direct impact contribution before saturation. Report components and impact to six decimals, score to two. The example totals 68.50. Never add a separate inheritance bonus.
-- Use null when a related record is absent. Return the latest available checkpoint across assignments, latest submission including verification notes and unresolved revision even while claimed. Retain source IDs for attribution. Show the current assignee without a handle or session ID. Owner work has no agent lease. Agent countdown uses serverTime. Use Tool 14 for authority to act. Never fetch GitHub data.
+- Use null when a related record is absent. Return the latest available checkpoint across assignments, latest submission including verification notes and unresolved revision even while claimed. Retain source IDs for attribution. Show the current assignee without a session ID. Owner work has no agent lease. Agent countdown uses serverTime. Use Tool 14 for authority to act. Never fetch GitHub data.
 
 ### Errors
 
-Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing handle reaching the application. SESSION_INVALID covers unknown or foreign handles. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Use RESOURCE_NOT_FOUND for a missing or hidden direct target. Never reveal hidden identifiers, counts, links, session context, credentials or security history.
+Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing session ID reaching the application. SESSION_INVALID covers unknown or foreign session IDs. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Use RESOURCE_NOT_FOUND for a missing or hidden direct target. Never reveal hidden identifiers, counts, links, session context, credentials or security history.
 
 ### Acceptance criteria
 
@@ -709,7 +713,7 @@ Approved design · Implementation pending
 
 > Inspect the authorized timeline of a work item, optionally restricted to event categories. Use this to understand prior attempts, deliveries and owner feedback without changing the item.
 
-Require valid OAuth access, an enabled Contributor, foundry.read and the confidential handle bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Never echo or log the handle. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies). First pages accept pageSize (1–100, default 20). Continue with only sessionHandle and cursor, including when the initial request required a target ID. Apply [cursor and visibility rules](../mcp-tools.md#852-pagination-filtering-and-search) on every page. Return filtered totalCount before pagination. Empty results use [], zero, false and null for items, totalCount, hasMore and nextCursor respectively.
+Require valid OAuth access, an enabled Contributor, foundry.read and the session ID bound to the current authorization. Draining permits this operation. Emergency Stop blocks it. Examples use synthetic placeholders. Apply lazy expiration before refreshing session activity. Successful reads refresh activity without renewing a lease or claiming work. No request ID is required. Follow the [read retry policy](../mcp-tools.md#855-idempotency-and-retry-policies). First pages accept pageSize (1–100, default 20). Continue with only sessionId and cursor, including when the initial request required a target ID. Apply [cursor and visibility rules](../mcp-tools.md#852-pagination-filtering-and-search) on every page. Return filtered totalCount before pagination. Empty results use [], zero, false and null for items, totalCount, hasMore and nextCursor respectively.
 
 ### Input schema
 
@@ -717,7 +721,7 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
 {
   "type": "object",
   "properties": {
-    "sessionHandle": {"type":"string","minLength":43,"maxLength":43,"pattern":"^[A-Za-z0-9_-]{43}$"},
+    "sessionId": {"type":"string","format":"uuid"},
     "pageSize": {"type":"integer","minimum":1,"maximum":100,"default":20},
     "cursor": {"type":"string","minLength":1,"maxLength":4096},
     "workItemId": {"type":"integer"},
@@ -727,7 +731,7 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
       "minItems": 1, "maxItems": 50
     }
   },
-  "required": ["sessionHandle"],
+  "required": ["sessionId"],
   "additionalProperties": false,
   "if": {"required":["cursor"]},
   "then": {"maxProperties":2},
@@ -801,6 +805,7 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
                       "action": {
                         "enum": [
                           "Claimed",
+                          "SessionTransferred",
                           "Renewed",
                           "Released",
                           "Expired",
@@ -1007,7 +1012,7 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
 
 ```json
 {
-  "sessionHandle": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA",
+  "sessionId": "19fbd129-dbf0-44d7-a720-f23d87172129",
   "workItemId": 142,
   "categories": ["StatusTransition"]
 }
@@ -1034,7 +1039,7 @@ Require valid OAuth access, an enabled Contributor, foundry.read and the confide
 
 ### Timeline and disclosure
 
-Under Assignment, a Released event may include the original impediment with its assignmentId and reportedAt matching the event. Omit it for releases without reports and for all other actions. Owner resolution adds a separate ImpedimentResolved event with resolvedImpedimentId, the original assignment ID and type, actorType Owner, null agent and occurredAt equal to ResolvedAt. Preserve the release event unchanged. Both events obey the same visibility, filter and pagination rules.
+Under Assignment, expose each SessionTransferred event with assignment ID, type, agent and timestamp. Keep previous and new session IDs in Owner history only. A Released event may include the original impediment with its assignmentId and reportedAt matching the event. Omit it for releases without reports and for all other actions. Owner resolution adds a separate ImpedimentResolved event with resolvedImpedimentId, the original assignment ID and type, actorType Owner, null agent and occurredAt equal to ResolvedAt. Preserve the release event unchanged. Both events obey the same visibility, filter and pagination rules.
 
 Use a live 30-minute cursor bound to the item. Order by occurredAt descending then unique timeline eventId descending, including across categories. Preserve distinct transition and assignment events even at equal timestamps. Use actual effective expiration time. Combine categories by OR, deduplicate values and reject empty arrays. Omission selects all six categories.
 
@@ -1042,7 +1047,7 @@ Return complete authorized details per event. Creation has null previousStatus. 
 
 ### Errors
 
-Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing handle reaching the application. SESSION_INVALID covers unknown or foreign handles. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Use RESOURCE_NOT_FOUND for a missing or hidden direct target. Never reveal hidden identifiers, counts, links, session context, credentials or security history. Use INVALID_PAGE_SIZE, INVALID_ENUM_VALUE, INVALID_CURSOR, CURSOR_EXPIRED or CURSOR_INVALIDATED as applicable. Restart the original query after a cursor failure. Recheck access to the parent on continuation.
+Apply the [authorization sequence](../mcp-tools.md#authorization-sequence). Use [catalog errors](../mcp-errors.md) according to visibility. INVALID_INPUT covers invalid arguments. SESSION_REQUIRED covers a missing session ID reaching the application. SESSION_INVALID covers unknown or foreign session IDs. SESSION_EXPIRED and SESSION_ENDED require a recognized context on this authorization. Shared failures include AGENT_DISABLED and EMERGENCY_STOP_ACTIVE when disclosable, RATE_LIMIT_EXCEEDED, SERVICE_TEMPORARILY_UNAVAILABLE and INTERNAL_ERROR. Use RESOURCE_NOT_FOUND for a missing or hidden direct target. Never reveal hidden identifiers, counts, links, session context, credentials or security history. Use INVALID_PAGE_SIZE, INVALID_ENUM_VALUE, INVALID_CURSOR, CURSOR_EXPIRED or CURSOR_INVALIDATED as applicable. Restart the original query after a cursor failure. Recheck access to the parent on continuation.
 
 ### Acceptance criteria
 
