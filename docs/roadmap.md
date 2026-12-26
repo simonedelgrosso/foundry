@@ -20,6 +20,8 @@ The [release plan](release-plan.md) defines v1.0 commitments. Begin with [M0.1](
 | Delivery | M5 supervised draft and M6 three real Foundry changes | Planned |
 | Qualification | M7 safeguards, M8 all tools, M9 release evidence | Planned |
 
+The [early PR CI workflow](implementation-plan.md#early-pull-request-ci) is implemented on its dedicated branch and verified locally. GitHub Actions verification and required checks remain pending.
+
 ### Agent workspace decisions and delivery checklist
 
 The checkboxes distinguish approved design from delivered software. The existing phase numbers below preserve earlier milestones. Migration and hosted access remain pending.
