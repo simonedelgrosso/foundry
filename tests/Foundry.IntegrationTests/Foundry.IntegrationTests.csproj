@@ -19,6 +19,9 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <None Include="../../docs/operations/sql/initialize-validation-database-identity.sql"
+          Link="initialize-validation-database-identity.sql"
+          CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

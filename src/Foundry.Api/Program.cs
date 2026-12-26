@@ -118,6 +118,32 @@ using System.Text.Json.Serialization;
 
     var app = builder.Build();
 
+    var isValidation = app.Environment.IsEnvironment("Validation");
+    var expectedInstanceId = app.Configuration["DatabaseIdentity:InstanceId"];
+    var expectedActivationId = app.Configuration["DatabaseIdentity:ActivationId"];
+    if (isValidation || expectedInstanceId is not null || expectedActivationId is not null)
+    {
+        if (!isValidation)
+            throw new InvalidOperationException("Database identity settings require the Validation environment.");
+
+        if (!Guid.TryParse(expectedInstanceId, out var instanceId)
+            || instanceId == Guid.Empty
+            || !Guid.TryParse(expectedActivationId, out var activationId)
+            || activationId == Guid.Empty)
+        {
+            throw new InvalidOperationException(
+                "Validation requires non-empty DatabaseIdentity:InstanceId and DatabaseIdentity:ActivationId GUIDs.");
+        }
+
+        await using var scope = app.Services.CreateAsyncScope();
+        await DatabaseIdentity.VerifyAsync(
+            scope.ServiceProvider.GetRequiredService<FoundryDbContext>(),
+            app.Environment.EnvironmentName,
+            instanceId,
+            activationId,
+            app.Lifetime.ApplicationStopping);
+    }
+
     if (setOwnerPassword)
         return await OwnerAccountCommand.SetPasswordAsync(app.Services);
 

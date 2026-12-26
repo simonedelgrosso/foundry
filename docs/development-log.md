@@ -6,9 +6,9 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 
 ## Current status
 
-- **Phase:** M0 technical feasibility preparation.
-- **Latest increment:** Approved M0.6 First Agent Pilot and the authentication decision gate.
-- **Next goal:** M0.1 local hosting and SQL baseline.
+- **Phase:** M0 technical feasibility.
+- **Latest increment:** M0.1 validation SQL migration and post-migration verification by the Owner.
+- **Next goal:** Prepare the committed candidate for the authorized remote API proof.
 - **Reference:** [Roadmap](roadmap.md)
 
 ---
@@ -943,6 +943,33 @@ PowerShell Test-Json validated 43 examples against their schemas. All 20 legacy 
 ## First Agent Pilot planning
 
 Added the [M0.6 experiment](implementation-plan.md#m06--first-agent-pilot), separate interactive and background probes, connector-first publication, credential selection and pre-hosting checks. Clarified session availability, version reuse and cross-grant audit. Tool 22 remains planned for M6. Reviewed documentation and contract examples only. No deployment, secret scan, client trial or application change occurred.
+
+## 2026-12-26 — M0.1 local SQL proof and provider preflight
+
+- Restored, built and tested the backend baseline using .NET SDK 10.0.405 and disposable SQL Server Testcontainers. The baseline passed 185 tests. NuGet reported two Identity advisories.
+- Added one integration test with real Owner bearer authentication and an isolated SQL database. After recreating the API host, the same session read the same project and an anonymous read received 401. The updated backend suite passed 186 tests.
+- Reviewed MonsterASP.NET Free capabilities and terms. Free remains a candidate for synthetic validation. Section 3.2 excludes production workloads. Recorded the local results and documentary evidence in the [M0.1 run](validation/runs/2026-12-26-local-m01-001.md). Remote checks and any production hosting decision remain pending.
+
+## 2026-12-26 — M0.1 pre-hosting preparation
+
+- Upgraded ASP.NET Core Identity dependencies to 10.0.16. Restore and the direct and transitive NuGet audit reported no vulnerable packages. Build passed without warnings.
+- Restricted the default API host list to loopback and verified the explicit hosted override with synthetic values. The focused host filter tests and all 193 backend tests passed.
+- Scanned a complete mirror with the local refs and all refs advertised by GitHub. Gitleaks reported zero findings. The [pre-hosting run](validation/runs/2026-12-26-local-m01-002.md) records coverage and pending live checks.
+
+## 2026-12-26 — M0.1 validation database identity
+
+- Prepared an explicit SQL bootstrap for empty validation databases and added a read-only startup check on the application connection. Validation starts only when the environment, instance and activation IDs match. The check runs before API startup and before the Owner password command.
+- Exercised the actual bootstrap script and startup check in 11 focused tests against disposable SQL Server. The complete backend suite passed 204 tests. No hosted database changes were made. See the [validation run](validation/runs/2026-12-26-local-m01-003.md).
+
+## 2026-12-26 — M0.1 migration preflight and rehearsal
+
+- The Owner confirmed the validation database has only the identity marker, default schema `dbo`, and both identifiers matching the website configuration.
+- Generated SQL from the three existing EF migrations. Rehearsed the guarded single-transaction script on disposable SQL Server, including rollback after a simulated failure and rejection of a repeat. The [run report](validation/runs/2026-12-26-local-m01-004.md) records the artifact and checks. The remote schema was left at the preflight state.
+
+## 2026-12-26 — M0.1 validation schema installed
+
+- The Owner applied the reviewed three-migration script on MonsterASP.NET Free and confirmed all migration history records, 12 user tables and both database identity matches.
+- Recorded three clustered Identity index-width warnings. The current Owner password and session flow does not use those tables. Hosted API connectivity and the deployment remain pending. See the [remote migration results](validation/runs/2026-12-26-local-m01-004.md#remote-migration-execution-follow-up).
 
 ## Template for future sessions
 

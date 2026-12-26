@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Foundry.Api.Authentication;
+using Foundry.Api.Dtos.Projects;
 using Foundry.Domain.Enums;
 using Foundry.Domain.Models;
 using Foundry.IntegrationTests.Fixtures;
@@ -34,6 +37,15 @@ public sealed class OwnerAuthenticationTests(SqlServerFixture fixture)
         db.Projects.Add(new Project("Sample project", "Test description", ProjectCategory.Web));
         await db.SaveChangesAsync();
 
+        StartHost();
+
+        using var scope = _factory.Services.CreateScope();
+        var authentication = scope.ServiceProvider.GetRequiredService<OwnerAuthentication>();
+        Assert.True((await authentication.SetPasswordAsync(Password, Username)).Succeeded);
+    }
+
+    private void StartHost()
+    {
         _factory = new FoundryWebApplicationFactory(fixture.GetConnectionString(_database), useTestOwner: false)
             .WithWebHostBuilder(builder =>
             {
@@ -47,10 +59,6 @@ public sealed class OwnerAuthenticationTests(SqlServerFixture fixture)
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false,
         });
-
-        using var scope = _factory.Services.CreateScope();
-        var authentication = scope.ServiceProvider.GetRequiredService<OwnerAuthentication>();
-        Assert.True((await authentication.SetPasswordAsync(Password, Username)).Succeeded);
     }
 
     public async Task DisposeAsync()
@@ -105,6 +113,39 @@ public sealed class OwnerAuthenticationTests(SqlServerFixture fixture)
 
         await using var db = fixture.CreateDbContext(_database);
         Assert.False((await db.Projects.SingleAsync()).IsArchived);
+    }
+
+    [Fact]
+    public async Task RecreatingHostPreservesProjectAndOwnerSession()
+    {
+        var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        jsonOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+        var project = new { name = "Restart test project", description = "Synthetic data", category = "Web" };
+        var token = await LoginAsync();
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        using var created = await _client.PostAsJsonAsync("/api/projects", project);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var expected = await created.Content.ReadFromJsonAsync<ProjectDto>(jsonOptions);
+        Assert.NotNull(expected);
+        Assert.True(expected.Id > 0);
+        Assert.Equal(project.name, expected.Name);
+        Assert.Equal(project.description, expected.Description);
+        Assert.Equal(ProjectCategory.Web, expected.Category);
+        Assert.False(expected.IsArchived);
+
+        _client.Dispose();
+        await _factory.DisposeAsync();
+        StartHost();
+
+        var path = $"/api/projects/{expected.Id}";
+        using var anonymous = await _client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var persisted = await _client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, persisted.StatusCode);
+        Assert.Equal(expected, await persisted.Content.ReadFromJsonAsync<ProjectDto>(jsonOptions));
     }
 
     [Fact]

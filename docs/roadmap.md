@@ -1,6 +1,6 @@
 # Foundry — Roadmap
 
-> **Status:** In progress · **Last updated:** 2026-12-25
+> **Status:** In progress · **Last updated:** 2026-12-26
 >
 > This roadmap defines priorities, **not fixed deadlines**. Features may be revisited after initial hands-on use.
 
@@ -10,11 +10,11 @@ Foundry is evolving into a development workspace for AI agents. The owner sets r
 
 ### Current priority — M0 technical feasibility
 
-The [release plan](release-plan.md) defines v1.0 commitments. Begin with [M0.1](implementation-plan.md#m01--hosting-and-sql-feasibility). No feasibility result or release has been recorded.
+The [release plan](release-plan.md) defines v1.0 commitments. [M0.1](implementation-plan.md#m01--hosting-and-sql-feasibility) has [local baseline, restart and documentary preflight evidence](validation/runs/2026-12-26-local-m01-001.md). [Local pre-hosting preparation](validation/runs/2026-12-26-local-m01-002.md) covered the Identity patches, host filter and full-history scan. The [validation database startup check](validation/runs/2026-12-26-local-m01-003.md) passed locally and the Owner verified the [remote schema installation](validation/runs/2026-12-26-local-m01-004.md#remote-migration-execution-follow-up). Hosted API verification remains pending. The published MonsterASP.NET Free terms exclude production workloads.
 
 | Delivery | Milestones | Status |
 | --- | --- | --- |
-| Feasibility | M0 hosting, CI, transport, authentication gate, session transfer harness, restart and [First Agent Pilot](implementation-plan.md#m06--first-agent-pilot) | Next |
+| Feasibility | M0 hosting, CI, transport, authentication gate, session transfer harness, restart and [First Agent Pilot](implementation-plan.md#m06--first-agent-pilot) | In progress |
 | Personal workspace | M1 domain and M2 ranking | Planned |
 | Coordination | M3 reads and M4 assignments | Planned |
 | Delivery | M5 supervised draft and M6 three real Foundry changes | Planned |
