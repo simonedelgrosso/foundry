@@ -4,16 +4,16 @@ Keep provider evidence separate from [client levels](compatibility-matrix.md). R
 
 | Gate | Mandatory evidence | Relevant groups | MonsterASP.NET Free |
 | --- | --- | --- | --- |
-| I1 Hosting | Runtime, deployment, SQL, external configuration, persistence, restart, essential diagnostics | HV, DV | Inconclusive (documentary preflight) |
-| I2 Network | Actual remote HTTPS, REST, CORS, MCP, JSON, discovery, OAuth PKCE, headers and size limits. SSE if required | HV, TR, AU | NotEvaluated |
+| I1 Hosting | Runtime, deployment, SQL, external configuration, persistence, restart, essential diagnostics | HV, DV | Inconclusive (M0.1 hosted deployment, authenticated SQL and IIS recycle observed) |
+| I2 Network | Actual remote HTTPS, REST, CORS, MCP, JSON, discovery, OAuth PKCE, headers and size limits. SSE if required | HV, TR, AU | Inconclusive (HTTPS and authenticated and anonymous REST checks observed) |
 | I3 Security | Protected secrets and ring, separation, isolation, revocation, redaction, rotation, recovery and safe startup failure | KM, AU, SB, OM | NotEvaluated |
-| I4 Persistence | Fresh install and upgrade, migrations, integrity, concurrency, leases, history, idempotency, marker, restart and controls | DR, RR, TC, HV | NotEvaluated |
+| I4 Persistence | Fresh install and upgrade, migrations, integrity, concurrency, leases, history, idempotency, marker, restart and controls | DR, RR, TC, HV | Inconclusive (initial migrations, marker and project and session persistence after IIS recycle observed) |
 | I5 Capacity | [Hosting budgets](../hosting-validation.md#capacity-and-performance-targets), database growth, three agents targeted, five preferred, reliable deadlines under load | HV, OM, RR | NotEvaluated |
 | I6 Delivery and recovery | Demonstrate release, upgrade, active assignments, maintenance, rollback, downloaded backup, isolated SQL and application restore, reconciliation and measured RPO/RTO | DV, DR, KM | NotEvaluated |
 | I7 Operations | Diagnostics, correlation, alerts, storage, certificates, backup health, audit, runbooks and partial outages | OM, HV, DR | NotEvaluated |
 | I8 Sustainability | Verified initial, recurring and renewal costs, terms, limits, independent copies, transfer feasibility, recovery materials, approved costs and exit plan | HV, DR, cost register and migration evidence | Inconclusive for validation. Published terms exclude production. |
 
-Overall fitness for synthetic validation is **Inconclusive**. Release decision is **Pending**. The [M0.1 preflight](runs/2026-12-26-local-m01-001.md) records local observations and provider documentation. The [pre-hosting run](runs/2026-12-26-local-m01-002.md) records Identity remediation, host filter verification and the history scan. Live provider scenarios remain unexecuted. Apply [risk and repetition rules](README.md). Require applicable P0 and necessary P1 passes, explicit acceptance of documented P2 limitations and evidence for all mandatory gates. P3 is optional. Suitable means all essentials pass, SuitableWithLimitations adds accepted constraints, Unsuitable requires confirmed mandatory incompatibility and Inconclusive covers missing evidence. No aggregate score.
+Overall fitness for synthetic validation is **Inconclusive**. Release decision is **Pending**. The [M0.1 preflight](runs/2026-12-26-local-m01-001.md) records the local observations and provider documentation. The [pre-hosting run](runs/2026-12-26-local-m01-002.md) records Identity remediation, host filter verification and the history scan. The [first hosted run](runs/2026-12-26-monsterasp-m01-001.md) records partial evidence and open checks. Apply [risk and repetition rules](README.md). Require applicable P0 and necessary P1 passes, explicit acceptance of documented P2 limitations and evidence for all mandatory gates. P3 is optional. Suitable means all essentials pass, SuitableWithLimitations adds accepted constraints, Unsuitable requires confirmed mandatory incompatibility and Inconclusive covers missing evidence. No aggregate score.
 
 ## Milestones and waves
 

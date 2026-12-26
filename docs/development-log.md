@@ -7,8 +7,8 @@ This file does not replace Git history. Focus on *why* a decision was made, what
 ## Current status
 
 - **Phase:** M0 technical feasibility.
-- **Latest increment:** M0.1 validation SQL migration and post-migration verification by the Owner.
-- **Next goal:** Prepare the committed candidate for the authorized remote API proof.
+- **Latest increment:** M0.1 hosted API and SQL proof, including authenticated persistence through an IIS recycle.
+- **Next goal:** Plan early PR CI, then M0.2 transport feasibility.
 - **Reference:** [Roadmap](roadmap.md)
 
 ---
@@ -970,6 +970,12 @@ Added the [M0.6 experiment](implementation-plan.md#m06--first-agent-pilot), sepa
 
 - The Owner applied the reviewed three-migration script on MonsterASP.NET Free and confirmed all migration history records, 12 user tables and both database identity matches.
 - Recorded three clustered Identity index-width warnings. The current Owner password and session flow does not use those tables. Hosted API connectivity and the deployment remain pending. See the [remote migration results](validation/runs/2026-12-26-local-m01-004.md#remote-migration-execution-follow-up).
+
+## 2026-12-26 — M0.1 hosted startup and anonymous access
+
+- The Owner deployed the reviewed ZIP to MonsterASP.NET Free. Correcting a mistyped marker environment variable name and replacing the SQL password placeholder allowed validation startup to finish.
+- Verified TLS, HTTP-to-HTTPS redirection and a 401 Bearer challenge without credentials. A synthetic unexpected host received 404. The SQL marker check passed before startup completed. [Hosted run](validation/runs/2026-12-26-monsterasp-m01-001.md)
+- The [authenticated follow-up](validation/runs/2026-12-26-monsterasp-m01-001.md#authenticated-persistence-after-iis-recycle) confirmed HTTP 200 for synthetic project ID 1 using the original Owner session before and after the IIS worker PID changed. Anonymous access returned 401 and logout returned 204. A separate anonymous HTTPS check confirmed 401 after the run. Data Protection key-ring persistence remains pending.
 
 ## Template for future sessions
 

@@ -10,7 +10,7 @@ Foundry is evolving into a development workspace for AI agents. The owner sets r
 
 ### Current priority — M0 technical feasibility
 
-The [release plan](release-plan.md) defines v1.0 commitments. [M0.1](implementation-plan.md#m01--hosting-and-sql-feasibility) has [local baseline, restart and documentary preflight evidence](validation/runs/2026-12-26-local-m01-001.md). [Local pre-hosting preparation](validation/runs/2026-12-26-local-m01-002.md) covered the Identity patches, host filter and full-history scan. The [validation database startup check](validation/runs/2026-12-26-local-m01-003.md) passed locally and the Owner verified the [remote schema installation](validation/runs/2026-12-26-local-m01-004.md#remote-migration-execution-follow-up). Hosted API verification remains pending. The published MonsterASP.NET Free terms exclude production workloads.
+The [release plan](release-plan.md) defines v1.0 commitments. The [M0.1 hosted API and SQL proof](validation/runs/2026-12-26-monsterasp-m01-001.md) passed for synthetic validation on MonsterASP.NET Free, including project and Owner session continuity across an IIS recycle. Data Protection key-ring persistence and wider provider qualification remain open. The published Free terms exclude production workloads. [Early PR CI](implementation-plan.md#early-pull-request-ci) is the next planned increment, followed by M0.2 transport feasibility.
 
 | Delivery | Milestones | Status |
 | --- | --- | --- |
